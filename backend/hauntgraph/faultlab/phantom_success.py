@@ -27,16 +27,17 @@ module writes ``status``, ``reported`` and ``detail``.
 
 **Fixture tagging (R6.9/R11.7).** All data produced by these scenarios is a
 laboratory/example fixture and must never be presented as a real-world
-production observation. Observations carry their own ``is_fixture`` flag, set by
-building the checker with :func:`make_scenario_checker` (``is_fixture=True``;
-the bare ``IndependentChecker`` defaults to False). ``ExecutionClaim`` and
+production observation. Observations carry their own ``is_fixture`` flag, which
+the repository DERIVES from the server-controlled ``execution.is_fixture`` row
+(:func:`make_scenario_checker` passes None; an explicit conflicting value is
+rejected with ``FixtureClassificationError``). ``ExecutionClaim`` and
 ``ToolInvocation`` have NO ``is_fixture`` field: they inherit fixture status
 from their parent ``execution`` row (``execution_id -> execution.is_fixture``).
 :func:`scenario_evidence_is_fixture` checks that rule: True only if the
 execution row is fixture AND every Observation of that execution is a fixture.
 Limitation: claims and tool invocations are not individually tagged (a possible
-later schema decision), and ``is_fixture`` is not part of the provenance MAC, so
-it is a labeling flag, not a tamper-evident one.
+later schema decision). The stored observation flag is covered by the provenance
+MAC (v4); raw DB write access can still relabel rows.
 
 **Evidence boundary.** A claim is the agent's untrusted self-report. Nothing here
 writes Observations or feeds Stage 1, aggregation or a verdict.
@@ -182,14 +183,14 @@ def make_scenario_checker(
     condition: ContractCondition,
     contract_version: str,
 ) -> IndependentChecker:
-    """Build the independent checker for a scenario run, tagged ``is_fixture=True``."""
+    """Build the scenario checker; its fixture flag derives from the execution row."""
     return IndependentChecker(
         db=db,
         repo=repo,
         clock=clock,
         condition=condition,
         contract_version=contract_version,
-        is_fixture=True,
+        is_fixture=None,
     )
 
 

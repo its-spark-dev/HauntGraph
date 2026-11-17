@@ -86,15 +86,15 @@ class IndependentChecker:
         clock: VirtualClock,
         condition: ContractCondition,
         contract_version: str,
-        is_fixture: bool = False,
+        is_fixture: bool | None = None,
     ) -> None:
         """Bind the report DB, repository, clock and ONE (condition, version).
 
-        ``is_fixture`` is stamped on EVERY Observation this checker writes
-        (including ``checker_error``). It defaults to False on purpose: a future
-        checker over a real artifact must not be mislabeled as a fixture. Scenario
-        code passes True (see ``phantom_success.make_scenario_checker``). The flag
-        is a labeling flag only; it is not covered by the provenance MAC.
+        ``is_fixture`` defaults to None: the repository derives the stored value
+        from the server-controlled ``execution.is_fixture`` row, so a checker
+        cannot mislabel evidence. An explicit value must equal the execution's
+        or the repository raises ``FixtureClassificationError``. The stored flag
+        is covered by the provenance MAC.
         """
         self._is_fixture = is_fixture
         self._condition = condition.model_copy(deep=True)

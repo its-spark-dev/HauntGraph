@@ -122,8 +122,12 @@ class Observation(BaseModel):
     ingestion_ts: datetime
     #: Wall-clock audit time; display/audit ONLY, never a verdict input.
     audit_ts: datetime | None = None
-    #: Scenario/lab data flag.
-    is_fixture: bool = False
+    #: Scenario/lab data flag, TRI-STATE at the model boundary. ``None`` (default)
+    #: means "derive from the server-controlled ``execution.is_fixture`` row at
+    #: insert time". An explicit bool must equal the execution's value or the
+    #: repository rejects the insert (``FixtureClassificationError``). The STORED
+    #: and read-back value is always a bool, and it is covered by the provenance MAC.
+    is_fixture: bool | None = None
     #: Untrusted-timestamp Observations are excluded from verdict logic.
     timestamp_trusted: bool = True
     #: Exactly one classification; an Unknown/Hypothesis is never a Recorded_Fact.

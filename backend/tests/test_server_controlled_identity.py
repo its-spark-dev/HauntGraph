@@ -311,6 +311,7 @@ _COVERED = {
     "observation_type": "authoritative_negative",
     "capture_ts": datetime(2030, 1, 1, tzinfo=UTC),
     "timestamp_trusted": False,
+    "is_fixture": False,  # seeded execution is a fixture, so the stored value is True
 }
 
 
@@ -336,6 +337,14 @@ def test_tampering_after_storage_invalidates_verification(env) -> None:
             f"UPDATE observation SET {column} = ? WHERE id = ?", (value, good.id)
         )  # noqa: S608
         assert ident(repo.get_observation(good.id)) is None
+
+
+def test_flipping_stored_is_fixture_column_invalidates_verification(env) -> None:
+    repo, exe, ident = env
+    good = _trusted(repo, exe, "positive")
+    assert good.is_fixture is True and ident(repo.get_observation(good.id)) is not None
+    repo.connection.execute("UPDATE observation SET is_fixture = 0 WHERE id = ?", (good.id,))
+    assert ident(repo.get_observation(good.id)) is None
 
 
 @pytest.mark.parametrize("written", [True, False])

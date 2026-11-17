@@ -175,6 +175,24 @@ as they happened, including the one that was a real defect in code already writt
   not a conflict. B2.1 builds on this by requiring the binding to match the condition under
   evaluation.
 
+### B2.3 — `Observation.is_fixture` was caller-supplied and not tied to the execution
+- **Gap.** `Observation.is_fixture` was a plain caller-supplied bool, not covered by the provenance
+  MAC, and nothing tied it to the server-controlled `execution.is_fixture` row. Laboratory evidence
+  could be relabeled as real (or the reverse) without detection, against R6.9/R11.7.
+- **Fix.** The model field is now `bool | None` (default `None`). On every observation insert path
+  (`insert_observation`, `TrustedObservationWriter.insert_checker_observation`, and
+  `ingest_imported_observation` through them) the repository reads `execution.is_fixture` inside
+  the write transaction, before allocating the sequence number. `None` stores the execution's value;
+  an explicit value that differs raises `FixtureClassificationError` with no row written and no
+  counter advance. The stored bool is part of the provenance MAC (label `hg-provenance-v4`), and
+  the verifier returns False for a `None` or non-bool flag. `IndependentChecker` and
+  `make_scenario_checker` now pass `None` and rely on derivation. The repository exposes no method
+  that updates either `is_fixture` column; execution creation stays with Task 10.1.
+- **Dev DB note.** The MAC label change invalidates tags in existing dev databases. Reset the dev
+  DB (initial development, no production data).
+- **Unchanged limit.** This is an in-process boundary. Anyone with raw database write access can
+  read the key and relabel rows or re-forge tags.
+  Tests: `backend/tests/test_fixture_provenance.py`.
 ### Verification honesty
 
 - Hook auto-trigger remains **UNVERIFIED**. No auto-triggered Kiro Hook output has been observed

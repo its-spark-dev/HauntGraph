@@ -33,7 +33,7 @@ _COND = ContractCondition(
 )
 
 
-def _seed_execution(repo: EvidenceRepository) -> str:
+def _seed_execution(repo: EvidenceRepository, is_fixture: int = 1) -> str:
     conn = repo.connection
     contract_id = new_contract_id()
     execution_id = new_id("exc_")
@@ -50,7 +50,7 @@ def _seed_execution(repo: EvidenceRepository) -> str:
         "INSERT INTO execution "
         "(id, contract_id, contract_version, scenario, "
         " implementation_version_label, is_fixture) VALUES (?, ?, ?, ?, ?, ?)",
-        (execution_id, contract_id, "1", "phantom_success", "buggy", 1),
+        (execution_id, contract_id, "1", "phantom_success", "buggy", is_fixture),
     )
     conn.commit()
     return execution_id
@@ -217,20 +217,19 @@ def test_observation_payload_survives_redaction_allowlist(db):
     assert set(err.payload) == {"error", "note", "source", "checked_at"}
 
 
-def test_is_fixture_round_trips_and_defaults_false(db):
+@pytest.mark.parametrize("flag", [False, True])
+def test_is_fixture_derives_from_execution_and_round_trips(db, flag):
     clock = ManualClock(start=datetime(2025, 1, 1, 12, 0, 0, tzinfo=UTC))
     repo = EvidenceRepository.open_memory(clock=clock)
     try:
-        execution_id = _seed_execution(repo)
-        for flag in (False, True):
-            kwargs = {} if flag is False else {"is_fixture": True}
-            checker = IndependentChecker(
-                db=db, repo=repo, clock=clock, condition=_COND, contract_version="1", **kwargs
-            )
-            obs = checker.check(
-                execution_id=execution_id, window_start=clock.now(), window_ms=_WINDOW_MS
-            )
-            assert obs.is_fixture is flag
-            assert repo.get_observation(obs.id).is_fixture is flag
+        execution_id = _seed_execution(repo, is_fixture=int(flag))
+        checker = IndependentChecker(
+            db=db, repo=repo, clock=clock, condition=_COND, contract_version="1"
+        )
+        obs = checker.check(
+            execution_id=execution_id, window_start=clock.now(), window_ms=_WINDOW_MS
+        )
+        assert obs.is_fixture is flag
+        assert repo.get_observation(obs.id).is_fixture is flag
     finally:
         repo.close()

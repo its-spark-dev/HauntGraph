@@ -49,7 +49,7 @@ no method converts one record type into another.
 
 **Server-controlled provenance (Task 6.4).** Observations may carry a nullable
 provenance tag (``producer_id``, ``source_of_truth_id``, ``snapshot_id``,
-``condition_binding`` (Preflight 2; MAC label ``hg-provenance-v3``; existing dev
+``condition_binding`` (Preflight 2; MAC label ``hg-provenance-v4``; existing dev
 DBs need a clean reset),
 ``provenance_mac``). The generic :meth:`EvidenceRepository.insert_observation`
 always stores it NULL; only the capability from
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS provenance_key (
 );
 """
 
-_MAC_VERSION = "hg-provenance-v3"
+_MAC_VERSION = "hg-provenance-v4"
 
 
 def _provenance_mac(
@@ -131,6 +131,7 @@ def _provenance_mac(
     observation_type: str,
     capture_ts: datetime,
     timestamp_trusted: bool,
+    is_fixture: bool,
 ) -> str:
     """HMAC-SHA256 hex over a canonical, unambiguous encoding of the tag fields.
 
@@ -150,11 +151,24 @@ def _provenance_mac(
             observation_type,
             _iso(capture_ts),
             bool(timestamp_trusted),
+            bool(is_fixture),
         ],
         separators=(",", ":"),
         ensure_ascii=True,
     )
     return hmac.new(key, canonical.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+class FixtureClassificationError(Exception):
+    """Raised when an Observation's explicit ``is_fixture`` conflicts with its execution.
+
+    ``execution.is_fixture`` is the server-controlled source of truth. An
+    Observation either leaves ``is_fixture`` as ``None`` (derived from the
+    execution row) or supplies the SAME value. A differing value is rejected
+    before any counter advance or row write, so laboratory evidence cannot be
+    relabeled as real (or the reverse). Honest limit: in-process boundary only;
+    raw DB write access can still edit either column and re-forge tags.
+    """
 
 
 class ManifestAlreadyExistsError(Exception):
@@ -356,6 +370,10 @@ class EvidenceRepository:
         # committed) row — a failed insert publishes NEITHER.
         self._conn.execute("BEGIN IMMEDIATE")
         try:
+            # Fixture classification is derived from / validated against the
+            # server-controlled execution row BEFORE the seq is allocated, so a
+            # rejection leaves the counter untouched (and rollback undoes the tx).
+            is_fixture = self._resolve_is_fixture(obs)
             seq = self._allocate_seq_in_tx()
             tag: dict[str, str | None] = {
                 "producer_id": None,
@@ -383,10 +401,12 @@ class EvidenceRepository:
                         observation_type=obs.observation_type,
                         capture_ts=obs.capture_ts,
                         timestamp_trusted=obs.timestamp_trusted,
+                        is_fixture=is_fixture,
                     ),
                 }
             stored = obs.model_copy(
                 update={
+                    "is_fixture": is_fixture,
                     "ingestion_seq": seq,
                     "ingestion_ts": ingestion_ts,
                     "payload": payload,
@@ -428,6 +448,35 @@ class EvidenceRepository:
             self._conn.rollback()
             raise
         return stored
+
+    def _resolve_is_fixture(self, obs: Observation) -> bool:
+        """Return the bool to store for ``obs.is_fixture`` (call inside the write tx).
+
+        Reads ``execution.is_fixture`` for ``obs.execution_id``. ``None`` on the
+        observation => the execution's value. An explicit value must match.
+        If the execution does not exist the explicit value (or False) is used and
+        the INSERT then fails on the foreign key as before.
+
+        Who sets ``execution.is_fixture``: the repository currently has NO
+        execution-insert API (rows are seeded by test/scenario code); this class
+        only READS it, and exposes no method that updates ``execution.is_fixture``
+        or ``observation.is_fixture`` (``supersede_observation`` touches only
+        ``status``/``superseded_at_seq``). Task 10.1 will own execution creation.
+        """
+        row = self._conn.execute(
+            "SELECT is_fixture FROM execution WHERE id = ?", (obs.execution_id,)
+        ).fetchone()
+        if row is None:
+            return bool(obs.is_fixture)
+        exec_value = bool(row["is_fixture"])
+        if obs.is_fixture is None:
+            return exec_value
+        if not isinstance(obs.is_fixture, bool) or obs.is_fixture != exec_value:
+            raise FixtureClassificationError(
+                f"observation is_fixture={obs.is_fixture!r} conflicts with "
+                f"execution {obs.execution_id!r} is_fixture={exec_value!r}"
+            )
+        return exec_value
 
     def trusted_observation_writer(self) -> TrustedObservationWriter:
         """Return the narrow capability that can write a valid provenance tag.
@@ -938,6 +987,8 @@ class ProvenanceVerifier:
         mac = observation.provenance_mac
         if not (producer_id and source_of_truth_id and snapshot_id and condition_binding and mac):
             return False
+        if not isinstance(observation.is_fixture, bool):
+            return False  # fail closed: None / non-bool is never verifiable
         expected = _provenance_mac(
             self._key,
             observation_id=observation.id,
@@ -950,12 +1001,14 @@ class ProvenanceVerifier:
             observation_type=observation.observation_type,
             capture_ts=observation.capture_ts,
             timestamp_trusted=observation.timestamp_trusted,
+            is_fixture=observation.is_fixture,
         )
         return hmac.compare_digest(expected.encode(), mac.encode())
 
 
 __all__ = [
     "EvidenceRepository",
+    "FixtureClassificationError",
     "ManifestAlreadyExistsError",
     "ProvenanceVerifier",
     "TimestamplessImportError",

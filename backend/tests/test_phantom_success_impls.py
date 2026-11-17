@@ -653,8 +653,13 @@ def test_fixture_tagging(make_run, impl) -> None:
     assert scenario_evidence_is_fixture(run.repo, "exc_missing") is False
 
 
-def test_fixture_default_is_false_and_helper_detects_it(make_run) -> None:
+def test_non_fixture_execution_derives_false_and_helper_detects_it(make_run) -> None:
     run = make_run("corrected", CLOCKS["manual"]())
+    # Test setup: re-seed the execution row as real (non-fixture) evidence.
+    run.repo.connection.execute(
+        "UPDATE execution SET is_fixture = 0 WHERE id = ?", (run.execution_id,)
+    )
+    run.repo.connection.commit()
     bare = IndependentChecker(
         db=run.db, repo=run.repo, clock=run.clock, condition=COND, contract_version="1"
     )
