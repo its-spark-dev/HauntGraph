@@ -497,6 +497,73 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794900989992
       }
+    ],
+    "12.1 Contracts and scenario-run endpoints": [
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794928406241
+      },
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794930225335
+      }
+    ],
+    "10.3 Halloween visual design-system kickoff": [
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794928406577
+      },
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794930226091
+      }
+    ],
+    "20.1 Determinism and no-paid-LLM gates in CI": [
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794928406828
+      },
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794930226900
+      }
+    ],
+    "14.1 Sample evaluation command": [
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794930242810
+      },
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794932858202
+      }
+    ],
+    "11.2 Concurrency/edge example tests": [
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794930242859
+      },
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794932858258
+      }
+    ],
+    "11. Property-based and concurrency/edge test suite (high-value subset)": [
+      {
+        "executionId": "7d6ec8d3-1745-4201-94fd-9f015290f4da",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794932858340
+      }
     ]
   }
 }

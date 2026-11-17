@@ -227,14 +227,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 10.1, 1.2, 10.3
     - _Requirements: R7_
-  - [ ] 10.3 Halloween visual design-system kickoff
+  - [x] 10.3 Halloween visual design-system kickoff
     - Establish the visual language/tokens EARLY (before the UI PoC): dark muted palette with verdict-severity accents, humanist sans + monospace for identifiers, the metaphor→verification-state binding rules, and a reduced-motion plan — committed as a design-tokens/style module the UI PoC (10.2) and the later full build consume
     - **Completion check:** a committed design-tokens/style module plus a documented metaphor→verification-state map (phantom overlay, haunting intensity, flicker for rolled-back ToolInvocation, seance pulse for provisional reads, fog for NOT_ASSESSABLE) that Tasks 10.2, 16.3 and 20.3 build on
     - **Priority:** P1
     - **Depends on:** 10.1
     - _Requirements: R7_
 
-- [ ] 11. Property-based and concurrency/edge test suite (high-value subset)
+- [x] 11. Property-based and concurrency/edge test suite (high-value subset)
   - [x] 11.1 Property-based tests for verdict/claim core
     - Hypothesis tests (≥100 iterations, tagged `Feature: hauntgraph-core, Property {n}`) for Properties 5, 6, 8, 10 (verdict⟂claim independence), 11 (conflict), 12 (precedence), 13 (checker error), 14/15 (window boundary + untrusted timestamp), 16 (provisional/terminal), 9/17 (alignment table), 18–21 (provenance), 1 (round-trip), 24 (determinism), 34 (redaction)
     - Property 24 (determinism) requires executing the real deterministic Fault Lab scenario from Task 9.4; NO scenario-dependent property test may run before the scenario (9.4) exists
@@ -242,7 +242,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 7.2, 3.3, 9.4
     - _Requirements: R2, R3, R4, R5_
-  - [ ] 11.2 Concurrency/edge example tests
+  - [x] 11.2 Concurrency/edge example tests
     - Tests for Virtual_Clock window expiry, cross-connection SQLite visibility, late/untrusted timestamps, intra-condition conflict, checker error, and as-of reassessment of late-ingested in-window evidence
     - **Completion check:** `test_asof_reassessment_in_window_late_ingest` passes (earlier row preserved; reassessment appends a counting row); `test_late_capture_never_counts` passes
     - **Priority:** P0
@@ -250,7 +250,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R3, R6_
 
 - [ ] 12. FastAPI REST API
-  - [ ] 12.1 Contracts and scenario-run endpoints
+  - [x] 12.1 Contracts and scenario-run endpoints
     - Implement `POST /contracts` (validation 400s), `GET /contracts/{id}`, `GET /contracts?name=`, `POST /scenarios/{name}/run` (impl buggy|corrected, fault on|off, seed → NEW run identity), `GET /executions/{id}` (409 if isolated env unavailable)
     - **Completion check:** API contract tests assert 400 empty/non-measurable, 404 missing, each run creates a distinct `run_uuid`
     - **Priority:** P0
@@ -284,7 +284,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R8_
 
 - [ ] 14. Developer CLI
-  - [ ] 14.1 Sample evaluation command
+  - [x] 14.1 Sample evaluation command
     - Implement CLI evaluating a supported sample Execution against a contract, printing Outcome_Verdict + Claim_Alignment + Findings + referenced evidence ids; zero exit on success; non-zero exit + error for unsupported Execution or missing contract (no verdict emitted)
     - **Completion check:** `test_cli_phantom_success_violation_overclaim` passes (VIOLATION/OVERCLAIM, exit 0); `test_cli_bad_input_nonzero_exit` passes; `test_cli_engine_agreement` asserts identical verdict to the engine
     - **Priority:** P0
@@ -392,7 +392,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R11_
 
 - [ ] 20. Release gates, clean-clone reproducibility, and submission
-  - [ ] 20.1 Determinism and no-paid-LLM gates in CI
+  - [x] 20.1 Determinism and no-paid-LLM gates in CI
     - CI asserts two clean-clone runs of the same Scenario + contract produce identical Outcome_Verdict values, and the core demonstration path completes with no call to a paid LLM endpoint
     - **Completion check (RELEASE GATE):** `determinism_gate` and `no_paid_llm_gate` pass in CI and block release
     - **Priority:** P0
