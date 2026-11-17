@@ -132,7 +132,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 5.1
     - _Requirements: R3_
 
-- [ ] 6. Verdict engine Stage 1 — per-condition evaluation
+- [x] 6. Verdict engine Stage 1 — per-condition evaluation
   - [x] 6.1 Observation partitioning and core branches on observation_type
     - Implement `evaluate_condition` branching on `observation_type` (never on `Finding.kind`): absent/unobservable source → Unknown (PENDING open / INCONCLUSIVE expired); checker_error → INCONCLUSIVE + Finding; positives filtered to `capture_ts <= window_expiry`; authoritative negatives collected; provisional negatives not decisive
     - **Completion check:** unit tests for edge cases (c) checker_error → INCONCLUSIVE, (d) claim-only → PENDING/INCONCLUSIVE, (e) late-capture positive not counted pass
@@ -145,13 +145,13 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 6.1
     - _Requirements: R3_
-  - [ ] 6.3 Flagship provisional/authoritative negative + delayed consistency
+  - [x] 6.3 Flagship provisional/authoritative negative + delayed consistency
     - Implement delayed consistency: provisional_negative followed by in-window positive → SATISFIED (not conflict); authoritative_negative with no valid positive → VIOLATION; absence after expiry → INCONCLUSIVE; failure-to-observe never a verified-negative
     - **Completion check:** unit test (a) provisional then valid positive → SATISFIED, plus VIOLATION-only-on-authoritative-negative and INCONCLUSIVE-after-expiry tests pass; the full per-condition decision table is exercised
     - **Priority:** P0
     - **Depends on:** 6.2
     - _Requirements: R2, R3, R6_
-  - [ ] 6.4 Server-controlled identity contract for conflict and fix evidence
+  - [x] 6.4 Server-controlled identity contract for conflict and fix evidence
     - Narrowly scoped acceptance contract (NOT a general observability platform): (a) `same_source_of_truth()` and `same_logical_snapshot()` used by `is_irreconcilable()` derive snapshot/source identity from SERVER-CONTROLLED evidence (e.g. the run-scoped report DB identity + a server-stamped snapshot/version token), never from a free-text client string; (d) source digests and Git before→after relationships are computed/confirmed from actual SERVER-CONTROLLED executable/source evidence, reinforcing the Correction #4 guard in Task 13.2
     - **Completion check:** `test_is_irreconcilable_snapshot_identity_server_controlled` passes (a client-supplied identity string cannot force or suppress a same-snapshot conflict; only server-controlled identity drives it) and it is asserted to feed the same guard reinforced by `test_identical_source_digest_never_verified_git` (Task 13.2)
     - **Priority:** P0

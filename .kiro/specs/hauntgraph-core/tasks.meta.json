@@ -342,6 +342,37 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794891724670
       }
+    ],
+    "6.4 Server-controlled identity contract for conflict and fix evidence": [
+      {
+        "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891983627
+      },
+      {
+        "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794892905503
+      }
+    ],
+    "6.3 Flagship provisional/authoritative negative + delayed consistency": [
+      {
+        "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794892503219
+      },
+      {
+        "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794892905554
+      }
+    ],
+    "6. Verdict engine Stage 1 — per-condition evaluation": [
+      {
+        "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794892905584
+      }
     ]
   }
 }
