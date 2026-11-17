@@ -157,6 +157,16 @@
         "executionId": "3edf1c56-f991-44ac-bd40-bb8e06656c5e",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794882394939
+      },
+      {
+        "executionId": "552914d2-616b-4e3a-b26d-caefb7874531",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794895623374
+      },
+      {
+        "executionId": "552914d2-616b-4e3a-b26d-caefb7874531",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794895866641
       }
     ],
     "9.1 Per-run isolated report DB and ToolCallingAgent abstraction": [
@@ -404,6 +414,25 @@
         "executionId": "3efed27f-af85-4c9a-a5b0-f53ca2805332",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794895010887
+      }
+    ],
+    "7.2 Claim_Alignment derivation (after and independent of verdict)": [
+      {
+        "executionId": "552914d2-616b-4e3a-b26d-caefb7874531",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794895623433
+      },
+      {
+        "executionId": "552914d2-616b-4e3a-b26d-caefb7874531",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794895865944
+      }
+    ],
+    "7. Verdict engine Stage 2 — aggregation, and Claim_Alignment": [
+      {
+        "executionId": "552914d2-616b-4e3a-b26d-caefb7874531",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794895866010
       }
     ]
   }

@@ -158,14 +158,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 6.2
     - _Requirements: R2, R3_
 
-- [ ] 7. Verdict engine Stage 2 — aggregation, and Claim_Alignment
+- [x] 7. Verdict engine Stage 2 — aggregation, and Claim_Alignment
   - [x] 7.1 Aggregation precedence
     - Implement `aggregate` over required conditions with precedence VIOLATION > INCONCLUSIVE > PENDING > VERIFIED; a satisfied condition with an open window still yields VERIFIED
     - **Completion check:** `test_aggregation_precedence` passes reproducing all worked examples (VIOLATION+INCONCLUSIVE→VIOLATION; INCONCLUSIVE+PENDING→INCONCLUSIVE; PENDING+rest SATISFIED→PENDING; all SATISFIED w/ open window→VERIFIED)
     - **Priority:** P0
     - **Depends on:** 6.3
     - _Requirements: R3_
-  - [ ] 7.2 Claim_Alignment derivation (after and independent of verdict)
+  - [x] 7.2 Claim_Alignment derivation (after and independent of verdict)
     - Implement alignment table: success+VERIFIED→MATCH, failure+VIOLATION→MATCH, success+VIOLATION→OVERCLAIM (record Phantom_Success), failure+VERIFIED→UNDERCLAIM; PENDING/INCONCLUSIVE or none/unrecognized/non-terminal/conflicting-terminal → NOT_ASSESSABLE (record conflicting-claims Finding, never fabricate)
     - **Completion check:** `test_claim_alignment_table` passes for every pair; `test_verdict_independent_of_claim` asserts changing/removing claim evidence never changes the Outcome_Verdict
     - **Priority:** P0
