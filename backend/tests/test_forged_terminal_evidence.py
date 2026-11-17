@@ -151,7 +151,8 @@ def test_trusted_producers_is_an_explicit_extensible_parameter(env) -> None:
     genuine = trusted_observation(repo, exe, _cond(), "positive", EARLIER)
     extended = DEFAULT_TRUSTED_PRODUCERS | {"local_artifact_checker"}
     assert _ev(repo, [genuine], OPEN, trusted_producers=extended).result == "SATISFIED"
-    assert DEFAULT_TRUSTED_PRODUCERS == frozenset({"independent_checker"})  # default unchanged
+    # Task 14.2: the enumerated default adds the local artifact checker.
+    assert DEFAULT_TRUSTED_PRODUCERS == frozenset({"independent_checker", "local_artifact_checker"})
 
 
 # --- fail closed -------------------------------------------------------------

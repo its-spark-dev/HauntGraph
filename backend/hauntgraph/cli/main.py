@@ -9,6 +9,13 @@ Exit codes
     4  environment unavailable: isolated report DB cannot be created, or the evidence DB
        path is unwritable or already exists without --overwrite (no verdict)
 
+``verify-artifact`` (Task 14.2; LOCAL developer capability, never exposed by the API)
+uses the same codes and adds
+    3  also: the contract file is missing, invalid, out of scope or oversized
+    5  artifact rejected before any read: missing, oversized, out of scope, not a
+       regular file, unreadable, traversal / symlink escape (no verdict)
+    6  capability disabled (``HAUNTGRAPH_LOCAL_ARTIFACTS=off``; no verdict)
+
 With ``--format json`` errors are also JSON on stderr and stdout stays empty.
 """
 
@@ -16,13 +23,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NoReturn
 
 from hauntgraph.api.schemas import MAX_SEED
+from hauntgraph.artifact.evaluate import VerifyArtifactRequest, verify_artifact
+from hauntgraph.artifact.evaluate import render_text as render_artifact_text
+from hauntgraph.artifact.scope import DEFAULT_MAX_BYTES, HARD_MAX_BYTES
 from hauntgraph.cli.errors import (
+    EXIT_DISABLED,
     EXIT_INTERNAL,
     EXIT_OK,
     EXIT_USAGE,
@@ -42,6 +54,49 @@ exit codes:
   4  environment unavailable: report DB cannot be created, or evidence DB path is
      unwritable / exists without --overwrite (no verdict)
 """
+
+
+ARTIFACT_EPILOG = f"""\
+verify-artifact verifies ONE local JSON artifact against a DECLARED local contract
+file through the same verdict engine. It is a local developer capability and is never
+exposed through the API or the public demo. Both files must be regular files inside
+--allow-root (default: the current directory) and at most --max-bytes (default
+{DEFAULT_MAX_BYTES}, hard maximum {HARD_MAX_BYTES}). Without --claim no claim exists and
+Claim_Alignment is NOT_ASSESSABLE.
+
+exit codes:
+  0  a verdict was produced and printed (any verdict)
+  1  unexpected internal error (no verdict)
+  2  usage error (no verdict)
+  3  contract file missing, invalid, out of scope, oversized, or using an unsupported
+     source/predicate (no verdict)
+  4  environment unavailable: evidence DB path unwritable / exists without --overwrite
+  5  artifact rejected before any read: missing, oversized, out of scope, not a regular
+     file, unreadable, traversal or symlink escape (no verdict)
+  6  capability disabled (HAUNTGRAPH_LOCAL_ARTIFACTS=off)
+"""
+
+LOCAL_ARTIFACTS_ENV = "HAUNTGRAPH_LOCAL_ARTIFACTS"
+
+
+def local_artifacts_enabled() -> bool:
+    """Capability toggle for the local CLI: on unless the variable says off."""
+    return os.environ.get(LOCAL_ARTIFACTS_ENV, "on").strip().lower() not in {
+        "off",
+        "0",
+        "false",
+        "no",
+    }
+
+
+def _max_bytes(value: str) -> int:
+    try:
+        n = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"max-bytes must be an integer, got {value!r}") from exc
+    if n < 1:
+        raise argparse.ArgumentTypeError("max-bytes must be at least 1")
+    return n
 
 
 def _seed(value: str) -> int:
@@ -71,7 +126,7 @@ def build_parser() -> _Parser:
     parser = _Parser(
         prog="hauntgraph",
         description="HauntGraph developer CLI (laboratory-fixture samples; no network, no LLM).",
-        epilog=EPILOG,
+        epilog=EPILOG + "\n" + ARTIFACT_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
@@ -94,6 +149,38 @@ def build_parser() -> _Parser:
     ev.add_argument("--json", dest="json_out", metavar="PATH|-", help="also write JSON result")
     ev.add_argument("--format", choices=("text", "json"), default="text", dest="fmt")
     sub.add_parser("list-samples", help="print the supported samples and contracts")
+    va = sub.add_parser(
+        "verify-artifact",
+        help="verify one local JSON artifact against a declared local contract file",
+        epilog=ARTIFACT_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    va.add_argument("--artifact", required=True, metavar="PATH", help="local JSON artifact")
+    va.add_argument("--contract-file", required=True, metavar="PATH", help="declared contract JSON")
+    va.add_argument(
+        "--allow-root",
+        metavar="DIR",
+        help="both files must resolve inside this directory (default: current directory)",
+    )
+    va.add_argument(
+        "--claim",
+        choices=("success", "failure"),
+        help="optional UNTRUSTED claim to compare with the independent outcome",
+    )
+    va.add_argument(
+        "--max-bytes",
+        type=_max_bytes,
+        metavar="N",
+        help=f"per-file size limit (default {DEFAULT_MAX_BYTES}; hard maximum {HARD_MAX_BYTES})",
+    )
+    va.add_argument(
+        "--db",
+        metavar="PATH",
+        help="NEW evidence DB path (local operator input only; default: unique temp file)",
+    )
+    va.add_argument("--overwrite", action="store_true", help="replace an existing --db file")
+    va.add_argument("--json", dest="json_out", metavar="PATH|-", help="also write JSON result")
+    va.add_argument("--format", choices=("text", "json"), default="text", dest="fmt")
     return parser
 
 
@@ -115,7 +202,7 @@ def _list_samples() -> int:
     return EXIT_OK
 
 
-def _output(doc: dict, args: argparse.Namespace) -> None:
+def _output(doc: dict, args: argparse.Namespace, render=None) -> None:
     """Write the JSON file first so a failure there happens before anything is printed."""
     rendered = json.dumps(doc, indent=2, sort_keys=False)
     if args.json_out and args.json_out != "-":
@@ -128,9 +215,37 @@ def _output(doc: dict, args: argparse.Namespace) -> None:
     if args.fmt == "json" or args.json_out == "-":
         print(rendered)
         if args.fmt == "text":
-            print(render_text(doc), file=sys.stderr)
+            print((render or render_text)(doc), file=sys.stderr)
     else:
-        print(render_text(doc))
+        print((render or render_text)(doc))
+
+
+def _verify_artifact(args: argparse.Namespace, as_json: bool) -> int:
+    try:
+        if not local_artifacts_enabled():
+            raise CliError(
+                EXIT_DISABLED,
+                "capability_disabled",
+                f"verify-artifact is disabled ({LOCAL_ARTIFACTS_ENV}=off)",
+            )
+        doc = verify_artifact(
+            VerifyArtifactRequest(
+                artifact=args.artifact,
+                contract_file=args.contract_file,
+                allow_root=args.allow_root,
+                claim=args.claim,
+                max_bytes=args.max_bytes,
+                db=Path(args.db) if args.db else None,
+                overwrite=args.overwrite,
+            )
+        )
+        _output(doc, args, render_artifact_text)
+    except CliError as err:
+        return _emit_error(err, as_json)
+    except Exception as exc:  # noqa: BLE001 - last resort: never print a verdict on failure
+        err = CliError(EXIT_INTERNAL, "internal_error", f"unexpected {type(exc).__name__}")
+        return _emit_error(err, as_json)
+    return EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -150,6 +265,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "list-samples":
         return _list_samples()
     as_json = args.fmt == "json"
+    if args.command == "verify-artifact":
+        return _verify_artifact(args, as_json)
     try:
         doc = evaluate_sample(
             EvaluateRequest(

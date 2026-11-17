@@ -79,7 +79,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from hauntgraph.engine.clock import RealTimeClock, VirtualClock
-from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE
+from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE, KNOWN_PRODUCERS
 from hauntgraph.models.contract import ContractCondition, OutcomeContract, Predicate
 from hauntgraph.models.enums import ObservationStatus
 from hauntgraph.models.evidence import (
@@ -542,13 +542,15 @@ class EvidenceRepository:
             )
         return exec_value
 
-    def trusted_observation_writer(self) -> TrustedObservationWriter:
+    def trusted_observation_writer(
+        self, producer: str = INDEPENDENT_CHECKER_SOURCE
+    ) -> TrustedObservationWriter:
         """Return the narrow capability that can write a valid provenance tag.
 
         Held by the :class:`~hauntgraph.faultlab.checker.IndependentChecker`. It
         is the only path that stamps ``producer_id`` and computes the MAC.
         """
-        return TrustedObservationWriter(self)
+        return TrustedObservationWriter(self, producer)
 
     def provenance_verifier(self) -> ProvenanceVerifier:
         """Return a verifier bound to this store's server key (key stays inside)."""
@@ -1182,8 +1184,13 @@ class TrustedObservationWriter:
     (who can read the key table) or arbitrary code execution in the process.
     """
 
-    def __init__(self, repo: EvidenceRepository) -> None:
+    def __init__(
+        self, repo: EvidenceRepository, producer: str = INDEPENDENT_CHECKER_SOURCE
+    ) -> None:
+        if producer not in KNOWN_PRODUCERS:
+            raise ValueError(f"unknown trusted producer {producer!r}")
         self._repo = repo
+        self._producer = producer
 
     def insert_checker_observation(
         self,
@@ -1198,15 +1205,15 @@ class TrustedObservationWriter:
         ``source_of_truth_id`` is the run-scoped report DB identity and
         ``snapshot_id`` the digest of the committed state the checker read.
         Any provenance fields already on ``obs`` are ignored. ``source`` is
-        re-stamped to the shared checker constant.
+        re-stamped to this writer's (enumerated) producer.
         """
         if not source_of_truth_id or not snapshot_id or not condition_binding:
             raise ValueError("source_of_truth_id, snapshot_id and condition_binding are required")
-        stamped = obs.model_copy(update={"source": INDEPENDENT_CHECKER_SOURCE})
+        stamped = obs.model_copy(update={"source": self._producer})
         return self._repo._insert_observation_row(
             stamped,
             snapshot=(
-                INDEPENDENT_CHECKER_SOURCE,
+                self._producer,
                 source_of_truth_id,
                 snapshot_id,
                 condition_binding,

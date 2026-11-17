@@ -45,8 +45,18 @@ from hauntgraph.models.evidence import Observation
 #: trusted write path stamps. ``faultlab.checker`` re-exports it.
 INDEPENDENT_CHECKER_SOURCE = "independent_checker"
 
+#: Producer id and ``source`` label of the local user-artifact checker (Task 14.2).
+LOCAL_ARTIFACT_CHECKER_PRODUCER = "local_artifact_checker"
+LOCAL_ARTIFACT_CHECKER_SOURCE = LOCAL_ARTIFACT_CHECKER_PRODUCER
+
+#: The ENUMERATED producers the repository's trusted writer can stamp. Server
+#: configuration, never input: an unknown producer string cannot be written.
+KNOWN_PRODUCERS: frozenset[str] = frozenset(
+    {INDEPENDENT_CHECKER_SOURCE, LOCAL_ARTIFACT_CHECKER_PRODUCER}
+)
+
 #: Producers whose verified tags are accepted. Server configuration, not input.
-DEFAULT_TRUSTED_PRODUCERS: frozenset[str] = frozenset({INDEPENDENT_CHECKER_SOURCE})
+DEFAULT_TRUSTED_PRODUCERS: frozenset[str] = KNOWN_PRODUCERS
 
 
 _BINDING_VERSION = "hg-binding-v1"
@@ -166,6 +176,9 @@ def is_irreconcilable(
 __all__ = [
     "DEFAULT_TRUSTED_PRODUCERS",
     "INDEPENDENT_CHECKER_SOURCE",
+    "KNOWN_PRODUCERS",
+    "LOCAL_ARTIFACT_CHECKER_PRODUCER",
+    "LOCAL_ARTIFACT_CHECKER_SOURCE",
     "IdentityKey",
     "ProvenanceChecker",
     "SnapshotIdentity",
