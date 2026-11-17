@@ -158,15 +158,119 @@ def test_cli_wrong_or_missing_field_is_violation(capsys, work, bad):
     assert any(f["kind"] == "support" for f in doc["verified"]["findings"])
 
 
-@pytest.mark.parametrize("payload", [b"{not json", b"\xff\xfe\x00bad", b"", b'{"a": NaN}'])
-def test_cli_invalid_json_artifact_is_violation_everywhere(capsys, work, payload):
+def _only_contract(work: Path, *conds: tuple[str, dict]) -> None:
+    contract = {
+        "name": "c",
+        "version": "1",
+        "conditions": [{"observable_source": s, "predicate": p} for s, p in conds],
+    }
+    (work / "contract.json").write_text(json.dumps(contract), encoding="utf-8")
+
+
+def _persisted_types(db: Path) -> list[str]:
+    conn = sqlite3.connect(db)
+    try:
+        return [r[0] for r in conn.execute("SELECT observation_type FROM observation")]
+    finally:
+        conn.close()
+
+
+UNPARSEABLE = [
+    b"{not json",
+    b"\xff\xfe\x00bad",
+    b"",
+    b'{"a": NaN}',
+    b'{"a": Infinity}',
+    b'{"a": 1, "a": 2}',
+    b'{"status": "ok", "status": "ok"}',
+]
+POINTER_PREDICATES = [
+    {"operator": "exists"},
+    {"operator": "not_exists"},
+    {"operator": "equals", "expected": "ok"},
+    {"operator": "not_equals", "expected": "ok"},
+    {"operator": "greater_than", "expected": 1},
+]
+
+
+@pytest.mark.parametrize("payload", UNPARSEABLE)
+@pytest.mark.parametrize("pred", POINTER_PREDICATES, ids=lambda p: p["operator"])
+def test_cli_unparseable_artifact_pointer_is_inconclusive_never_negative(
+    capsys, work, payload, pred
+):
+    """Case 2: an unobservable artifact is never an authoritative negative (incl. not_exists)."""
+    _only_contract(work, ("artifact:/status", pred))
+    (work / "artifact.json").write_bytes(payload)
+    code, doc, _, db = verify(capsys, work)
+    assert code == 0
+    v = doc["verified"]["outcome_verdict"]
+    assert v["verdict"] == "INCONCLUSIVE"
+    assert set(v["per_condition"].values()) == {"INCONCLUSIVE"}
+    assert _types(doc) == ["checker_error"] == _persisted_types(db)
+    assert all(o["provenance"]["snapshot_id"] is None for o in doc["verified"]["observations"])
+
+
+@pytest.mark.parametrize("payload", UNPARSEABLE)
+def test_cli_unparseable_artifact_default_contract_is_inconclusive(capsys, work, payload):
+    """Case 2 with pointer-only conditions plus a validity condition: validity is case 3."""
+    (work / "artifact.json").write_bytes(payload)
+    code, doc, _, db = verify(capsys, work)
+    assert code == 0
+    v = doc["verified"]["outcome_verdict"]
+    # artifact:json is an explicit format-validity condition (case 3): legitimately false.
+    assert v["verdict"] == "VIOLATION"
+    per = v["per_condition"]
+    assert list(per.values()).count("VIOLATION") == 1
+    assert list(per.values()).count("INCONCLUSIVE") == 3
+    assert sorted(_types(doc)) == ["authoritative_negative"] + ["checker_error"] * 3
+    assert sorted(_persisted_types(db)) == sorted(_types(doc))
+
+
+@pytest.mark.parametrize("payload", UNPARSEABLE)
+def test_cli_unparseable_artifact_validity_condition_is_authoritative_negative(
+    capsys, work, payload
+):
+    """Case 3: the contract itself defines format validity, so invalid is a real negative."""
+    _only_contract(work, ("artifact:json", {"operator": "exists"}))
     (work / "artifact.json").write_bytes(payload)
     code, doc, _, _ = verify(capsys, work)
     assert code == 0
-    v = doc["verified"]["outcome_verdict"]
-    assert v["verdict"] == "VIOLATION"
-    assert set(v["per_condition"].values()) == {"VIOLATION"}
-    assert set(_types(doc)) == {"authoritative_negative"}
+    assert doc["verified"]["outcome_verdict"]["verdict"] == "VIOLATION"
+    assert _types(doc) == ["authoritative_negative"]
+
+
+@pytest.mark.parametrize(
+    ("artifact", "pred", "verdict", "otype"),
+    [
+        ({"a": 1}, {"operator": "not_exists"}, "VERIFIED", "positive"),  # absent: satisfied
+        ({"status": "ok"}, {"operator": "not_exists"}, "VIOLATION", "authoritative_negative"),
+        ({"status": "no"}, {"operator": "equals", "expected": "ok"}, "VIOLATION", None),
+        ([], {"operator": "exists"}, "VIOLATION", "authoritative_negative"),  # wrong top type
+        (7, {"operator": "exists"}, "VIOLATION", "authoritative_negative"),
+        ([], {"operator": "not_exists"}, "VERIFIED", "positive"),
+        ({}, {"operator": "exists"}, "VIOLATION", "authoritative_negative"),  # unresolved pointer
+    ],
+)
+def test_cli_valid_artifact_false_predicate_is_authoritative(
+    capsys, work, artifact, pred, verdict, otype
+):
+    """Case 1: a valid artifact with a defined predicate gives a legitimate verdict."""
+    _only_contract(work, ("artifact:/status", pred))
+    (work / "artifact.json").write_text(json.dumps(artifact), encoding="utf-8")
+    code, doc, _, db = verify(capsys, work)
+    assert code == 0
+    assert doc["verified"]["outcome_verdict"]["verdict"] == verdict
+    if otype is not None:
+        assert _types(doc) == [otype]
+    assert "checker_error" not in _persisted_types(db)
+
+
+def test_cli_valid_json_with_nested_duplicate_free_values_is_still_parsed(capsys, work):
+    """Same key in DIFFERENT objects is not a duplicate."""
+    _only_contract(work, ("artifact:/a/k", {"operator": "equals", "expected": 1}))
+    (work / "artifact.json").write_text('{"a": {"k": 1}, "b": {"k": 2}}', encoding="utf-8")
+    code, doc, _, _ = verify(capsys, work)
+    assert code == 0 and doc["verified"]["outcome_verdict"]["verdict"] == "VERIFIED"
 
 
 # --- claims never change the verdict ----------------------------------------

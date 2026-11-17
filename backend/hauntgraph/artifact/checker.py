@@ -17,8 +17,11 @@ enumerated ``local_artifact_checker`` producer:
 * evaluation itself fails unexpectedly             -> ``checker_error`` through the
   generic (untagged) path, never an invented negative.
 
-An artifact that is not valid UTF-8 JSON is a normal negative for every
-condition (a completed read of the actual bytes), not an error. A file that
+An artifact that is not valid UTF-8 JSON (malformed, NaN/Infinity, duplicate
+keys, empty) is a normal negative ONLY for the ``artifact:json`` validity
+condition (the contract explicitly asks for format validity). For a pointer
+condition it cannot be observed, so it is a ``checker_error`` (INCONCLUSIVE),
+never a negative and never a satisfied ``not_exists``. A file that
 cannot be read at all raises :class:`InputRejectedError` (no observation).
 
 ``snapshot_id`` is ``sha256("hg-artifact-snapshot-v1:" + sha256(bytes read))``;
@@ -62,8 +65,22 @@ class _UnsupportedBindingError(Exception):
     """The bound source/predicate is outside the artifact vocabulary."""
 
 
+class _UnobservableArtifactError(Exception):
+    """The artifact bytes cannot be reliably parsed, so a pointer cannot be observed."""
+
+
 def _reject_constant(name: str) -> Any:
     raise ValueError(f"non-standard JSON constant {name}")
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Duplicate object keys make the document ambiguous: reject instead of last-wins."""
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValueError("duplicate object key")
+        out[key] = value
+    return out
 
 
 def snapshot_id_for(data: bytes) -> str:
@@ -112,7 +129,11 @@ class LocalArtifactChecker:
         document: Any = None
         parsed = True
         try:
-            document = json.loads(data.decode("utf-8"), parse_constant=_reject_constant)
+            document = json.loads(
+                data.decode("utf-8"),
+                parse_constant=_reject_constant,
+                object_pairs_hook=_reject_duplicate_keys,
+            )
         except (UnicodeDecodeError, ValueError, RecursionError):
             parsed = False
         if source == JSON_VALIDITY_SOURCE:
@@ -123,7 +144,9 @@ class LocalArtifactChecker:
             raise _UnsupportedBindingError(source)
         tokens = parse_pointer(source[len(SOURCE_PREFIX) :])
         if not parsed:
-            return False, "artifact is not valid JSON"
+            # Not observable: never an (authoritative) negative, so not_exists cannot
+            # look satisfied or violated. Becomes a checker_error -> INCONCLUSIVE.
+            raise _UnobservableArtifactError(pred.operator)
         found, value = resolve_pointer(document, tokens)
         holds = evaluate_pointer_predicate(pred.operator, pred.expected, found, value)
         return holds, "predicate holds" if holds else "predicate does not hold"
@@ -143,7 +166,11 @@ class LocalArtifactChecker:
             obs_type = "checker_error"
             payload: dict = {
                 "error": type(exc).__name__,
-                "note": "artifact evaluation could not complete",
+                "note": (
+                    "artifact is not valid JSON; the pointer cannot be observed"
+                    if isinstance(exc, _UnobservableArtifactError)
+                    else "artifact evaluation could not complete"
+                ),
                 "source": LOCAL_ARTIFACT_CHECKER_SOURCE,
                 "checked_at": checked_at,
             }
