@@ -6,7 +6,9 @@ and the swappable agent boundary with a deterministic, LLM-free simulated agent
 (:mod:`fault`): a genuine ``BEGIN``/``INSERT``/``ROLLBACK`` persistence attempt
 against the isolated report DB with one ToolInvocation recorded per attempt. Task
 9.3 adds the independent committed-read checker (:mod:`checker`). The
-buggy/corrected Phantom_Success scenario (9.4) is implemented in a later task.
+buggy/corrected Phantom_Success implementations (9.4) live in :mod:`impl_buggy` and
+:mod:`impl_corrected`, with shared task/fault/manifest helpers in
+:mod:`phantom_success`.
 """
 
 from hauntgraph.faultlab.agent import (
@@ -30,6 +32,19 @@ from hauntgraph.faultlab.fault import (
     execute_persistence_attempt,
     run_persistence_attempts,
 )
+from hauntgraph.faultlab.impl_buggy import BuggyPersistAgent
+from hauntgraph.faultlab.impl_corrected import CorrectedPersistAgent
+from hauntgraph.faultlab.phantom_success import (
+    build_manifest,
+    build_persistence_tools,
+    compute_source_digest,
+    default_fault_policy,
+    fault_config_digest,
+    make_scenario_checker,
+    phantom_task,
+    record_claim,
+    scenario_evidence_is_fixture,
+)
 from hauntgraph.faultlab.report_db import (
     RunReportDB,
     report_db_path,
@@ -41,6 +56,8 @@ __all__ = [
     "PERSIST_TOOL_NAME",
     "AgentResult",
     "AttemptResult",
+    "BuggyPersistAgent",
+    "CorrectedPersistAgent",
     "IndependentChecker",
     "InjectedTransientFault",
     "RunReportDB",
@@ -50,7 +67,16 @@ __all__ = [
     "Tool",
     "ToolCallingAgent",
     "ToolRegistry",
+    "build_manifest",
+    "build_persistence_tools",
     "committed_report_count",
+    "compute_source_digest",
+    "default_fault_policy",
+    "fault_config_digest",
+    "make_scenario_checker",
+    "phantom_task",
+    "record_claim",
+    "scenario_evidence_is_fixture",
     "execute_persistence_attempt",
     "report_db_path",
     "reports_root",
