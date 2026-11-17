@@ -37,7 +37,7 @@ from hauntgraph.engine.identity import (
     condition_binding_digest,
     is_irreconcilable,
 )
-from hauntgraph.engine.stage1 import ConditionEvaluation, evaluate_condition
+from hauntgraph.engine.stage1 import ConditionEvaluation
 from hauntgraph.faultlab import (
     IndependentChecker,
     RunReportDB,
@@ -48,6 +48,8 @@ from hauntgraph.models.contract import ContractCondition, Predicate
 from hauntgraph.models.evidence import Observation
 from hauntgraph.models.ids import new_contract_id, new_id
 from hauntgraph.store.repository import EvidenceRepository
+
+from tests.trusted_fixtures import evaluate_trusted
 
 WINDOW_MS = 5000
 COND_ID = "cnd_target"
@@ -99,6 +101,9 @@ class Env:
     exe: str
     checker: IndependentChecker
     start: datetime
+    #: Condition under evaluation (default ``_cond()``); a builder may set another
+    #: because terminal evidence only counts for the proposition it is bound to.
+    eval_cond: ContractCondition | None = None
 
     @property
     def expiry(self) -> datetime:
@@ -204,13 +209,14 @@ class Env:
             kw["references_absent_source"] = absent
         if with_status:
             kw["status_as_of"] = repository_status_as_of(self.repo)
-        return evaluate_condition(
-            _cond(),
+        return evaluate_trusted(
+            self.repo,
+            self.eval_cond or _cond(),
             observations,
             now if now is not None else self.clock.now(),
             cutoff if cutoff is not None else self.repo.committed_seq_cutoff(),
             self.expiry,
-            identity=TrustedProvenanceIdentity(self.repo.provenance_verifier()),
+            contract_version=CONTRACT_VERSION,
             **kw,
         )
 
@@ -291,7 +297,10 @@ def test_row_checker_error_alongside_authoritative_negative_never_violation(env:
 
 def test_row_different_predicates_same_state_real_checker_not_a_conflict(env: Env) -> None:
     """One committed state, two predicates (real checker): different bindings,
-    so different propositions. NOT a conflict; the positive decides."""
+    so different propositions. NOT a conflict. Evidence counts only for the
+    proposition it is bound to: evaluating ``equals alpha`` ignores the beta
+    negative (SATISFIED, excluded as untrusted-for-this-condition), and
+    evaluating ``equals beta`` ignores the alpha positive (VIOLATION)."""
     env.to_deadline()
     env.add_row("alpha")
     p = env.check(env.checker_for(_equals_cond("alpha")))
@@ -299,9 +308,21 @@ def test_row_different_predicates_same_state_real_checker_not_a_conflict(env: En
     assert (p.observation_type, n.observation_type) == ("positive", "authoritative_negative")
     assert p.snapshot_id == n.snapshot_id
     assert p.condition_binding != n.condition_binding
+    env.eval_cond = _equals_cond("alpha")
     r = env.evaluate([p, n])
     assert r.conflict_finding is None
     assert r.result == "SATISFIED"
+    assert r.excluded_untrusted_observation_ids == [n.id]
+    env.eval_cond = _equals_cond("beta")
+    r = env.evaluate([p, n])
+    assert r.conflict_finding is None
+    assert r.result == "VIOLATION"
+    assert r.excluded_untrusted_observation_ids == [p.id]
+    # Under the unrelated `exists` proposition neither counts at all.
+    env.eval_cond = None
+    r = env.evaluate([p, n])
+    assert r.result == "INCONCLUSIVE"  # window expired, nothing bound to `exists`
+    assert sorted(r.excluded_untrusted_observation_ids) == sorted([p.id, n.id])
 
 
 def test_row_same_snapshot_conflict_open_window_constructed(env: Env) -> None:
@@ -619,19 +640,23 @@ def test_untrusted_timestamp_observation_is_excluded(env: Env) -> None:
     assert env.evaluate([n_untrusted]).result == "INCONCLUSIVE"  # cannot create VIOLATION
 
 
-def test_forged_provenance_cannot_create_conflict_but_still_is_evidence(env: Env) -> None:
+def test_forged_provenance_cannot_create_conflict_or_outcome(env: Env) -> None:
     """CONSTRUCTED via the generic path (which discards client provenance).
 
-    Observed behaviour: an untagged positive and untagged authoritative_negative
-    carrying matching client-chosen snapshot ids have identity None, so no
-    conflict is created; the positive then decides: SATISFIED.
+    An untagged positive and untagged authoritative_negative carrying matching
+    client-chosen snapshot ids have identity None, so no conflict is created,
+    and (Preflight 1) neither is trusted terminal evidence: no SATISFIED, no
+    VIOLATION. Both are preserved and reported as excluded.
     """
     kw = {"producer_id": INDEPENDENT_CHECKER_SOURCE, "source_of_truth_id": "x", "snapshot_id": "s"}
     p = env.untagged("positive", **kw)
     n = env.untagged("authoritative_negative", **kw)
     assert p.snapshot_id is None and n.snapshot_id is None  # tag discarded at insert
     r = env.evaluate([p, n])
-    assert r.result == "SATISFIED" and r.conflict_finding is None
+    assert r.result == "PENDING" and r.conflict_finding is None
+    assert sorted(r.excluded_untrusted_observation_ids) == sorted([p.id, n.id])
+    env.to_deadline()
+    assert env.evaluate([p, n]).result == "INCONCLUSIVE"
 
 
 def test_tampered_tag_cannot_suppress_a_genuine_conflict_into_violation(env: Env) -> None:
@@ -648,30 +673,15 @@ def test_tampered_tag_cannot_suppress_a_genuine_conflict_into_violation(env: Env
     assert r.result == "SATISFIED" and r.conflict_finding is None
 
 
-def test_untagged_authoritative_negative_currently_yields_violation_FINDING(env: Env) -> None:
-    """FINDING (documents CURRENT behaviour; see the strict xfail below).
-
-    Stage 1 never inspects provenance when deciding VIOLATION: the checks are
-    ``observation_type == "authoritative_negative"`` over admissible
-    observations (admissibility looks at timestamp_trusted, status, condition,
-    seq, capture_ts only). A client-built ``authoritative_negative`` written
-    through the generic insert path, with NO trusted provenance, therefore
-    establishes VIOLATION. Provenance only influences conflict detection.
-    """
+def test_untagged_authoritative_negative_should_not_establish_violation(env: Env) -> None:
+    """A client-built authoritative_negative (generic path, no trusted tag) is not
+    trusted terminal evidence, so it cannot establish VIOLATION (Preflight 1)."""
     n = env.untagged("authoritative_negative")
     assert n.producer_id is None and n.provenance_mac is None
-    assert env.evaluate([n]).result == "VIOLATION"
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="FINDING: Stage 1 does not require trusted provenance for VIOLATION; design says "
-    "VIOLATION only from a TRUSTWORTHY authoritative_negative. Awaiting a decision, not "
-    "silently changed in Task 6.3.",
-)
-def test_untagged_authoritative_negative_should_not_establish_violation(env: Env) -> None:
-    n = env.untagged("authoritative_negative")
-    assert env.evaluate([n]).result != "VIOLATION"
+    r = env.evaluate([n])
+    assert r.result != "VIOLATION"
+    assert r.result == "PENDING"  # window open: same as no evidence
+    assert r.excluded_untrusted_observation_ids == [n.id]
 
 
 # ===========================================================================
@@ -701,6 +711,7 @@ def _b_error_plus_positive(e: Env, state: str) -> Built:
 
 
 def _b_different_predicates_real(e: Env, state: str) -> Built:
+    e.eval_cond = _equals_cond("alpha")  # evidence counts only for its own proposition
     e.to_deadline()
     e.add_row("alpha")
     return (

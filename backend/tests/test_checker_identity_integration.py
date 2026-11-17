@@ -131,6 +131,8 @@ def _eval(repo, clock, observations, window, **kw):
         repo.committed_seq_cutoff(),
         window,
         identity=_identity(repo),
+        verifier=repo.provenance_verifier(),
+        contract_version=CONTRACT_VERSION,
         **kw,
     )
 
@@ -289,7 +291,15 @@ def test_asof_result_unchanged_by_later_ingestion_and_supersession(env) -> None:
 
     def at1(observations):
         return evaluate_condition(
-            _cond(), observations, now1, cutoff1, expiry1, status_as_of=resolver, identity=ident
+            _cond(),
+            observations,
+            now1,
+            cutoff1,
+            expiry1,
+            status_as_of=resolver,
+            identity=ident,
+            verifier=repo.provenance_verifier(),
+            contract_version=CONTRACT_VERSION,
         )
 
     first = at1([n])
@@ -309,5 +319,7 @@ def test_asof_result_unchanged_by_later_ingestion_and_supersession(env) -> None:
         clock.window_expiry(clock.now(), WINDOW_MS),
         status_as_of=resolver,
         identity=ident,
+        verifier=repo.provenance_verifier(),
+        contract_version=CONTRACT_VERSION,
     )
     assert later.result == "SATISFIED"

@@ -135,7 +135,17 @@ def test_client_built_checker_label_cannot_impersonate_checker(env) -> None:
     assert ident(p) is None and ident(n) is None
     assert not is_irreconcilable(p, n, _cond(), ident)
     assert (
-        evaluate_condition(_cond(), [p, n], T0, 1000, T0, identity=ident).conflict_finding is None
+        evaluate_condition(
+            _cond(),
+            [p, n],
+            T0,
+            1000,
+            T0,
+            identity=ident,
+            verifier=repo.provenance_verifier(),
+            contract_version=CONTRACT_VERSION,
+        ).conflict_finding
+        is None
     )
 
 
@@ -179,7 +189,16 @@ def test_client_snapshot_label_cannot_manufacture_same_snapshot_conflict(env) ->
     forged_n = n.model_copy(update={"snapshot_id": p.snapshot_id})
     assert ident(forged_n) is None
     assert not is_irreconcilable(p, forged_n, _cond(), ident)
-    result = evaluate_condition(_cond(), [p, forged_n], T0, 1000, T0, identity=ident)
+    result = evaluate_condition(
+        _cond(),
+        [p, forged_n],
+        T0,
+        1000,
+        T0,
+        identity=ident,
+        verifier=repo.provenance_verifier(),
+        contract_version=CONTRACT_VERSION,
+    )
     assert result.conflict_finding is None and result.result == "SATISFIED"
 
 
@@ -190,7 +209,16 @@ def test_client_snapshot_label_cannot_suppress_genuine_conflict(env) -> None:
     assert is_irreconcilable(p, n, _cond(), ident)
     # A differently labelled / forged extra observation does not change the clash.
     noise = _obs(exe, "positive", snapshot_id="snap-Z", payload={"snapshot": "Z"})
-    result = evaluate_condition(_cond(), [p, n, noise], T0, 1000, T0, identity=ident)
+    result = evaluate_condition(
+        _cond(),
+        [p, n, noise],
+        T0,
+        1000,
+        T0,
+        identity=ident,
+        verifier=repo.provenance_verifier(),
+        contract_version=CONTRACT_VERSION,
+    )
     assert result.result == "INCONCLUSIVE" and result.conflict_finding is not None
     assert set(result.conflict_finding.observation_ids) == {p.id, n.id}
 
@@ -259,7 +287,16 @@ def test_missing_tampered_or_wrong_key_tags_yield_no_identity(env) -> None:
     # Invalid identity cannot manufacture authoritative conflict evidence.
     n = _trusted(repo, exe, "authoritative_negative")
     forged_n = n.model_copy(update={"provenance_mac": flipped})
-    result = evaluate_condition(_cond(), [good, forged_n], T0, 1000, T0, identity=ident)
+    result = evaluate_condition(
+        _cond(),
+        [good, forged_n],
+        T0,
+        1000,
+        T0,
+        identity=ident,
+        verifier=repo.provenance_verifier(),
+        contract_version=CONTRACT_VERSION,
+    )
     assert result.conflict_finding is None
 
 

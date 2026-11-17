@@ -13,7 +13,11 @@ from pathlib import Path
 import pytest
 from hauntgraph.engine.admissibility import committed_seq_cutoff, repository_status_as_of
 from hauntgraph.engine.clock import ManualClock
-from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE, TrustedProvenanceIdentity
+from hauntgraph.engine.identity import (
+    INDEPENDENT_CHECKER_SOURCE,
+    TrustedProvenanceIdentity,
+    condition_binding_digest,
+)
 from hauntgraph.engine.stage1 import evaluate_condition
 from hauntgraph.models.contract import ContractCondition, Predicate
 from hauntgraph.models.evidence import Observation
@@ -150,12 +154,20 @@ def test_end_to_end_evaluation_before_and_after_supersession() -> None:
         _obs(exe, source=INDEPENDENT_CHECKER_SOURCE).model_copy(update={"capture_ts": now}),
         source_of_truth_id="db_1",
         snapshot_id="snap_1",
-        condition_binding="binding_1",
+        condition_binding=condition_binding_digest(cond, "1"),
     )
 
     def evaluate(cutoff: int):
         return evaluate_condition(
-            cond, [stored], now, cutoff, expiry, identity=identity, status_as_of=resolver
+            cond,
+            [stored],
+            now,
+            cutoff,
+            expiry,
+            identity=identity,
+            status_as_of=resolver,
+            verifier=repo.provenance_verifier(),
+            contract_version="1",
         )
 
     old_cutoff = repo.committed_seq_cutoff()

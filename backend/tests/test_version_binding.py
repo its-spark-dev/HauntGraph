@@ -12,10 +12,14 @@ from hauntgraph.engine.binding import (
     bind_execution_contract,
     make_absent_source_resolver,
 )
+from hauntgraph.engine.clock import ManualClock
 from hauntgraph.engine.stage1 import evaluate_condition
 from hauntgraph.models.contract import ContractCondition, Predicate
 from hauntgraph.models.evidence import Observation
+from hauntgraph.store.repository import EvidenceRepository
 from hauntgraph.store.schema import connect_memory, create_schema
+
+from tests.trusted_fixtures import evaluate_trusted, seed_execution, trusted_observation
 
 NOW = datetime(2025, 1, 1, 12, 0, 0, tzinfo=UTC)
 TABLES = (
@@ -154,13 +158,22 @@ def test_absent_source_is_unknown_never_satisfied_or_violated() -> None:
         )
         assert open_res.result == "PENDING"
         assert expired_res.result == "INCONCLUSIVE"
-    # An observable source still evaluates normally.
-    ok = evaluate_condition(
-        _cond("known"),
-        [positive],
-        NOW,
-        100,
-        NOW + timedelta(seconds=5),
-        references_absent_source=resolver,
-    )
-    assert ok.result == "SATISFIED"
+    # An observable source still evaluates normally (given genuinely trusted evidence).
+    repo = EvidenceRepository.open_memory(clock=ManualClock(start=NOW))
+    try:
+        known = _cond("known")
+        trusted = trusted_observation(
+            repo, seed_execution(repo, known), known, "positive", NOW - timedelta(seconds=5)
+        )
+        ok = evaluate_trusted(
+            repo,
+            known,
+            [trusted],
+            NOW,
+            repo.committed_seq_cutoff(),
+            NOW + timedelta(seconds=5),
+            references_absent_source=resolver,
+        )
+        assert ok.result == "SATISFIED"
+    finally:
+        repo.close()

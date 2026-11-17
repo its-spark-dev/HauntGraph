@@ -31,6 +31,7 @@ from hauntgraph.engine.equivalence import (
 )
 from hauntgraph.engine.git_verify import FixEvidence, verify_fix_evidence
 from hauntgraph.engine.identity import (
+    DEFAULT_TRUSTED_PRODUCERS,
     IdentityKey,
     SnapshotIdentity,
     TrustedProvenanceIdentity,
@@ -40,6 +41,7 @@ from hauntgraph.engine.identity import (
 from hauntgraph.engine.stage1 import ConditionEvaluation, evaluate_condition
 
 __all__ = [
+    "DEFAULT_TRUSTED_PRODUCERS",
     "condition_binding_digest",
     "AcceleratedClock",
     "AmbiguousVersionBindingError",

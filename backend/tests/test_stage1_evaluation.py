@@ -22,6 +22,7 @@ import inspect
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from hauntgraph.engine.admissibility import repository_status_as_of
 from hauntgraph.engine.clock import ManualClock
 from hauntgraph.engine.stage1 import ConditionEvaluation, evaluate_condition
@@ -29,6 +30,12 @@ from hauntgraph.models.contract import ContractCondition, Predicate
 from hauntgraph.models.evidence import ExecutionClaim, Observation
 from hauntgraph.models.ids import new_contract_id, new_id
 from hauntgraph.store.repository import EvidenceRepository
+
+from tests.trusted_fixtures import (
+    evaluate_trusted,
+    seed_execution,
+    trusted_observation,
+)
 
 NOW = datetime(2025, 1, 1, 12, 0, 0, tzinfo=UTC)
 EARLIER = NOW - timedelta(seconds=10)
@@ -67,23 +74,36 @@ def _obs(**overrides) -> Observation:
     return Observation(**base)
 
 
+@pytest.fixture
+def env():
+    """Real repository + parents: terminal evidence must be genuinely trusted."""
+    repo = EvidenceRepository.open_memory(clock=ManualClock(start=NOW))
+    exe = seed_execution(repo, _condition())
+    yield repo, exe
+    repo.close()
+
+
+def _t(env, otype: str, capture_ts: datetime = EARLIER, **kw) -> Observation:
+    """Genuinely trusted terminal observation (trusted writer, real binding)."""
+    repo, exe = env
+    return trusted_observation(repo, exe, _condition(), otype, capture_ts, **kw)
+
+
+def _eval(env, observations, window, *, now=NOW, cutoff=CUTOFF) -> ConditionEvaluation:
+    repo, _ = env
+    return evaluate_trusted(repo, _condition(), observations, now, cutoff, window)
+
+
 # --- branches on observation_type, never Finding.kind -----------------------
 
 
-def test_branches_on_observation_type_not_finding_kind() -> None:
+def test_branches_on_observation_type_not_finding_kind(env) -> None:
     """The function signature/logic consumes observation_type, never a Finding.
 
     evaluate_condition accepts Observations only; a positive observation_type
     drives SATISFIED. (A Finding has a ``kind`` field; it is never passed here.)
     """
-    cond = _condition()
-    result = evaluate_condition(
-        cond,
-        [_obs(observation_type="positive", capture_ts=EARLIER)],
-        NOW,
-        CUTOFF,
-        WINDOW_EXPIRY_OPEN,
-    )
+    result = _eval(env, [_t(env, "positive")], WINDOW_EXPIRY_OPEN)
     assert isinstance(result, ConditionEvaluation)
     assert result.result == "SATISFIED"
     # Structurally: the only evidence parameter is a list of Observations.
@@ -92,23 +112,16 @@ def test_branches_on_observation_type_not_finding_kind() -> None:
     assert "findings" not in params  # Finding.kind is never an input
 
 
-def test_authoritative_negative_establishes_violation() -> None:
+def test_authoritative_negative_establishes_violation(env) -> None:
     """A trusted authoritative_negative with no positive → VIOLATION."""
-    cond = _condition()
-    result = evaluate_condition(
-        cond,
-        [_obs(observation_type="authoritative_negative")],
-        NOW,
-        CUTOFF,
-        WINDOW_EXPIRY_OPEN,
-    )
+    result = _eval(env, [_t(env, "authoritative_negative")], WINDOW_EXPIRY_OPEN)
     assert result.result == "VIOLATION"
 
 
 # --- a claim is never an input and never changes the result -----------------
 
 
-def test_execution_claim_is_not_an_input_to_stage1() -> None:
+def test_execution_claim_is_not_an_input_to_stage1(env) -> None:
     """An ExecutionClaim cannot be passed in and never alters the result.
 
     The claim side is structurally excluded: evaluate_condition takes no claim
@@ -119,7 +132,6 @@ def test_execution_claim_is_not_an_input_to_stage1() -> None:
     params = inspect.signature(evaluate_condition).parameters
     assert "claim" not in params and "claims" not in params
 
-    cond = _condition()
     # A self-reported success claim exists in the system...
     _success_claim = ExecutionClaim(
         execution_id="exc_1",
@@ -129,13 +141,7 @@ def test_execution_claim_is_not_an_input_to_stage1() -> None:
         ingestion_ts=EARLIER,
     )
     # ...but Stage 1 only sees the independent authoritative_negative → VIOLATION.
-    result = evaluate_condition(
-        cond,
-        [_obs(observation_type="authoritative_negative")],
-        NOW,
-        CUTOFF,
-        WINDOW_EXPIRY_OPEN,
-    )
+    result = _eval(env, [_t(env, "authoritative_negative")], WINDOW_EXPIRY_OPEN)
     assert result.result == "VIOLATION"
 
 
@@ -232,54 +238,40 @@ def test_no_evidence_absence_is_not_failure() -> None:
 # --- future-captured / not-yet-ingested excluded (Task 4.2) -----------------
 
 
-def test_future_captured_evidence_excluded() -> None:
-    """A future-captured positive (capture_ts > now) is excluded → PENDING."""
-    cond = _condition()
+def test_future_captured_evidence_excluded(env) -> None:
+    """A future-captured (trusted) positive (capture_ts > now) is excluded → PENDING."""
     # A positive captured in the logical future relative to the evaluation.
-    result = evaluate_condition(
-        cond,
-        [_obs(observation_type="positive", capture_ts=LATER)],
-        NOW,
-        CUTOFF,
-        WINDOW_EXPIRY_OPEN,
-    )
+    result = _eval(env, [_t(env, "positive", LATER)], WINDOW_EXPIRY_OPEN)
     # Not admissible → no satisfying positive → PENDING (window open).
     assert result.result == "PENDING"
 
 
-def test_not_yet_ingested_evidence_excluded() -> None:
-    """A not-yet-ingested positive (ingestion_seq > seq_cutoff) is excluded."""
-    cond = _condition()
-    result = evaluate_condition(
-        cond,
-        [_obs(observation_type="positive", ingestion_seq=50)],
-        NOW,
-        5,  # cutoff below the observation's ingestion_seq
-        WINDOW_EXPIRY_OPEN,
-    )
+def test_not_yet_ingested_evidence_excluded(env) -> None:
+    """A not-yet-ingested (trusted) positive (ingestion_seq > seq_cutoff) is excluded."""
+    repo, _ = env
+    before = repo.committed_seq_cutoff()  # cutoff below the observation's ingestion_seq
+    p = _t(env, "positive")
+    assert p.ingestion_seq > before
+    result = _eval(env, [p], WINDOW_EXPIRY_OPEN, cutoff=before)
     assert result.result == "PENDING"  # invisible as-of the cutoff
 
 
 # --- late-captured positive cannot satisfy an expired window ----------------
 
 
-def test_late_captured_positive_cannot_satisfy() -> None:
+def test_late_captured_positive_cannot_satisfy(env) -> None:
     """A positive captured after window_expiry cannot satisfy the window.
 
     The positive is admissible (capture_ts <= now, ingested) but is dropped by
     the satisfaction horizon (capture_ts > window_expiry), so an otherwise-open
     evaluation with no other evidence stays PENDING, never SATISFIED.
     """
-    cond = _condition()
     # window_expiry is BEFORE the positive's capture, but the window is still
     # open at `now` only if now < window_expiry. Use an expired window so the
     # late positive is the only candidate and it must not count.
-    late_positive = _obs(
-        observation_type="positive",
-        capture_ts=NOW - timedelta(milliseconds=500),  # admissible (<= now)
-    )
+    late_positive = _t(env, "positive", NOW - timedelta(milliseconds=500))  # admissible
     window_expiry = NOW - timedelta(seconds=1)  # positive captured AFTER expiry
-    result = evaluate_condition(cond, [late_positive], NOW, CUTOFF, window_expiry)
+    result = _eval(env, [late_positive], window_expiry)
     assert result.result != "SATISFIED"
     assert result.result == "INCONCLUSIVE"  # expired window, nothing satisfying
 
@@ -300,16 +292,9 @@ def test_pending_preserved_while_window_open() -> None:
     assert result.result == "PENDING"
 
 
-def test_satisfied_is_terminal_even_with_open_window() -> None:
-    """An in-window positive → SATISFIED even while the window is still open."""
-    cond = _condition()
-    result = evaluate_condition(
-        cond,
-        [_obs(observation_type="positive", capture_ts=EARLIER)],
-        NOW,
-        CUTOFF,
-        WINDOW_EXPIRY_OPEN,  # window still open at `now`
-    )
+def test_satisfied_is_terminal_even_with_open_window(env) -> None:
+    """A trusted in-window positive → SATISFIED even while the window is still open."""
+    result = _eval(env, [_t(env, "positive")], WINDOW_EXPIRY_OPEN)  # window still open
     assert result.result == "SATISFIED"
 
 
@@ -354,26 +339,15 @@ def test_superseding_later_does_not_change_earlier_asof_result() -> None:
     ids = _seed_parents(repo.connection)
     cond = _condition()
 
-    stored = repo.insert_observation(
-        Observation(
-            execution_id=ids["execution_id"],
-            condition_id="cnd_target",
-            source="independent",
-            observation_type="positive",
-            capture_ts=EARLIER,
-            ingestion_seq=0,  # repository re-stamps the real seq
-            ingestion_ts=EARLIER,
-            classification="Recorded_Fact",
-        )
-    )
+    stored = trusted_observation(repo, ids["execution_id"], cond, "positive", EARLIER)
     c1 = repo.committed_seq_cutoff()  # as-of boundary that admits the positive
     resolver = repository_status_as_of(repo)
     reloaded = repo.get_observation(stored.id)
 
     window_open = NOW + timedelta(seconds=5)
     # As-of C1: the positive is admissible and in-window → SATISFIED.
-    result_c1_before = evaluate_condition(
-        cond, [reloaded], NOW, c1, window_open, status_as_of=resolver
+    result_c1_before = evaluate_trusted(
+        repo, cond, [reloaded], NOW, c1, window_open, status_as_of=resolver
     )
     assert result_c1_before.result == "SATISFIED"
 
@@ -384,8 +358,8 @@ def test_superseding_later_does_not_change_earlier_asof_result() -> None:
 
     # Re-evaluate as-of the EARLIER cutoff C1 → result is UNCHANGED (SATISFIED):
     # the supersession boundary is after C1, so as-of C1 the row is still active.
-    result_c1_after = evaluate_condition(
-        cond, [reloaded_after], NOW, c1, window_open, status_as_of=resolver
+    result_c1_after = evaluate_trusted(
+        repo, cond, [reloaded_after], NOW, c1, window_open, status_as_of=resolver
     )
     assert result_c1_after.result == "SATISFIED"
     assert result_c1_after.result == result_c1_before.result
@@ -393,16 +367,16 @@ def test_superseding_later_does_not_change_earlier_asof_result() -> None:
     # Evaluate as-of the LATER cutoff C2 → the supersession IS reflected: the
     # positive is no longer admissible, so with an open window the result drops
     # to PENDING (no admissible satisfying positive).
-    result_c2 = evaluate_condition(
-        cond, [reloaded_after], NOW, c2, window_open, status_as_of=resolver
+    result_c2 = evaluate_trusted(
+        repo, cond, [reloaded_after], NOW, c2, window_open, status_as_of=resolver
     )
     assert result_c2.result == "PENDING"
     assert result_c2.result != "SATISFIED"
 
     # And as-of C2 with an EXPIRED window → INCONCLUSIVE (absence, not VIOLATION).
     expired = NOW - timedelta(seconds=1)
-    result_c2_expired = evaluate_condition(
-        cond, [reloaded_after], NOW, c2, expired, status_as_of=resolver
+    result_c2_expired = evaluate_trusted(
+        repo, cond, [reloaded_after], NOW, c2, expired, status_as_of=resolver
     )
     assert result_c2_expired.result == "INCONCLUSIVE"
     repo.close()

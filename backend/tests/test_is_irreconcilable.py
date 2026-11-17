@@ -82,7 +82,14 @@ class _Env:
 
     def eval(self, observations, window=OPEN):
         return evaluate_condition(
-            _cond(), observations, NOW, CUTOFF, window, identity=self.identity
+            _cond(),
+            observations,
+            NOW,
+            CUTOFF,
+            window,
+            identity=self.identity,
+            verifier=self.repo.provenance_verifier(),
+            contract_version="1",
         )
 
 
@@ -223,7 +230,15 @@ def test_superseding_later_does_not_change_earlier_asof_conflict_decision(env) -
 
     def run(cutoff):
         return evaluate_condition(
-            _cond(), obs, NOW, cutoff, OPEN, status_as_of=resolver, identity=env.identity
+            _cond(),
+            obs,
+            NOW,
+            cutoff,
+            OPEN,
+            status_as_of=resolver,
+            identity=env.identity,
+            verifier=repo.provenance_verifier(),
+            contract_version="1",
         )
 
     before = run(c1)

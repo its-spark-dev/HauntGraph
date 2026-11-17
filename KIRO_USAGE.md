@@ -130,6 +130,60 @@ their real prerequisites existed.
 
 ---
 
+## Part B2 — Implementation-phase engineering corrections
+
+These were found while the verdict engine was being built, not during planning. They are recorded
+as they happened, including the one that was a real defect in code already written.
+
+### B2.1 — Stage 1 trusted `observation_type` alone (forged terminal evidence)
+
+- **Symptom.** Stage 1 (`engine/stage1.py::evaluate_condition`) branched only on
+  `Observation.observation_type` over admissible observations and never checked provenance. A
+  client-built `authoritative_negative` inserted through the generic path (no server tag) produced
+  VIOLATION, and a client-built `positive` produced a per-condition SATISFIED result, which aggregation would have turned into a VERIFIED verdict once Task 7 existed (so the defect was caught before it could reach an outcome verdict).
+- **How it was found.** The Task 6.3 decision-table work built such an observation to probe the
+  edge and saw VIOLATION. It was pinned as a strict xfail
+  (`test_untagged_authoritative_negative_should_not_establish_violation`) plus a test documenting
+  the buggy behaviour, instead of being silently changed.
+- **Decision.** The product owner chose enforcement at the Stage-1 decision boundary over
+  insert-time blocking. Blocking untagged negatives at insert would not stop forged positives, and
+  a forged positive is the more damaging case (it would manufacture VERIFIED).
+- **Fix.** `positive` and `authoritative_negative` now count toward SATISFIED / VIOLATION only if
+  (i) the existing `ProvenanceVerifier` verifies the observation's server-issued tag, (ii) its
+  `producer_id` is in an explicit, extensible authorized-producer set
+  (`DEFAULT_TRUSTED_PRODUCERS`), and (iii) its verified `condition_binding` equals
+  `condition_binding_digest(condition, contract_version)` for the condition being evaluated. The
+  defaults fail closed: no verifier or no `contract_version` means no terminal evidence is trusted.
+  Untrusted evidence is neither deleted nor mutated; it is listed on
+  `ConditionEvaluation.excluded_untrusted_observation_ids` with an `evidence_gap` finding that the
+  caller persists. `checker_error` and `provisional_negative` need no provenance because they can
+  only move a result toward INCONCLUSIVE / PENDING. The strict xfail was removed and now passes;
+  the test that pinned the old behaviour was replaced. Shared fixtures for trusted and untrusted
+  evidence live in `backend/tests/trusted_fixtures.py`, and
+  `backend/tests/test_forged_terminal_evidence.py` holds the regression tests.
+
+### B2.2 — Earlier related corrections from Wave 8
+
+- **`timestamp_trusted` added to the provenance MAC.** The trusted-timestamp flag decides
+  admissibility, but it was not covered by the MAC, so it could be flipped without invalidating the
+  tag. It is now MAC-covered.
+- **`committed_seq_cutoff` supersession boundary.** The as-of cutoff did not cover a supersession
+  boundary, which required a workaround in tests. `committed_seq_cutoff` now includes it, and the
+  historical as-of tests rely on that.
+- **Checker predicate binding.** Observations now carry a `condition_binding` digest of the
+  proposition they answer, so two predicates over one committed state are different propositions,
+  not a conflict. B2.1 builds on this by requiring the binding to match the condition under
+  evaluation.
+
+### Verification honesty
+
+- Hook auto-trigger remains **UNVERIFIED**. No auto-triggered Kiro Hook output has been observed
+  for this work.
+- The test runs behind these corrections were manual commands (`pytest`, `ruff`, `black`), not
+  Kiro Hook activity, and must not be cited as hook evidence.
+
+---
+
 ## Part C — Kiro-assisted repair demonstration (to be appended)
 
 > Reserved for Task 17.2. After the backend exists, Kiro will query real execution evidence via
