@@ -220,6 +220,7 @@ def validate_contract_submission(contract: OutcomeContract) -> None:
     3. For every condition: a named ``observable_source`` (R1.3) and a
        structurally decidable predicate drawn from the narrow supported
        vocabulary (R1.3, R1.5).
+    4. At least one condition must be ``required=True``.
 
     Raises :class:`ContractValidationError` (a ``ValueError`` subclass) whose
     message identifies the problem — and, for a condition-scoped fault, the
@@ -235,6 +236,25 @@ def validate_contract_submission(contract: OutcomeContract) -> None:
     _validate_conditions_count(contract.conditions)
     for index, condition in enumerate(contract.conditions):
         _validate_condition(index, condition)
+    _validate_has_required_condition(contract.conditions)
+
+
+#: Message for the submission-layer "at least one required condition" rule.
+NO_REQUIRED_CONDITION_MESSAGE = (
+    "at least one required Contract_Condition is needed; all conditions are optional"
+)
+
+
+def _validate_has_required_condition(conditions: list[ContractCondition]) -> None:
+    """Reject a contract whose conditions are all optional (``required=False``).
+
+    Product decision: an all-optional contract has nothing that can verify the
+    outcome, so it is not a valid submission. Mixed required + optional
+    contracts remain valid. Runs after the per-condition checks so existing
+    structural messages keep precedence.
+    """
+    if not any(c.required for c in conditions):
+        raise ContractValidationError(NO_REQUIRED_CONDITION_MESSAGE)
 
 
 def persist_contract(
