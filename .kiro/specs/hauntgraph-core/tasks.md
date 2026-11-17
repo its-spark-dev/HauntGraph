@@ -80,7 +80,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 2.1
     - _Requirements: R5_
 
-- [ ] 3. Evidence_Store SQLite schema and repository layer
+- [x] 3. Evidence_Store SQLite schema and repository layer
   - [x] 3.1 Schema DDL for all distinct record types
     - Create the SQLite schema exactly as designed: `outcome_contract`, `contract_condition`, `execution`, `execution_claim`, `observation` (incl. `observation_type` CHECK, `ingestion_seq`, logical `ingestion_ts`, display-only `audit_ts`, indexes on exec/condition/capture_ts/ingestion_seq), `tool_invocation`, `verification_finding` (nullable `condition_id`), `finding_observation` join, `outcome_verdict` (append-only), `claim_alignment` (append-only), `fix`, `retest`, `run_manifest`
     - Contracts stored strictly separately from observations and claims
@@ -95,7 +95,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 3.1
     - _Requirements: R5_
-  - [ ] 3.3 Superseded/absent retention and evidence-gap findings
+  - [x] 3.3 Superseded/absent retention and evidence-gap findings
     - Implement retaining superseded/absent Observations (status flag, never deleted) and evidence-gap `VerificationFinding`s that reference zero Observations plus the unmet Contract_Condition id; enforce exactly one `EvidenceClassification`; reject timestamp-less imported Observations with a recorded Finding
     - **Acceptance criterion (verification contract 7c):** a superseded Observation is RETAINED (status flag only), and a re-evaluation performed as-of an EARLIER `(evaluation_time, seq_cutoff)` still reflects exactly what was admissible then — superseding later evidence never rewrites an earlier historical as-of result
     - **Completion check:** `test_superseded_reference_retained`, `test_evidence_gap_finding_zero_obs`, `test_timestampless_import_rejected`, and `test_superseded_preserves_historical_asof` pass
@@ -103,14 +103,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 3.2
     - _Requirements: R5, R3_
 
-- [ ] 4. Correction #1 — Clock-domain consistency (Virtual_Clock + as-of visibility)
+- [x] 4. Correction #1 — Clock-domain consistency (Virtual_Clock + as-of visibility)
   - [x] 4.1 Virtual_Clock abstraction with three backings
     - Implement the `VirtualClock` protocol (`now`, `advance`, `window_expiry`); provide a test/demo advancing clock, a real-time (wall-clock) backing, and an accelerated-laboratory backing that advances logical time rather than sleeping
     - **Completion check:** `test_virtual_clock_backings` passes (advance drives expiry without real elapsed time; real-time backing reflects wall-clock; accelerated backing advances logical time)
     - **Priority:** P0
     - **Depends on:** 2.2
     - _Requirements: R3, R6, R11_
-  - [ ] 4.2 As-of admissibility using the LOGICAL ingestion marker only
+  - [x] 4.2 As-of admissibility using the LOGICAL ingestion marker only
     - Implement `admissible(o, cond, now, seq_cutoff)`: `capture_ts <= now` (logical), `ingestion_seq <= seq_cutoff`, relevant `condition_id`, `status == active`, `timestamp_trusted`; wall-clock `audit_ts` is NEVER consulted in any verdict comparison
     - **Completion check:** `test_asof_admissible_logical_only` passes; a dedicated `test_engine_never_compares_clock_domains` asserts no satisfaction/visibility comparison reads `audit_ts`, and as-of filtering yields identical results under the real-time and accelerated clocks
     - **Priority:** P0
@@ -118,7 +118,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R3, R6, R11_
 
 - [ ] 5. Correction #3 — Verdict finality: immutable append-only history + current selection
-  - [ ] 5.1 Append-only verdict/alignment history writer
+  - [x] 5.1 Append-only verdict/alignment history writer
     - Implement appending one immutable `outcome_verdict` row (and derived `claim_alignment` row) per evaluation, stamped with logical `evaluation_time` and `seq_cutoff`; no update/delete path
     - **Acceptance criterion (verification contract 7c support):** the independent checker's Observation `source` is set by the CHECKER, never by the agent/claim; the writer records the checker-authored source verbatim and no claim-side input can set an Observation source
     - **Completion check:** `test_verdict_history_append_only` passes asserting a prior row is byte-for-byte unchanged after a new evaluation; `test_claim_cannot_author_independent_observation` passes (a self-declared source string from the claim side is never accepted as an Observation source)
@@ -187,7 +187,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R1_
 
 - [ ] 9. Fault Lab and Phantom_Success scenario
-  - [ ] 9.1 Per-run isolated report DB and ToolCallingAgent abstraction
+  - [x] 9.1 Per-run isolated report DB and ToolCallingAgent abstraction
     - Implement run-scoped temp SQLite report DB at `{temp}/hauntgraph/reports/{run_uuid}.sqlite3`, created at run start, recorded in `RunManifest.report_db_identity`, removed after evidence capture; define `ToolCallingAgent` interface and `SimulatedAgent`
     - **Completion check:** `test_per_run_db_isolation` passes (no reads/writes to any shared/production store; each run gets a distinct `run_uuid` file)
     - **Priority:** P0
@@ -298,7 +298,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R9_
 
 - [ ] 15. Security and privacy
-  - [ ] 15.1 Allowlist-first persistence + pattern redaction
+  - [x] 15.1 Allowlist-first persistence + pattern redaction
     - Implement per-Observation-type field allowlist (drop non-allowlisted before write) and sensitive-pattern redaction placeholder on allowlisted fields; no plaintext secrets stored; enumerate the allowlist and sensitive-pattern set
     - **Completion check:** `test_allowlist_and_redaction` passes asserting non-allowlisted fields absent and matched secrets replaced before storage
     - **Priority:** P0

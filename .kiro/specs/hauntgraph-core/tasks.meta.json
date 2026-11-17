@@ -158,6 +158,80 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794882394939
       }
+    ],
+    "9.1 Per-run isolated report DB and ToolCallingAgent abstraction": [
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794882760228
+      },
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794883886017
+      }
+    ],
+    "3.3 Superseded/absent retention and evidence-gap findings": [
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794882761606
+      },
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794883881184
+      }
+    ],
+    "4.2 As-of admissibility using the LOGICAL ingestion marker only": [
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794882762559
+      },
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794883882565
+      }
+    ],
+    "5.1 Append-only verdict/alignment history writer": [
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794882763966
+      },
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794883883972
+      }
+    ],
+    "15.1 Allowlist-first persistence + pattern redaction": [
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794882764765
+      },
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794883884927
+      }
+    ],
+    "3. Evidence_Store SQLite schema and repository layer": [
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794883881232
+      }
+    ],
+    "4. Correction #1 — Clock-domain consistency (Virtual_Clock + as-of visibility)": [
+      {
+        "executionId": "aa3f9313-60ad-48c2-827a-eca7481ab3d4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794883882597
+      }
     ]
   }
 }
