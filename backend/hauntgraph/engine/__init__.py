@@ -3,12 +3,14 @@
 The Virtual_Clock abstraction (Task 4.1) lives in :mod:`hauntgraph.engine.clock`
 and is re-exported here, alongside the Stage-1 per-condition evaluation (Task
 6.1, :mod:`hauntgraph.engine.stage1`) and the manifest equivalence check (Task
-13.1, :mod:`hauntgraph.engine.equivalence`). Aggregation and claim-alignment
-logic are implemented in later tasks (7.x).
+13.1, :mod:`hauntgraph.engine.equivalence`). Stage-2 aggregation (Task 7.1,
+:mod:`hauntgraph.engine.aggregation`) is exported too; claim alignment is implemented in a
+later task (7.2).
 """
 
 from __future__ import annotations
 
+from hauntgraph.engine.aggregation import AggregateResult, AggregationInputError, aggregate
 from hauntgraph.engine.binding import (
     AmbiguousVersionBindingError,
     NoBoundVersionError,
@@ -41,6 +43,9 @@ from hauntgraph.engine.identity import (
 from hauntgraph.engine.stage1 import ConditionEvaluation, evaluate_condition
 
 __all__ = [
+    "AggregateResult",
+    "AggregationInputError",
+    "aggregate",
     "DEFAULT_TRUSTED_PRODUCERS",
     "condition_binding_digest",
     "AcceleratedClock",
