@@ -73,6 +73,8 @@ import hmac
 import json
 import secrets
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -256,7 +258,8 @@ class EvidenceRepository:
         self._conn.isolation_level = None
         # Wait (rather than immediately raising "database is locked") when a
         # concurrent writer on another connection holds the reserved lock, so
-        # cross-connection ingestion is serialised deterministically.
+        # cross-connection ingestion is serialised deterministically. Bounded at
+        # 5 s so a contended request fails fast instead of hanging.
         self._conn.execute("PRAGMA busy_timeout = 5000")
         # Enforce FK on this connection (every repository connection, per task).
         enable_foreign_keys(self._conn)
@@ -286,6 +289,48 @@ class EvidenceRepository:
     def close(self) -> None:
         """Close the underlying connection."""
         self._conn.close()
+
+    # -- transaction ownership / joining ------------------------------------
+
+    def _begin(self) -> bool:
+        """Open a write transaction unless one is already open (join it).
+
+        Returns ``True`` when this call owns the transaction (and so must commit
+        or roll back); ``False`` when it joined an outer transaction, whose owner
+        commits or rolls back (exceptions simply propagate to that owner).
+        """
+        if self._conn.in_transaction:
+            return False
+        self._conn.execute("BEGIN IMMEDIATE")
+        return True
+
+    def _commit(self, owned: bool) -> None:
+        if owned:
+            self._conn.commit()
+
+    def _rollback(self, owned: bool) -> None:
+        if owned:
+            self._conn.rollback()
+
+    @contextmanager
+    def write_transaction(self) -> Iterator[None]:
+        """Run the body as ONE write transaction (``BEGIN IMMEDIATE`` ... ``COMMIT``).
+
+        Takes SQLite's writer lock up front (waiting up to ``busy_timeout``), so
+        every read-compare-append inside the body is serialised against other
+        connections. The repository's write methods and
+        :class:`~hauntgraph.engine.history.VerdictHistoryWriter` join it. Any
+        exception rolls the whole transaction back and propagates. Re-entrant: if
+        a transaction is already open, the body simply joins it.
+        """
+        owned = self._begin()
+        try:
+            yield
+        except BaseException:
+            self._rollback(owned)
+            raise
+        else:
+            self._commit(owned)
 
     # -- monotonic ingestion counter ----------------------------------------
 
@@ -387,7 +432,7 @@ class EvidenceRepository:
         # BEGIN IMMEDIATE transaction so both commit atomically. On any failure
         # we roll back, undoing the counter increment together with the (never
         # committed) row — a failed insert publishes NEITHER.
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = self._begin()
         try:
             # Fixture classification is derived from / validated against the
             # server-controlled execution row BEFORE the seq is allocated, so a
@@ -462,9 +507,9 @@ class EvidenceRepository:
                     stored.provenance_mac,
                 ),
             )
-            self._conn.commit()
+            self._commit(owned)
         except Exception:
-            self._conn.rollback()
+            self._rollback(owned)
             raise
         return stored
 
@@ -581,7 +626,7 @@ class EvidenceRepository:
         """
         if new_status == "active":
             raise ValueError("supersede_observation requires 'superseded' or 'absent'")
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = self._begin()
         try:
             row = self._conn.execute(
                 "SELECT superseded_at_seq FROM observation WHERE id = ?",
@@ -596,9 +641,9 @@ class EvidenceRepository:
                 "UPDATE observation SET status = ?, superseded_at_seq = ? WHERE id = ?",
                 (new_status, boundary, observation_id),
             )
-            self._conn.commit()
+            self._commit(owned)
         except Exception:
-            self._conn.rollback()
+            self._rollback(owned)
             raise
         return boundary
 
@@ -630,7 +675,7 @@ class EvidenceRepository:
         finding and any links atomically.
         """
         recorded_at = self._clock.now()
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = self._begin()
         try:
             self._conn.execute(
                 "INSERT INTO verification_finding "
@@ -651,9 +696,9 @@ class EvidenceRepository:
                     "INSERT INTO finding_observation (finding_id, observation_id) " "VALUES (?, ?)",
                     (finding.id, observation_id),
                 )
-            self._conn.commit()
+            self._commit(owned)
         except Exception:
-            self._conn.rollback()
+            self._rollback(owned)
             raise
         return finding
 
@@ -711,7 +756,7 @@ class EvidenceRepository:
                 f"contract {contract_id!r} with version {contract_version!r} is not stored"
             )
         execution_id = new_execution_id()
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = self._begin()
         try:
             self._conn.execute(
                 "INSERT INTO execution (id, contract_id, contract_version, scenario, "
@@ -729,9 +774,9 @@ class EvidenceRepository:
                     1 if is_fixture else 0,
                 ),
             )
-            self._conn.commit()
+            self._commit(owned)
         except Exception:
-            self._conn.rollback()
+            self._rollback(owned)
             raise
         return execution_id
 
@@ -857,8 +902,9 @@ class EvidenceRepository:
         Returns the already-stored finding (with its ORIGINAL id) when an
         equivalent one exists; otherwise inserts ``finding``.
         """
-        existing = self.find_equivalent_finding(finding)
-        return existing if existing is not None else self.insert_finding(finding)
+        with self.write_transaction():
+            existing = self.find_equivalent_finding(finding)
+            return existing if existing is not None else self.insert_finding(finding)
 
     def record_evidence_gap_finding(
         self, execution_id: str, condition_id: str, *, note: str = ""
@@ -909,7 +955,6 @@ class EvidenceRepository:
                 "UPDATE verification_finding SET kind = ?, condition_id = ? WHERE id = ?",
                 ("untrusted_timestamp", obs.condition_id, finding.id),
             )
-            self._conn.commit()
             rejected = finding.model_copy(
                 update={"kind": "untrusted_timestamp", "condition_id": obs.condition_id}
             )
@@ -933,7 +978,7 @@ class EvidenceRepository:
         # row atomically, and PERSIST the real stamped ingestion_seq (+ logical
         # ingestion_ts, capture_ts, display-only audit_ts) so a reloaded claim
         # reports its ACTUAL ingestion_seq, never a synthetic 0.
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = self._begin()
         try:
             seq = self._allocate_seq_in_tx()
             stored = claim.model_copy(
@@ -960,9 +1005,9 @@ class EvidenceRepository:
                     _iso(stored.ingestion_ts),
                 ),
             )
-            self._conn.commit()
+            self._commit(owned)
         except Exception:
-            self._conn.rollback()
+            self._rollback(owned)
             raise
         return stored
 
@@ -1000,7 +1045,7 @@ class EvidenceRepository:
         """
         ingestion_ts = self._clock.now()
         # Preflight Correction #1: atomic allocate-seq + insert in one tx.
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = self._begin()
         try:
             seq = self._allocate_seq_in_tx()
             stored = tli.model_copy(update={"ingestion_seq": seq, "ingestion_ts": ingestion_ts})
@@ -1021,9 +1066,9 @@ class EvidenceRepository:
                     _iso(stored.audit_ts) if stored.audit_ts else None,
                 ),
             )
-            self._conn.commit()
+            self._commit(owned)
         except Exception:
-            self._conn.rollback()
+            self._rollback(owned)
             raise
         return stored
 
@@ -1083,13 +1128,16 @@ class EvidenceRepository:
                 ),
             )
         except sqlite3.IntegrityError as exc:
-            # The PK on execution_id is the last line of defence against a
-            # racing second insert; surface it as the insert-only error.
-            raise ManifestAlreadyExistsError(
-                f"a manifest already exists for execution {manifest.execution_id!r}; "
-                "run_manifest is insert-only"
-            ) from exc
-        self._conn.commit()
+            # Only a genuine duplicate is "already exists". Any other integrity
+            # failure (e.g. a foreign key to an unknown execution) is re-raised
+            # unchanged. The PK on execution_id is the last line of defence
+            # against a racing second insert, so re-check for the row here.
+            if self._manifest_exists(manifest.execution_id):
+                raise ManifestAlreadyExistsError(
+                    f"a manifest already exists for execution {manifest.execution_id!r}; "
+                    "run_manifest is insert-only"
+                ) from exc
+            raise
         return manifest
 
     def _manifest_exists(self, execution_id: str) -> bool:

@@ -7,11 +7,17 @@ list only ``loc``/``msg``/``type``; the offending input is never echoed back.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+logger = logging.getLogger(__name__)
+
+#: Fixed client-facing text for an unexpected failure (never derived from the exception).
+INTERNAL_ERROR_MESSAGE = "an internal error occurred"
 
 
 class ApiError(Exception):
@@ -58,6 +64,20 @@ async def _validation_handler(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
+async def _unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Catch-all: log the real exception server-side, answer a fixed generic JSON 500."""
+    logger.error(
+        "unhandled error on %s %s",
+        request.method,
+        request.url.path,
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
+    return JSONResponse(
+        status_code=500, content=error_body("internal_error", INTERNAL_ERROR_MESSAGE)
+    )
+
+
 def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ApiError, _api_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_handler)
+    app.add_exception_handler(Exception, _unhandled_handler)

@@ -27,6 +27,17 @@ The recorded alignment always follows the CURRENT verdict (not the evaluation th
 ran last), so repeating or back-filling an older evaluation cannot make the current
 verdict and current alignment disagree.
 
+Atomicity (behaviour change): persistence of one evaluation is ALL-OR-NOTHING. The
+read-only Stage 1 / aggregation work, pinned to ``(evaluation_time, seq_cutoff)``,
+runs outside the lock; then ONE ``BEGIN IMMEDIATE`` transaction (see
+``EvidenceRepository.write_transaction``) covers verdict dedupe + append, reading the
+CURRENT verdict, alignment dedupe + append and every finding insert-once. Concurrent
+evaluators on other connections are serialised by SQLite's writer lock, so identical
+evaluations add exactly one verdict row, one alignment row and one set of findings,
+and a stale evaluation cannot append an alignment that disagrees with a newer current
+verdict. A failure while persisting findings (or the alignment) rolls back the verdict
+row, alignment row and findings of that evaluation; a retry persists everything.
+
 Idempotence: re-running at the same ``(execution, evaluation_time, seq_cutoff)``
 adds no verdict row, no alignment row and no finding. A new evaluation time or
 cutoff appends one new verdict row (history is append-only).
@@ -175,60 +186,64 @@ def evaluate_and_persist(
         for cond in contract.conditions
     ]
     aggregated = aggregate(contract.conditions, evaluations)
-    # Alignment is derived only AFTER the verdict, from the persisted claims.
-    claims = repo.list_claims(execution_id)
-    alignment = derive_claim_alignment(aggregated.verdict, claims, execution_id=execution_id)
-
-    findings = _derived_findings(execution_id, contract.conditions, evaluations)
-
-    writer = VerdictHistoryWriter(repo.connection, clock)
     per_condition = dict(aggregated.per_condition)
-    existing = next(
-        (
-            r
-            for r in writer.history(execution_id)
-            if r.evaluation_time == evaluation_time
-            and r.seq_cutoff == seq_cutoff
-            and r.verdict == aggregated.verdict
-            and r.per_condition == per_condition
-        ),
-        None,
-    )
-    verdict_record = existing or writer.append_verdict(
-        execution_id,
-        aggregated.verdict,
-        per_condition,
-        evaluation_time=evaluation_time,
-        seq_cutoff=seq_cutoff,
-    )
+    findings = _derived_findings(execution_id, contract.conditions, evaluations)
+    writer = VerdictHistoryWriter(repo.connection, clock)
 
-    # The CURRENT alignment is a function of the CURRENT verdict (greatest
-    # evaluation_time, seq_cutoff, id) and the claims, never of the evaluation that
-    # happened to run last. Append only when it differs from the latest recorded one.
-    current_verdict_record = writer.current(execution_id).current
-    assert current_verdict_record is not None
-    current_alignment = derive_claim_alignment(
-        current_verdict_record.verdict, claims, execution_id=execution_id
-    )
-    if current_alignment.conflicting_claims_finding is not None:
-        findings.append(current_alignment.conflicting_claims_finding)
-    latest = select_latest_alignment(repo.list_alignments(execution_id))
-    alignment_new = latest is None or latest.alignment != current_alignment.alignment
-    alignment_record = (
-        writer.append_alignment(execution_id, current_alignment.alignment)
-        if alignment_new
-        else latest
-    )
-    assert alignment_record is not None
+    # Everything below is ONE write transaction (BEGIN IMMEDIATE): the writer lock is
+    # taken first, so every read-compare-append is serialised against evaluators on
+    # other connections, and a failure rolls the whole evaluation back.
+    with repo.write_transaction():
+        # Alignment is derived only AFTER the verdict, from the persisted claims.
+        claims = repo.list_claims(execution_id)
+        alignment = derive_claim_alignment(aggregated.verdict, claims, execution_id=execution_id)
+        existing = next(
+            (
+                r
+                for r in writer.history(execution_id)
+                if r.evaluation_time == evaluation_time
+                and r.seq_cutoff == seq_cutoff
+                and r.verdict == aggregated.verdict
+                and r.per_condition == per_condition
+            ),
+            None,
+        )
+        verdict_record = existing or writer.append_verdict(
+            execution_id,
+            aggregated.verdict,
+            per_condition,
+            evaluation_time=evaluation_time,
+            seq_cutoff=seq_cutoff,
+        )
 
-    finding_ids: list[str] = []
-    new_finding_ids: list[str] = []
-    for finding in findings:
-        already = repo.find_equivalent_finding(finding)
-        stored = already or repo.insert_finding(finding)
-        finding_ids.append(stored.id)
-        if already is None:
-            new_finding_ids.append(stored.id)
+        # The CURRENT alignment is a function of the CURRENT verdict (greatest
+        # evaluation_time, seq_cutoff, id) read UNDER the lock, and the claims, never
+        # of the evaluation that happened to run last. Append only when it differs
+        # from the latest recorded one.
+        current_verdict_record = writer.current(execution_id).current
+        assert current_verdict_record is not None
+        current_alignment = derive_claim_alignment(
+            current_verdict_record.verdict, claims, execution_id=execution_id
+        )
+        if current_alignment.conflicting_claims_finding is not None:
+            findings.append(current_alignment.conflicting_claims_finding)
+        latest = select_latest_alignment(repo.list_alignments(execution_id))
+        alignment_new = latest is None or latest.alignment != current_alignment.alignment
+        alignment_record = (
+            writer.append_alignment(execution_id, current_alignment.alignment)
+            if alignment_new
+            else latest
+        )
+        assert alignment_record is not None
+
+        finding_ids: list[str] = []
+        new_finding_ids: list[str] = []
+        for finding in findings:
+            already = repo.find_equivalent_finding(finding)
+            stored = already or repo.insert_finding(finding)
+            finding_ids.append(stored.id)
+            if already is None:
+                new_finding_ids.append(stored.id)
 
     return EvaluationOutcome(
         execution_id=execution_id,

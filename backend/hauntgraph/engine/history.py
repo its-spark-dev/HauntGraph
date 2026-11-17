@@ -71,6 +71,10 @@ class VerdictHistoryWriter:
         The ``seq_cutoff`` recorded is the committed evidence-visibility boundary
         actually used for the evaluation (Preflight Correction #1). Returns the
         appended record. There is no update/delete counterpart.
+
+        If the connection already has an open transaction, the append JOINS it
+        (the outer owner commits or rolls back); otherwise it runs in its own
+        ``BEGIN IMMEDIATE`` transaction.
         """
         record = OutcomeVerdictRecord(
             execution_id=execution_id,
@@ -80,7 +84,9 @@ class VerdictHistoryWriter:
             seq_cutoff=seq_cutoff,
             recorded_at=self._clock.now(),
         )
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = not self._conn.in_transaction
+        if owned:
+            self._conn.execute("BEGIN IMMEDIATE")
         try:
             self._conn.execute(
                 "INSERT INTO outcome_verdict "
@@ -97,9 +103,11 @@ class VerdictHistoryWriter:
                     record.recorded_at.isoformat(),
                 ),
             )
-            self._conn.commit()
+            if owned:
+                self._conn.commit()
         except Exception:
-            self._conn.rollback()
+            if owned:
+                self._conn.rollback()
             raise
         return record
 
@@ -115,7 +123,9 @@ class VerdictHistoryWriter:
             alignment=alignment,
             recorded_at=self._clock.now(),
         )
-        self._conn.execute("BEGIN IMMEDIATE")
+        owned = not self._conn.in_transaction
+        if owned:
+            self._conn.execute("BEGIN IMMEDIATE")
         try:
             self._conn.execute(
                 "INSERT INTO claim_alignment (id, execution_id, alignment, recorded_at) "
@@ -127,9 +137,11 @@ class VerdictHistoryWriter:
                     record.recorded_at.isoformat(),
                 ),
             )
-            self._conn.commit()
+            if owned:
+                self._conn.commit()
         except Exception:
-            self._conn.rollback()
+            if owned:
+                self._conn.rollback()
             raise
         return record
 
