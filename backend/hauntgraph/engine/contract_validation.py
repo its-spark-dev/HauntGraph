@@ -262,9 +262,18 @@ def persist_contract(
 
     created_at = (clock or RealTimeClock()).now().isoformat()
 
-    # 2) Persist atomically. ``with conn`` commits on success and rolls back on
-    #    any exception, so a mid-insert failure leaves no partial contract.
-    with conn:
+    # 2) Persist atomically under an EXPLICIT transaction.
+    #
+    # Preflight Correction #3: do NOT rely on ``with conn:``. Under the
+    # repository's autocommit connections (``isolation_level=None``) the
+    # ``with conn:`` context manager does NOT begin a transaction, so a failure
+    # AFTER the parent contract insert could leave a partial contract/conditions
+    # committed. Issuing an explicit ``BEGIN`` (then COMMIT/ROLLBACK) makes the
+    # parent contract insert and ALL condition inserts atomic under BOTH the
+    # default sqlite3 transaction mode AND ``isolation_level=None``: nothing is
+    # visible until COMMIT, and any mid-insert failure ROLLBACKs the whole unit.
+    conn.execute("BEGIN IMMEDIATE")
+    try:
         conn.execute(
             "INSERT INTO outcome_contract (id, name, version, created_at) " "VALUES (?, ?, ?, ?)",
             (contract.id, contract.name, contract.version, created_at),
@@ -287,4 +296,8 @@ def persist_contract(
                     1 if condition.required else 0,
                 ),
             )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     return contract

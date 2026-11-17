@@ -59,20 +59,22 @@ import sqlite3
 from datetime import datetime
 
 from hauntgraph.engine.clock import RealTimeClock, VirtualClock
+from hauntgraph.models.enums import ObservationStatus
 from hauntgraph.models.evidence import (
     ExecutionClaim,
     Observation,
     RunManifest,
     ToolInvocation,
+    VerificationFinding,
 )
+from hauntgraph.store.redaction import redact_payload
 from hauntgraph.store.schema import connect, connect_memory, create_schema, enable_foreign_keys
 
 #: Evidence tables that persist an ``ingestion_seq`` column. Used to re-seed the
-#: persistent counter on open so the sequence continues across restarts. The
-#: ``execution_claim`` schema does not store a seq column (it keeps a single
-#: ``recorded_at``), so a claim still advances the shared counter at write time
-#: but contributes no stored seq to the restart seed.
-_SEQ_BEARING_TABLES = ("observation", "tool_invocation")
+#: persistent counter on open so the sequence continues across restarts. As of
+#: Preflight Correction #2, ``execution_claim`` now persists its real stamped
+#: ``ingestion_seq`` too, so it contributes to the restart seed like the others.
+_SEQ_BEARING_TABLES = ("observation", "tool_invocation", "execution_claim")
 
 #: Repository-internal counter table DDL. Created idempotently from the
 #: repository; the schema task owns the evidence tables, the counter is a
@@ -91,6 +93,21 @@ class ManifestAlreadyExistsError(Exception):
     ``run_manifest`` is insert-only: exactly one manifest per execution. The
     already-stored row is left unchanged when this is raised.
     """
+
+
+class TimestamplessImportError(Exception):
+    """Raised when an imported Observation has no Capture_Timestamp (R5.12).
+
+    Task 3.3: a timestamp-less imported Observation is rejected and a
+    ``untrusted_timestamp`` evidence Finding is recorded instead of storing it
+    as a Recorded_Fact. The recorded Finding is attached to this exception.
+    """
+
+    def __init__(self, message: str, *, finding: VerificationFinding) -> None:
+        super().__init__(message)
+        self.message = message
+        #: The recorded Finding documenting the missing timestamp.
+        self.finding = finding
 
 
 def _iso(value: datetime) -> str:
@@ -202,26 +219,22 @@ class EvidenceRepository:
             best = max(best, int(value))
         return best
 
-    def _next_seq(self) -> int:
-        """Atomically allocate the next globally monotonic ingestion sequence.
+    def _allocate_seq_in_tx(self) -> int:
+        """Allocate the next ingestion seq *inside an already-open transaction*.
 
-        A ``BEGIN IMMEDIATE`` transaction takes SQLite's reserved write lock
-        *before* reading the counter, so concurrent writers on separate
-        connections to the same file are serialised and can never observe or
-        return the same number. The allocation and commit happen together, so
-        the next writer always sees the committed value.
+        Preflight Correction #1: the caller MUST have already issued
+        ``BEGIN IMMEDIATE`` so that the counter increment AND the evidence-row
+        INSERT commit together as one atomic unit. This method only runs the
+        ``UPDATE ... RETURNING`` — it does NOT begin or commit a transaction. If
+        the surrounding transaction rolls back, this increment is undone with
+        it, so a failed insert never publishes a committed seq that no row
+        backs (no gap a later as-of query could mis-handle).
         """
-        self._conn.execute("BEGIN IMMEDIATE")
-        try:
-            cur = self._conn.execute(
-                "UPDATE ingestion_counter SET seq = seq + 1 WHERE id = 1 RETURNING seq"
-            )
-            (seq,) = cur.fetchone()
-            self._conn.commit()
-            return int(seq)
-        except Exception:
-            self._conn.rollback()
-            raise
+        cur = self._conn.execute(
+            "UPDATE ingestion_counter SET seq = seq + 1 WHERE id = 1 RETURNING seq"
+        )
+        (seq,) = cur.fetchone()
+        return int(seq)
 
     # -- Observation (independent capture) ----------------------------------
 
@@ -231,33 +244,50 @@ class EvidenceRepository:
         Returns a copy carrying the assigned ``ingestion_seq`` and
         ``ingestion_ts`` (logical, from the injected clock).
         """
-        seq = self._next_seq()
         ingestion_ts = self._clock.now()
-        stored = obs.model_copy(update={"ingestion_seq": seq, "ingestion_ts": ingestion_ts})
-        self._conn.execute(
-            "INSERT INTO observation "
-            "(id, execution_id, condition_id, source, observation_type, "
-            " capture_ts, ingestion_seq, ingestion_ts, audit_ts, is_fixture, "
-            " timestamp_trusted, classification, status, payload_json) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                stored.id,
-                stored.execution_id,
-                stored.condition_id,
-                stored.source,
-                stored.observation_type,
-                _iso(stored.capture_ts),
-                stored.ingestion_seq,
-                _iso(stored.ingestion_ts),
-                _iso(stored.audit_ts) if stored.audit_ts else None,
-                int(stored.is_fixture),
-                int(stored.timestamp_trusted),
-                stored.classification,
-                stored.status,
-                json.dumps(stored.payload),
-            ),
-        )
-        self._conn.commit()
+        payload = redact_payload(obs.payload, obs.observation_type)
+        # Preflight Correction #1: allocate the seq AND insert the row in ONE
+        # BEGIN IMMEDIATE transaction so both commit atomically. On any failure
+        # we roll back, undoing the counter increment together with the (never
+        # committed) row — a failed insert publishes NEITHER.
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            seq = self._allocate_seq_in_tx()
+            stored = obs.model_copy(
+                update={
+                    "ingestion_seq": seq,
+                    "ingestion_ts": ingestion_ts,
+                    "payload": payload,
+                }
+            )
+            self._conn.execute(
+                "INSERT INTO observation "
+                "(id, execution_id, condition_id, source, observation_type, "
+                " capture_ts, ingestion_seq, ingestion_ts, audit_ts, is_fixture, "
+                " timestamp_trusted, classification, status, superseded_at_seq, payload_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    stored.id,
+                    stored.execution_id,
+                    stored.condition_id,
+                    stored.source,
+                    stored.observation_type,
+                    _iso(stored.capture_ts),
+                    stored.ingestion_seq,
+                    _iso(stored.ingestion_ts),
+                    _iso(stored.audit_ts) if stored.audit_ts else None,
+                    int(stored.is_fixture),
+                    int(stored.timestamp_trusted),
+                    stored.classification,
+                    stored.status,
+                    None,
+                    json.dumps(stored.payload),
+                ),
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
         return stored
 
     def get_observation(self, observation_id: str) -> Observation | None:
@@ -284,6 +314,179 @@ class EvidenceRepository:
             payload=json.loads(row["payload_json"]),
         )
 
+    # -- Task 3.3: supersession with historical as-of integrity --------------
+
+    def committed_seq_cutoff(self) -> int:
+        """Return the maximum COMMITTED ``ingestion_seq`` across evidence tables.
+
+        This is the as-of boundary a verdict evaluation uses (Task 4.2 helper).
+        Because Preflight Correction #1 allocates the seq and inserts the row in
+        one atomic transaction, every seq ``<= cutoff`` is backed by a committed
+        row — there is no committed gap a later as-of query could mis-handle.
+        """
+        return self._persisted_max_seq()
+
+    def supersede_observation(
+        self,
+        observation_id: str,
+        *,
+        new_status: ObservationStatus = "superseded",
+    ) -> int:
+        """Mark an Observation superseded/absent, recording the as-of boundary.
+
+        Task 3.3 (historical as-of integrity): rather than overwrite ``status``
+        in place (which would rewrite what an EARLIER as-of evaluation observes),
+        this allocates a fresh ingestion_seq boundary — the point at which the
+        transition becomes visible — and records it in ``superseded_at_seq``. The
+        ORIGINAL row and its ORIGINAL ``ingestion_seq`` are preserved untouched.
+
+        The row's effective status AS OF a cutoff ``C`` is then: original
+        ``active`` if ``superseded_at_seq IS NULL OR superseded_at_seq > C``,
+        else ``new_status``. So an as-of query at a cutoff BEFORE the transition
+        still sees the row as active, and at/after it sees it as
+        superseded/absent. Returns the allocated boundary seq.
+
+        The ``status`` column is also set to ``new_status`` so a plain
+        (non-as-of) read reflects the current lifecycle state, but the
+        historical reconstruction relies solely on ``superseded_at_seq``.
+        """
+        if new_status == "active":
+            raise ValueError("supersede_observation requires 'superseded' or 'absent'")
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self._conn.execute(
+                "SELECT superseded_at_seq FROM observation WHERE id = ?",
+                (observation_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"no observation {observation_id!r}")
+            if row["superseded_at_seq"] is not None:
+                raise ValueError(f"observation {observation_id!r} already superseded")
+            boundary = self._allocate_seq_in_tx()
+            self._conn.execute(
+                "UPDATE observation SET status = ?, superseded_at_seq = ? WHERE id = ?",
+                (new_status, boundary, observation_id),
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
+        return boundary
+
+    def observation_status_as_of(self, observation_id: str, seq_cutoff: int) -> ObservationStatus:
+        """Return an Observation's EFFECTIVE status as of ``seq_cutoff``.
+
+        Reconstructs the status that was in effect at the given ingestion cutoff
+        from the retained ``superseded_at_seq`` marker (Task 3.3). A row whose
+        transition boundary is greater than ``seq_cutoff`` (or NULL) is still
+        ``active`` as of that cutoff; otherwise it is the recorded terminal
+        status.
+        """
+        row = self._conn.execute(
+            "SELECT status, superseded_at_seq FROM observation WHERE id = ?",
+            (observation_id,),
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"no observation {observation_id!r}")
+        boundary = row["superseded_at_seq"]
+        if boundary is None or boundary > seq_cutoff:
+            return "active"
+        return row["status"]
+
+    def insert_finding(self, finding: VerificationFinding) -> VerificationFinding:
+        """Persist a :class:`VerificationFinding` and its observation join rows.
+
+        An evidence-gap finding references ZERO observations, so the
+        ``finding_observation`` join may stay empty (Task 3.3). Writes the
+        finding and any links atomically.
+        """
+        recorded_at = self._clock.now()
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._conn.execute(
+                "INSERT INTO verification_finding "
+                "(id, execution_id, condition_id, kind, classification, note, recorded_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    finding.id,
+                    finding.execution_id,
+                    finding.condition_id,
+                    finding.kind,
+                    finding.classification,
+                    finding.note,
+                    _iso(recorded_at),
+                ),
+            )
+            for observation_id in finding.observation_ids:
+                self._conn.execute(
+                    "INSERT INTO finding_observation (finding_id, observation_id) " "VALUES (?, ?)",
+                    (finding.id, observation_id),
+                )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
+        return finding
+
+    def record_evidence_gap_finding(
+        self, execution_id: str, condition_id: str, *, note: str = ""
+    ) -> VerificationFinding:
+        """Record an evidence-gap Finding referencing ZERO observations (Task 3.3).
+
+        The Finding references the unmet ``condition_id`` and carries an empty
+        ``observation_ids`` list — the gap is precisely the absence of any
+        Observation. Classified ``Unknown`` per the design's evidence-gap rule.
+        """
+        finding = VerificationFinding(
+            execution_id=execution_id,
+            condition_id=condition_id,
+            observation_ids=[],
+            kind="evidence_gap",
+            classification="Unknown",
+            note=note or f"no observation for condition {condition_id}",
+        )
+        return self.insert_finding(finding)
+
+    def ingest_imported_observation(self, obs: Observation) -> Observation:
+        """Ingest an imported Observation, rejecting a timestamp-less one (R5.12).
+
+        Task 3.3: an imported Observation with no Capture_Timestamp is rejected
+        and an ``untrusted_timestamp`` Finding is recorded (it is NOT stored as a
+        Recorded_Fact). A rejection raises :class:`TimestamplessImportError`
+        carrying the recorded Finding. A well-formed Observation is inserted
+        normally via :meth:`insert_observation`.
+
+        ``capture_ts`` is required by the model, so a caller signals "no
+        timestamp" by passing a sentinel: ``timestamp_trusted=False`` together
+        with no payload capture marker. To keep the trust boundary explicit this
+        method rejects any Observation whose ``capture_ts`` is ``None`` when
+        hydrated past the model, or whose ``timestamp_trusted`` is ``False`` with
+        a ``payload`` flag ``imported_without_timestamp``.
+        """
+        missing_ts = getattr(obs, "capture_ts", None) is None or bool(
+            obs.payload.get("imported_without_timestamp")
+        )
+        if missing_ts:
+            finding = self.record_evidence_gap_finding(
+                obs.execution_id,
+                obs.condition_id or "",
+                note="imported Observation rejected: missing Capture_Timestamp",
+            )
+            # Re-point the finding kind to untrusted_timestamp for this case.
+            self._conn.execute(
+                "UPDATE verification_finding SET kind = ?, condition_id = ? WHERE id = ?",
+                ("untrusted_timestamp", obs.condition_id, finding.id),
+            )
+            self._conn.commit()
+            rejected = finding.model_copy(
+                update={"kind": "untrusted_timestamp", "condition_id": obs.condition_id}
+            )
+            raise TimestamplessImportError(
+                "imported Observation has no Capture_Timestamp; rejected (R5.12)",
+                finding=rejected,
+            )
+        return self.insert_observation(obs)
+
     # -- ExecutionClaim (self-report) ---------------------------------------
 
     def insert_claim(self, claim: ExecutionClaim) -> ExecutionClaim:
@@ -292,48 +495,67 @@ class EvidenceRepository:
         A claim is strictly separate from an Observation: this path only ever
         writes the ``execution_claim`` table.
         """
-        seq = self._next_seq()
         ingestion_ts = self._clock.now()
-        stored = claim.model_copy(update={"ingestion_seq": seq, "ingestion_ts": ingestion_ts})
-        self._conn.execute(
-            "INSERT INTO execution_claim "
-            "(id, execution_id, reported_status, detail_json, recorded_at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (
-                stored.id,
-                stored.execution_id,
-                stored.reported_status,
-                json.dumps(stored.detail),
-                _iso(stored.ingestion_ts),
-            ),
-        )
-        self._conn.commit()
+        detail = redact_payload(claim.detail, "claim")
+        # Preflight Correction #1 + #2a: allocate the seq and insert the claim
+        # row atomically, and PERSIST the real stamped ingestion_seq (+ logical
+        # ingestion_ts, capture_ts, display-only audit_ts) so a reloaded claim
+        # reports its ACTUAL ingestion_seq, never a synthetic 0.
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            seq = self._allocate_seq_in_tx()
+            stored = claim.model_copy(
+                update={
+                    "ingestion_seq": seq,
+                    "ingestion_ts": ingestion_ts,
+                    "detail": detail,
+                }
+            )
+            self._conn.execute(
+                "INSERT INTO execution_claim "
+                "(id, execution_id, reported_status, detail_json, "
+                " capture_ts, ingestion_seq, ingestion_ts, audit_ts, recorded_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    stored.id,
+                    stored.execution_id,
+                    stored.reported_status,
+                    json.dumps(stored.detail),
+                    _iso(stored.capture_ts),
+                    stored.ingestion_seq,
+                    _iso(stored.ingestion_ts),
+                    _iso(stored.audit_ts) if stored.audit_ts else None,
+                    _iso(stored.ingestion_ts),
+                ),
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
         return stored
 
     def get_claim(self, claim_id: str) -> ExecutionClaim | None:
         """Read back one ExecutionClaim by id, or ``None`` if absent.
 
-        The ``execution_claim`` table (Task 3.1 schema) persists a single
-        ``recorded_at`` timestamp column and no ``ingestion_seq`` column, so the
-        read-back maps ``recorded_at`` to both ``capture_ts`` and the logical
-        ``ingestion_ts`` and reports ``ingestion_seq`` as ``0``. The sequence a
-        claim consumed is still globally monotonic at write time (it advances the
-        shared counter); the schema simply does not store it on the claim row.
+        Preflight Correction #2a: the ``execution_claim`` table now persists the
+        claim's real stamped ``ingestion_seq``, logical ``ingestion_ts``,
+        ``capture_ts`` and display-only ``audit_ts``, so a reloaded claim
+        reports its ACTUAL ingestion_seq (never a synthetic ``0``).
         """
         row = self._conn.execute(
             "SELECT * FROM execution_claim WHERE id = ?", (claim_id,)
         ).fetchone()
         if row is None:
             return None
-        recorded = _dt(row["recorded_at"])
         return ExecutionClaim(
             id=row["id"],
             execution_id=row["execution_id"],
             reported_status=row["reported_status"],
             detail=json.loads(row["detail_json"]),
-            capture_ts=recorded,
-            ingestion_seq=0,
-            ingestion_ts=recorded,
+            capture_ts=_dt(row["capture_ts"]),
+            ingestion_seq=row["ingestion_seq"],
+            ingestion_ts=_dt(row["ingestion_ts"]),
+            audit_ts=_dt(row["audit_ts"]),
         )
 
     # -- ToolInvocation (one per attempt) -----------------------------------
@@ -344,27 +566,33 @@ class EvidenceRepository:
         Writes only the ``tool_invocation`` table; never converts into a claim
         or an observation.
         """
-        seq = self._next_seq()
         ingestion_ts = self._clock.now()
-        stored = tli.model_copy(update={"ingestion_seq": seq, "ingestion_ts": ingestion_ts})
-        self._conn.execute(
-            "INSERT INTO tool_invocation "
-            "(id, execution_id, tool_name, attempt_number, outcome, "
-            " capture_ts, ingestion_seq, ingestion_ts, audit_ts) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                stored.id,
-                stored.execution_id,
-                stored.tool_name,
-                stored.attempt_number,
-                stored.outcome,
-                _iso(stored.capture_ts),
-                stored.ingestion_seq,
-                _iso(stored.ingestion_ts),
-                _iso(stored.audit_ts) if stored.audit_ts else None,
-            ),
-        )
-        self._conn.commit()
+        # Preflight Correction #1: atomic allocate-seq + insert in one tx.
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            seq = self._allocate_seq_in_tx()
+            stored = tli.model_copy(update={"ingestion_seq": seq, "ingestion_ts": ingestion_ts})
+            self._conn.execute(
+                "INSERT INTO tool_invocation "
+                "(id, execution_id, tool_name, attempt_number, outcome, "
+                " capture_ts, ingestion_seq, ingestion_ts, audit_ts) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    stored.id,
+                    stored.execution_id,
+                    stored.tool_name,
+                    stored.attempt_number,
+                    stored.outcome,
+                    _iso(stored.capture_ts),
+                    stored.ingestion_seq,
+                    _iso(stored.ingestion_ts),
+                    _iso(stored.audit_ts) if stored.audit_ts else None,
+                ),
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
         return stored
 
     def get_tool_invocation(self, tli_id: str) -> ToolInvocation | None:
@@ -401,13 +629,14 @@ class EvidenceRepository:
         try:
             self._conn.execute(
                 "INSERT INTO run_manifest "
-                "(execution_id, task_identity, contract_id, contract_version, "
+                "(execution_id, id, task_identity, contract_id, contract_version, "
                 " logical_input_digest, fault_config_digest, fault_seed, "
                 " implementation_version_label, source_digest, change_reference, "
                 " report_db_identity, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     manifest.execution_id,
+                    manifest.id,
                     manifest.task_identity,
                     manifest.contract_id,
                     manifest.contract_version,
@@ -446,6 +675,7 @@ class EvidenceRepository:
         if row is None:
             return None
         return RunManifest(
+            id=row["id"],
             execution_id=row["execution_id"],
             task_identity=row["task_identity"],
             contract_id=row["contract_id"],
@@ -464,4 +694,5 @@ class EvidenceRepository:
 __all__ = [
     "EvidenceRepository",
     "ManifestAlreadyExistsError",
+    "TimestamplessImportError",
 ]

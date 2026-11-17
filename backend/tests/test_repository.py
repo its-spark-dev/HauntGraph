@@ -235,6 +235,11 @@ def test_claim_round_trip() -> None:
     assert loaded.detail == {"note": "reported ok"}
     # recorded_at maps to logical ingestion time, from the injected clock.
     assert loaded.ingestion_ts == stored.ingestion_ts
+    # Preflight Correction #2a: the claim's REAL stamped ingestion_seq survives
+    # (non-zero, equal to the value assigned at write) — never a synthetic 0.
+    assert stored.ingestion_seq > 0
+    assert loaded.ingestion_seq == stored.ingestion_seq
+    assert loaded.capture_ts == stored.capture_ts
     repo.close()
 
 
@@ -266,10 +271,12 @@ def test_manifest_round_trip() -> None:
 
     loaded = repo.get_manifest(ids["execution_id"])
     assert loaded is not None
-    # The run_manifest table is keyed by execution_id (its stable identity);
-    # the minted mft_ id is a model-side default and is not a stored column.
+    # Preflight Correction #2b: the run_manifest table keeps execution_id as the
+    # one-per-execution uniqueness constraint AND persists the stable mft_ id, so
+    # the reloaded manifest preserves its mft_ id unchanged (not regenerated).
     assert stored.id.startswith(RUN_MANIFEST_ID_PREFIX)
     assert loaded.id.startswith(RUN_MANIFEST_ID_PREFIX)
+    assert loaded.id == stored.id
     assert loaded.execution_id == stored.execution_id
     assert loaded.task_identity == "task-1"
     assert loaded.contract_id == ids["contract_id"]

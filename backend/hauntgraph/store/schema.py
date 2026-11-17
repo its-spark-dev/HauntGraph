@@ -87,9 +87,14 @@ CREATE TABLE IF NOT EXISTS execution_claim (
         CHECK(reported_status IN
             ('success','failure','unknown','non_terminal')),
     detail_json TEXT NOT NULL,               -- allowlisted + redacted
+    capture_ts TEXT NOT NULL,                -- LOGICAL capture time
+    ingestion_seq INTEGER NOT NULL,          -- monotonic logical ingestion marker (as-of boundary)
+    ingestion_ts TEXT NOT NULL,              -- LOGICAL ingestion time (Virtual_Clock now())
+    audit_ts TEXT,                           -- wall-clock audit/display ONLY; never verdict logic
     recorded_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_claim_exec ON execution_claim(execution_id);
+CREATE INDEX IF NOT EXISTS idx_claim_ingestion_seq ON execution_claim(ingestion_seq);
 
 CREATE TABLE IF NOT EXISTS observation (
     id TEXT PRIMARY KEY,
@@ -112,6 +117,12 @@ CREATE TABLE IF NOT EXISTS observation (
             ('Recorded_Fact','Deterministic_Finding','Hypothesis','Unknown')),
     status TEXT NOT NULL DEFAULT 'active'    -- active|superseded|absent
         CHECK(status IN ('active','superseded','absent')),
+    -- Task 3.3: ingestion_seq boundary at which this row's supersession/absent
+    -- transition became visible. NULL while the row is active. Preserves the
+    -- original row + original ingestion_seq so an as-of query at an earlier
+    -- cutoff C sees the status that was in effect at C: the row is effectively
+    -- 'active' when superseded_at_seq IS NULL OR superseded_at_seq > C.
+    superseded_at_seq INTEGER,
     payload_json TEXT NOT NULL               -- allowlisted + redacted
 );
 CREATE INDEX IF NOT EXISTS idx_obs_exec ON observation(execution_id);
@@ -166,6 +177,12 @@ CREATE TABLE IF NOT EXISTS outcome_verdict (
         CHECK(verdict IN
             ('VERIFIED','VIOLATION','PENDING','INCONCLUSIVE')),
     per_condition_json TEXT NOT NULL,
+    -- Task 5.1: each history row is stamped with the LOGICAL evaluation_time and
+    -- the committed ingestion boundary (seq_cutoff) ACTUALLY used for the
+    -- evaluation. These drive deterministic current-verdict selection and tie
+    -- the row to Preflight Correction #1's committed boundary.
+    evaluation_time TEXT NOT NULL,
+    seq_cutoff INTEGER NOT NULL,
     recorded_at TEXT NOT NULL                -- append-only history
 );
 CREATE INDEX IF NOT EXISTS idx_verdict_exec
@@ -205,7 +222,11 @@ CREATE TABLE IF NOT EXISTS retest (
 -- Insert-only ENFORCEMENT (no exposed UPDATE path) is Task 3.2; here the
 -- single-row-per-execution PRIMARY KEY documents the one-manifest-per-run rule.
 CREATE TABLE IF NOT EXISTS run_manifest (
+    -- execution_id remains the one-manifest-per-execution uniqueness constraint
+    -- (PRIMARY KEY). The model-minted stable mft_ id is persisted in `id` so a
+    -- reloaded manifest preserves its stable identity unchanged (Preflight 2b).
     execution_id TEXT PRIMARY KEY REFERENCES execution(id),
+    id TEXT NOT NULL,
     task_identity TEXT NOT NULL,
     contract_id TEXT NOT NULL REFERENCES outcome_contract(id),
     contract_version TEXT NOT NULL,

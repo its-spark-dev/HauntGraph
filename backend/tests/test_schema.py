@@ -107,9 +107,10 @@ def test_schema_creates_and_round_trips() -> None:
 
     conn.execute(
         "INSERT INTO execution_claim "
-        "(id, execution_id, reported_status, detail_json, recorded_at) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (claim_id, execution_id, "success", json.dumps({}), TS),
+        "(id, execution_id, reported_status, detail_json, "
+        " capture_ts, ingestion_seq, ingestion_ts, audit_ts, recorded_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (claim_id, execution_id, "success", json.dumps({}), TS, 3, TS, TS, TS),
     )
     conn.execute(
         "INSERT INTO observation "
@@ -161,13 +162,16 @@ def test_schema_creates_and_round_trips() -> None:
     )
     conn.execute(
         "INSERT INTO outcome_verdict "
-        "(id, execution_id, verdict, per_condition_json, recorded_at) "
-        "VALUES (?, ?, ?, ?, ?)",
+        "(id, execution_id, verdict, per_condition_json, "
+        " evaluation_time, seq_cutoff, recorded_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
         (
             verdict_id,
             execution_id,
             "VIOLATION",
             json.dumps({condition_id: "VIOLATION"}),
+            TS,
+            1,
             TS,
         ),
     )
@@ -190,12 +194,13 @@ def test_schema_creates_and_round_trips() -> None:
     )
     conn.execute(
         "INSERT INTO run_manifest "
-        "(execution_id, task_identity, contract_id, contract_version, "
+        "(execution_id, id, task_identity, contract_id, contract_version, "
         " logical_input_digest, fault_config_digest, fault_seed, "
         " implementation_version_label, report_db_identity, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             execution_id,
+            manifest_id,
             "task-1",
             contract_id,
             "1",
@@ -333,15 +338,25 @@ def test_verdict_history_accepts_multiple_rows_per_execution() -> None:
     second_id = new_outcome_verdict_id()
     conn.execute(
         "INSERT INTO outcome_verdict "
-        "(id, execution_id, verdict, per_condition_json, recorded_at) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (first_id, execution_id, "INCONCLUSIVE", json.dumps({}), TS),
+        "(id, execution_id, verdict, per_condition_json, "
+        " evaluation_time, seq_cutoff, recorded_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (first_id, execution_id, "INCONCLUSIVE", json.dumps({}), TS, 1, TS),
     )
     conn.execute(
         "INSERT INTO outcome_verdict "
-        "(id, execution_id, verdict, per_condition_json, recorded_at) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (second_id, execution_id, "VERIFIED", json.dumps({}), "2025-01-01T12:00:05+00:00"),
+        "(id, execution_id, verdict, per_condition_json, "
+        " evaluation_time, seq_cutoff, recorded_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (
+            second_id,
+            execution_id,
+            "VERIFIED",
+            json.dumps({}),
+            "2025-01-01T12:00:05+00:00",
+            5,
+            "2025-01-01T12:00:05+00:00",
+        ),
     )
     conn.commit()
 
