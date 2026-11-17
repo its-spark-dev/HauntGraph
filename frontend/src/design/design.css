@@ -1,0 +1,665 @@
+/*
+ * HauntGraph design system styles. Requires tokens.css (custom properties).
+ *
+ * Structure:
+ *   1. Base + focus ring
+ *   2. Glyphs and badges (meaning that never depends on colour or motion)
+ *   3. Themed effects (.hg-fx-*), one per metaphor in metaphors.ts. Each has a
+ *      STATIC pattern that is always on, and motion layered on top.
+ *   4. Panels, notices, ids, node frame, timeline
+ *   5. Reduced motion (OS preference + data-motion="reduced" hook)
+ *   6. Optional theme-off hook: [data-halloween="off"]
+ *
+ * Breakpoints (must match tokens.ts): narrow 480px, medium 720px, wide 1080px.
+ */
+
+/* 1. Base ---------------------------------------------------------------- */
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background: var(--hg-color-surface-base);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--hg-font-ui);
+  font-size: var(--hg-type-body-size);
+  line-height: var(--hg-type-body-line);
+  color: var(--hg-color-text-primary);
+  background:
+    radial-gradient(
+      900px 420px at 15% -8%,
+      var(--hg-color-surface-overlay),
+      transparent 70%
+    ),
+    var(--hg-color-surface-base);
+}
+
+:focus-visible {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hg-mono {
+  font-family: var(--hg-font-mono);
+  font-size: var(--hg-type-mono-size);
+  line-height: var(--hg-type-mono-line);
+}
+
+/* 2. Glyphs and badges --------------------------------------------------- */
+.hg-glyph {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hg-glyph[data-dashed='true'] .hg-glyph__shape {
+  stroke-dasharray: 3 2.2;
+}
+
+.hg-glyph[data-filled='true'] .hg-glyph__shape {
+  fill: currentColor;
+  fill-opacity: 0.3;
+}
+
+.hg-glyph[data-mark='dot'] .hg-glyph__mark {
+  stroke-width: 4;
+}
+
+.hg-badge {
+  --hg-s-fg: var(--hg-color-text-secondary);
+  --hg-s-tint: var(--hg-color-surface-overlay);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-1) var(--hg-space-3) var(--hg-space-1)
+    var(--hg-space-2);
+  border: 1px solid var(--hg-s-fg);
+  border-radius: var(--hg-radius-pill);
+  background-color: var(--hg-s-tint);
+  color: var(--hg-s-fg);
+  font-size: var(--hg-type-label-size);
+  line-height: var(--hg-type-label-line);
+  font-weight: var(--hg-type-label-weight);
+  letter-spacing: var(--hg-type-label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hg-badge--sm {
+  padding: 0.1rem var(--hg-space-2) 0.1rem var(--hg-space-1);
+  gap: var(--hg-space-1);
+}
+
+.hg-badge--lg {
+  padding: var(--hg-space-2) var(--hg-space-4) var(--hg-space-2)
+    var(--hg-space-3);
+  font-size: 0.9375rem;
+}
+
+/* Haunting intensity (Verdict severity): static border weight, 0 calm to 3. */
+.hg-fx-haunt[data-intensity='1'] {
+  border-width: 1.5px;
+}
+
+.hg-fx-haunt[data-intensity='2'] {
+  border-width: 2px;
+  animation: hg-breathe var(--hg-motion-pulse) ease-in-out infinite;
+}
+
+.hg-fx-haunt[data-intensity='3'] {
+  border-width: 3px;
+  animation: hg-breathe var(--hg-motion-pulse) ease-in-out infinite;
+}
+
+/* 3. Themed effects (static pattern first, motion second) ---------------- */
+
+/* phantomOverlay: dashed border + translucent violet shimmer. */
+.hg-fx-phantom {
+  border-style: dashed;
+  background-image: linear-gradient(
+    110deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: hg-shimmer var(--hg-motion-drift) linear infinite;
+}
+
+/* seancePulse: dotted double ring; the ring pulses when motion is allowed. */
+.hg-fx-pulse {
+  border-style: double;
+  border-width: 3px;
+  animation: hg-pulse var(--hg-motion-pulse) ease-out infinite;
+}
+
+/* flicker: offset echo outline (static); opacity flicker (motion). */
+.hg-fx-flicker {
+  box-shadow:
+    4px 4px 0 0 var(--hg-color-surface-base),
+    4px 4px 0 1px var(--hg-s-fg);
+  animation: hg-flicker var(--hg-motion-flicker) steps(1, end) infinite;
+}
+
+/* fog: diagonal hatch (static); slow drift (motion). MATCH has no hatch. */
+.hg-fx-fog {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    rgba(216, 207, 168, 0.16) 6px 7px
+  );
+  background-size: 28px 28px;
+  animation: hg-drift var(--hg-motion-drift) linear infinite;
+}
+
+/* spectralHighlight: thick solid outline (static); glow pulse (motion). */
+.hg-fx-highlight {
+  border-width: 3px;
+  border-style: solid;
+  animation: hg-glow var(--hg-motion-pulse) ease-in-out infinite;
+}
+
+/* fadingNode: dashed outline and a fading background. Text stays opaque so
+   contrast is never reduced. */
+.hg-fx-fade {
+  border-style: dashed;
+  background-image: linear-gradient(90deg, var(--hg-s-tint), transparent 85%);
+}
+
+.hg-fx-fade .hg-glyph {
+  opacity: 0.7;
+}
+
+/* solidSeal / crackedSeal: intact solid frame vs dashed, cracked frame. */
+.hg-fx-seal-solid {
+  border-style: solid;
+  border-width: 2px;
+}
+
+.hg-fx-seal-cracked {
+  border-style: dashed;
+  border-width: 2px;
+}
+
+@keyframes hg-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes hg-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--hg-s-fg);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+@keyframes hg-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  42% {
+    opacity: 1;
+  }
+
+  46% {
+    opacity: 0.75;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  78% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes hg-drift {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 56px 0;
+  }
+}
+
+@keyframes hg-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  50% {
+    box-shadow: 0 0 14px 2px var(--hg-color-spectral-glow);
+  }
+}
+
+@keyframes hg-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  50% {
+    box-shadow: 0 0 10px 0 var(--hg-s-fg);
+  }
+}
+
+/* Seal wrapper */
+.hg-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-3);
+}
+
+.hg-seal__detail {
+  font-family: var(--hg-font-mono);
+  font-size: var(--hg-type-mono-size);
+  color: var(--hg-color-text-secondary);
+}
+
+/* 4. Panels -------------------------------------------------------------- */
+.hg-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--hg-space-4) var(--hg-space-5);
+  border: 2px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-lg);
+  background-color: var(--hg-color-surface-raised);
+  box-shadow: var(--hg-elevation-raised);
+}
+
+.hg-panel--verified-outcome {
+  border-style: solid;
+  border-color: var(--hg-color-verdict-verified-fg);
+}
+
+.hg-panel--reported-claim {
+  border-color: var(--hg-color-spectral-ghost-border);
+  background-image: linear-gradient(
+    var(--hg-color-spectral-ghost-fill),
+    var(--hg-color-spectral-ghost-fill)
+  );
+  background-size: 100% 100%;
+  animation: none;
+}
+
+.hg-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2) var(--hg-space-3);
+  margin-bottom: var(--hg-space-3);
+}
+
+.hg-panel__source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--hg-type-label-size);
+  font-weight: var(--hg-type-label-weight);
+  letter-spacing: var(--hg-type-label-tracking);
+  text-transform: uppercase;
+  color: var(--hg-color-text-secondary);
+}
+
+.hg-panel__title {
+  margin: 0;
+  font-size: var(--hg-type-title-size);
+  line-height: var(--hg-type-title-line);
+  font-weight: var(--hg-type-title-weight);
+}
+
+.hg-panel__body {
+  color: var(--hg-color-text-primary);
+}
+
+/* Stacked on narrow screens (reported first); side by side from 720px. */
+.hg-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hg-space-4);
+}
+
+@media (min-width: 720px) {
+  .hg-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Lab notice */
+.hg-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hg-space-3);
+  padding: var(--hg-space-3) var(--hg-space-4);
+  border: 1px solid var(--hg-color-border-strong);
+  border-left-width: 6px;
+  border-radius: var(--hg-radius-md);
+  background-color: var(--hg-color-surface-overlay);
+  color: var(--hg-color-text-primary);
+}
+
+.hg-notice .hg-glyph {
+  margin-top: 0.15rem;
+  color: var(--hg-color-text-secondary);
+}
+
+.hg-notice__text {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.hg-notice[data-kind='recorded-replay'] {
+  border-left-style: dashed;
+}
+
+/* Id chip */
+.hg-idchip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-sm);
+  background-color: var(--hg-color-surface-sunken);
+  font-family: var(--hg-font-mono);
+  font-size: var(--hg-type-mono-size);
+  color: var(--hg-color-text-primary);
+}
+
+.hg-idchip__value {
+  padding: 0.1rem var(--hg-space-2);
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hg-idchip__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--hg-color-border-strong);
+  background: transparent;
+  color: var(--hg-color-text-secondary);
+  cursor: pointer;
+}
+
+.hg-idchip__copy svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.hg-idchip__copy:hover {
+  background-color: var(--hg-color-surface-overlay);
+  color: var(--hg-color-text-primary);
+}
+
+/* React Flow node frame (presentational) */
+.hg-node {
+  --hg-s-fg: var(--hg-color-text-secondary);
+  --hg-s-tint: var(--hg-color-surface-overlay);
+  box-sizing: border-box;
+  min-width: 11rem;
+  max-width: 18rem;
+  padding: var(--hg-space-3);
+  border: 1px solid var(--hg-s-fg);
+  border-radius: var(--hg-radius-md);
+  background-color: var(--hg-s-tint);
+  color: var(--hg-color-text-primary);
+  display: grid;
+  gap: var(--hg-space-2);
+}
+
+.hg-node[data-selected='true'] {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.hg-node__header {
+  display: flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  color: var(--hg-s-fg);
+  font-size: var(--hg-type-label-size);
+  font-weight: var(--hg-type-label-weight);
+  letter-spacing: var(--hg-type-label-tracking);
+  text-transform: uppercase;
+}
+
+.hg-node__state {
+  margin-left: auto;
+}
+
+.hg-node__title {
+  font-weight: 600;
+}
+
+/* Timeline row */
+.hg-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--hg-color-border-strong);
+}
+
+.hg-timeline__row {
+  --hg-s-fg: var(--hg-color-text-secondary);
+  --hg-s-tint: var(--hg-color-surface-overlay);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hg-space-2) var(--hg-space-4);
+  margin-left: var(--hg-space-3);
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border-bottom: 1px solid var(--hg-color-border-subtle);
+}
+
+.hg-timeline__row[data-selected='true'] {
+  background-color: var(--hg-color-surface-overlay);
+  box-shadow: inset 4px 0 0 var(--hg-color-focus-ring);
+}
+
+.hg-timeline__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2) var(--hg-space-3);
+  min-width: 0;
+}
+
+.hg-timeline__main--button {
+  padding: var(--hg-space-1) var(--hg-space-2);
+  border: 0;
+  border-radius: var(--hg-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hg-timeline__ts {
+  font-family: var(--hg-font-mono);
+  font-size: var(--hg-type-mono-size);
+  color: var(--hg-color-text-secondary);
+}
+
+.hg-timeline__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--hg-space-2);
+  align-items: center;
+}
+
+/* Specimen page layout (design/DesignSpecimen.tsx) */
+.hg-specimen {
+  box-sizing: border-box;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--hg-space-5) var(--hg-space-4) var(--hg-space-7);
+}
+
+.hg-specimen h1 {
+  margin: 0 0 var(--hg-space-2);
+  font-size: var(--hg-type-display-size);
+  line-height: var(--hg-type-display-line);
+  font-weight: var(--hg-type-display-weight);
+  letter-spacing: var(--hg-type-display-tracking);
+}
+
+.hg-specimen h2 {
+  margin: var(--hg-space-6) 0 var(--hg-space-3);
+  padding-bottom: var(--hg-space-2);
+  border-bottom: 1px solid var(--hg-color-border-subtle);
+  font-size: var(--hg-type-title-size);
+  line-height: var(--hg-type-title-line);
+}
+
+.hg-specimen__lede {
+  margin: 0 0 var(--hg-space-4);
+  color: var(--hg-color-text-secondary);
+}
+
+.hg-specimen__banner {
+  margin-bottom: var(--hg-space-4);
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border: 2px dashed var(--hg-color-focus-ring);
+  border-radius: var(--hg-radius-md);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.hg-specimen__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-4);
+  margin-bottom: var(--hg-space-4);
+}
+
+.hg-specimen__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--hg-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hg-specimen__cell {
+  display: grid;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-3);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-md);
+  background-color: var(--hg-color-surface-raised);
+}
+
+.hg-specimen__desc {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--hg-color-text-secondary);
+}
+
+.hg-specimen__link {
+  color: var(--hg-color-alignment-match-fg);
+}
+
+.hg-specimen table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.hg-specimen th,
+.hg-specimen td {
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border-bottom: 1px solid var(--hg-color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.hg-specimen__tablewrap {
+  overflow-x: auto;
+}
+
+/* 5. Reduced motion ------------------------------------------------------
+ * Two entry points with identical effect:
+ *   - OS/browser preference: prefers-reduced-motion: reduce
+ *   - Explicit hook: <html data-motion="reduced"> (or any ancestor)
+ * All animation is non-essential decoration. The meaning of each effect lives
+ * in its static pattern, glyph and text (section 3), which stay untouched.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after,
+[data-motion='reduced'] {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* 6. Theme-off hook -----------------------------------------------------
+ * <body data-halloween="off"> removes every themed flourish (animation,
+ * hatch, shimmer, echo) while labels, glyphs and borders remain. Proves the
+ * verification meaning does not depend on the theme.
+ */
+[data-halloween='off'] .hg-fx-phantom,
+[data-halloween='off'] .hg-fx-fog,
+[data-halloween='off'] .hg-fx-flicker {
+  background-image: none;
+  box-shadow: none;
+  animation: none;
+}

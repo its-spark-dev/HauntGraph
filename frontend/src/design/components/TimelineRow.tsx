@@ -1,0 +1,79 @@
+import type { ReactNode } from 'react';
+import type { EvidenceClassification } from '../../domain/types';
+import { effectClass } from '../metaphors';
+import type { StateRef } from '../states';
+import { effectFor, stateColorStyle } from '../stateStyle';
+import { EvidenceClassTag } from './EvidenceClassTag';
+import { IdChip } from './IdChip';
+import { StateBadge } from './StateBadge';
+
+export interface TimelineRowProps {
+  /** Capture_Timestamp string exactly as stored; shown in monospace. */
+  timestamp: string;
+  /** What happened. */
+  children: ReactNode;
+  /** Stable id of the backing record. */
+  recordId?: string;
+  /** State marker (tool outcome, observation type/status, ...). */
+  marker?: StateRef;
+  classification?: EvidenceClassification;
+  selected?: boolean;
+  /** When set, the row body becomes a button (keyboard operable). */
+  onSelect?: () => void;
+}
+
+/**
+ * INTEGRATION POINT (Task 16.4): one row of the evidence timeline. Render
+ * inside `<ol className="hg-timeline">` already sorted by capture_ts
+ * ascending (tie-break: id). This primitive does no sorting or fetching.
+ * The themed marker (seance pulse, flicker, fade) is bound to `marker`.
+ */
+export function TimelineRow({
+  timestamp,
+  children,
+  recordId,
+  marker,
+  classification,
+  selected = false,
+  onSelect,
+}: TimelineRowProps) {
+  const body = (
+    <>
+      {Number.isNaN(Date.parse(timestamp)) ? (
+        <span className="hg-timeline__ts">{timestamp}</span>
+      ) : (
+        <time className="hg-timeline__ts" dateTime={timestamp}>
+          {timestamp}
+        </time>
+      )}
+      {marker ? <StateBadge state={marker} size="sm" /> : null}
+      <span className="hg-timeline__what">{children}</span>
+    </>
+  );
+  return (
+    <li
+      className={`hg-timeline__row ${marker ? effectClass(effectFor(marker)) : ''}`}
+      data-selected={selected ? 'true' : 'false'}
+      style={marker ? stateColorStyle(marker) : undefined}
+    >
+      {onSelect ? (
+        <button
+          type="button"
+          className="hg-timeline__main hg-timeline__main--button"
+          aria-pressed={selected}
+          onClick={onSelect}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="hg-timeline__main">{body}</div>
+      )}
+      <span className="hg-timeline__meta">
+        {classification ? (
+          <EvidenceClassTag classification={classification} />
+        ) : null}
+        {recordId ? <IdChip value={recordId} label="Record id" /> : null}
+      </span>
+    </li>
+  );
+}
