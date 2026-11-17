@@ -65,14 +65,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 1.1, 1.2
     - _Requirements: R11_
 
-- [ ] 2. Core domain models (Pydantic)
+- [x] 2. Core domain models (Pydantic)
   - [x] 2.1 Contract and condition models
     - Implement `OutcomeContract` (name 1–128, version, 1–100 `ContractCondition`s) and `ContractCondition` (`observable_source`, decidable `predicate`, `observation_window_ms` default 5000, `required`) with typed-ULID id prefixes (`ctr_`, `cnd_`)
     - **Completion check:** `test_contract_models_validate_bounds` passes (rejects 0 conditions, >100 conditions, name length out of range at the model layer)
     - **Priority:** P0
     - **Depends on:** 1.1
     - _Requirements: R1_
-  - [-] 2.2 Evidence record models with the observation discriminator and dual-clock fields
+  - [x] 2.2 Evidence record models with the observation discriminator and dual-clock fields
     - Implement `ExecutionClaim` (`clm_`), `Observation` (`obs_`) with `observation_type` ∈ {positive, provisional_negative, authoritative_negative, checker_error}, `ToolInvocation` (`tli_`), `VerificationFinding` (`fnd_`, nullable `condition_id`, possibly-empty `observation_ids`), `OutcomeVerdictRecord` (`vdt_`), `ClaimAlignmentRecord` (`aln_`), `RunManifest` (`mft_`), `Fix`, `Retest`, `ImplementationVersion`
     - Each time-bearing record carries LOGICAL `capture_ts`, logical ingestion marker (`ingestion_seq` monotonic + logical `ingestion_ts`), and display-only wall-clock `audit_ts`; `EvidenceClassification` ∈ {Recorded_Fact, Deterministic_Finding, Hypothesis, Unknown}; Observation carries `source` (non-empty), `timestamp_trusted`, `status` ∈ {active, superseded, absent}
     - **Completion check:** `test_evidence_models_fields_present` passes asserting every Observation requires non-empty source, `capture_ts`, `ingestion_seq`, `ingestion_ts`, and exactly one `observation_type` and one classification

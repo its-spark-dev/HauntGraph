@@ -97,6 +97,18 @@
         "executionId": "110dd115-29dd-4eec-8d24-26ebeb58bdb3",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794880602077
+      },
+      {
+        "executionId": "110dd115-29dd-4eec-8d24-26ebeb58bdb3",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794881014462
+      }
+    ],
+    "2. Core domain models (Pydantic)": [
+      {
+        "executionId": "110dd115-29dd-4eec-8d24-26ebeb58bdb3",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794881014512
       }
     ]
   }
