@@ -235,4 +235,8 @@ def test_repository_has_no_relabel_statement_or_method() -> None:
         assert "is_fixture" not in stmt, stmt
     public = [n for n in dir(EvidenceRepository) if not n.startswith("_")]
     assert not [n for n in public if "fixture" in n.lower() or n.startswith(("update", "set_"))]
-    assert not [n for n in public if n.startswith(("insert_execution", "create_execution"))]
+    # Task 10.1 added the one creation path; there is still no other way to create
+    # or change an execution row (no update/relabel API, asserted above).
+    assert [n for n in public if n.endswith("_execution") and "get" not in n] == [
+        "insert_execution"
+    ]

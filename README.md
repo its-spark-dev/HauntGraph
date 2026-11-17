@@ -47,12 +47,23 @@ make test
 | `make backend-dev` | Run the FastAPI dev server (`uvicorn`, port 8000).                                      |
 | `make frontend-dev`| Run the Vite dev server (port 5173).                                                   |
 | `make e2e`         | Run the Playwright E2E check (lists tests until the app server exists).                |
-| `make demo`        | Placeholder for the 3-minute Phantom_Success demo arc (not yet implemented).           |
+| `make demo`        | Run the Phantom_Success Before/After vertical slice (backend only; see below).         |
 | `make clean`       | Remove the backend venv and frontend build output.                                     |
 
 Run `make help` to list the targets.
 
-> **Note:** `make demo` is an intentional placeholder. The scripted 3-minute Phantom_Success demo arc is delivered by a later task (the end-to-end vertical slice plus the Investigation Interface); the placeholder does nothing so that no fabricated demo is presented.
+## Run the vertical slice
+
+```bash
+make demo
+# or, without make:
+cd backend && ./.venv/bin/python -m hauntgraph.orchestration.phantom_success_slice \
+    [--db PATH] [--clock manual|accelerated] [--json PATH|-] [--overwrite]
+```
+
+This runs the real buggy and corrected Phantom_Success agents against isolated per-run SQLite report DBs, records independent Observations with the real checker, evaluates the verdict engine, and prints a Before/After summary read back from the Evidence_Store (buggy: `VIOLATION` / `OVERCLAIM`; corrected: `VERIFIED` / `MATCH`). It uses no LLM and no network. All data is laboratory fixture data. The comparison is of two already-committed implementations, so fix evidence is reported as `unverified`, not `verified_git`.
+
+The Evidence DB is a NEW file and is **retained** so you can inspect it. By default it is written to `<system temp dir>/hauntgraph/slices/phantom_success_<time>_<id>.sqlite3` (the path is printed). An existing `--db` path is refused unless you pass `--overwrite`. `--json -` writes the JSON result to stdout (summary goes to stderr). The command exits non-zero if the outcomes computed from the stored evidence differ from the expected ones. Extra arguments can be passed to `make demo` with `make demo DEMO_ARGS="--clock accelerated --json out.json"`.
 
 ## License
 

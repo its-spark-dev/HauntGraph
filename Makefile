@@ -33,7 +33,7 @@ help: ## Show available targets
 	@echo "  make backend-dev   Run the FastAPI dev server (uvicorn, :8000)"
 	@echo "  make frontend-dev  Run the Vite dev server (:5173)"
 	@echo "  make e2e           Run the Playwright E2E suite (list until app server exists)"
-	@echo "  make demo          Placeholder for the 3-minute demo arc (not yet implemented)"
+	@echo "  make demo          Run the Phantom_Success Before/After vertical slice (backend only)"
 	@echo "  make clean         Remove backend venv and frontend build output"
 
 # ---- setup ---------------------------------------------------------------
@@ -98,12 +98,11 @@ e2e: ## Run the Playwright E2E check (lists tests until the app server exists)
 	@cd "$(FRONTEND)" && $(E2E_CMD)
 
 # ---- demo ----------------------------------------------------------------
-demo: ## Placeholder for the 3-minute Phantom_Success demo arc (NOT YET IMPLEMENTED)
-	@echo "demo: NOT YET IMPLEMENTED."
-	@echo "The scripted 3-minute Phantom_Success demo arc is delivered by a later task"
-	@echo "(the end-to-end vertical slice + Investigation Interface). This placeholder"
-	@echo "intentionally does nothing so no fabricated demo is presented."
-
+# Runs the Phantom_Success Before/After vertical slice (laboratory fixture, no LLM,
+# no network). The evidence DB is retained under the system temp dir (path printed).
+demo: ## Run the Phantom_Success Before/After vertical slice (prints summary; keeps evidence DB)
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@cd "$(BACKEND)" && "$(VENV_PY)" -m hauntgraph.orchestration.phantom_success_slice $(DEMO_ARGS)
 # ---- housekeeping --------------------------------------------------------
 clean: ## Remove the backend venv and frontend build output
 	@rm -rf "$(VENV)" "$(FRONTEND)/dist"

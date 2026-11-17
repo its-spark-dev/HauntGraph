@@ -17,6 +17,7 @@ from ulid import ULID
 
 #: ULID type prefixes for stable, human-identifiable ids, one per record type.
 CONTRACT_ID_PREFIX = "ctr_"
+EXECUTION_ID_PREFIX = "exe_"
 CONDITION_ID_PREFIX = "cnd_"
 EXECUTION_CLAIM_ID_PREFIX = "clm_"
 OBSERVATION_ID_PREFIX = "obs_"
@@ -37,6 +38,11 @@ def new_id(prefix: str) -> str:
 def new_contract_id() -> str:
     """Mint a new ``ctr_``-prefixed OutcomeContract id."""
     return new_id(CONTRACT_ID_PREFIX)
+
+
+def new_execution_id() -> str:
+    """Mint a new ``exe_``-prefixed Execution id."""
+    return new_id(EXECUTION_ID_PREFIX)
 
 
 def new_condition_id() -> str:

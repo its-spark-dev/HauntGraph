@@ -73,18 +73,21 @@ import hmac
 import json
 import secrets
 import sqlite3
+from dataclasses import dataclass
 from datetime import datetime
 
 from hauntgraph.engine.clock import RealTimeClock, VirtualClock
 from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE
 from hauntgraph.models.enums import ObservationStatus
 from hauntgraph.models.evidence import (
+    ClaimAlignmentRecord,
     ExecutionClaim,
     Observation,
     RunManifest,
     ToolInvocation,
     VerificationFinding,
 )
+from hauntgraph.models.ids import new_execution_id
 from hauntgraph.store.redaction import redact_payload
 from hauntgraph.store.schema import connect, connect_memory, create_schema, enable_foreign_keys
 
@@ -204,6 +207,21 @@ def _dt(value: str | None) -> datetime | None:
     if value is None:
         return None
     return datetime.fromisoformat(value)
+
+
+@dataclass(frozen=True)
+class ExecutionRow:
+    """Read-only view of one ``execution`` row (``is_fixture`` is server-controlled)."""
+
+    id: str
+    contract_id: str
+    contract_version: str
+    scenario: str | None
+    implementation_version_label: str | None
+    change_reference: str | None
+    start_ts: datetime | None
+    end_ts: datetime | None
+    is_fixture: bool
 
 
 class EvidenceRepository:
@@ -457,11 +475,11 @@ class EvidenceRepository:
         If the execution does not exist the explicit value (or False) is used and
         the INSERT then fails on the foreign key as before.
 
-        Who sets ``execution.is_fixture``: the repository currently has NO
-        execution-insert API (rows are seeded by test/scenario code); this class
-        only READS it, and exposes no method that updates ``execution.is_fixture``
+        Who sets ``execution.is_fixture``: :meth:`insert_execution` (Task 10.1)
+        sets it once at creation, or test code seeds it; this class
+        otherwise only READS it, and exposes no method that updates ``execution.is_fixture``
         or ``observation.is_fixture`` (``supersede_observation`` touches only
-        ``status``/``superseded_at_seq``). Task 10.1 will own execution creation.
+        ``status``/``superseded_at_seq``).
         """
         row = self._conn.execute(
             "SELECT is_fixture FROM execution WHERE id = ?", (obs.execution_id,)
@@ -661,6 +679,148 @@ class EvidenceRepository:
             classification=row["classification"],
             note=row["note"],
         )
+
+    # -- Execution creation + read helpers (Task 10.1) ----------------------
+    def insert_execution(
+        self,
+        contract_id: str,
+        contract_version: str,
+        scenario: str,
+        implementation_version_label: str,
+        is_fixture: bool,
+        start_ts: datetime,
+        end_ts: datetime | None = None,
+        change_reference: str | None = None,
+    ) -> str:
+        """Create one ``execution`` row and return its stable ``exe_<ulid>`` id.
+
+        ``is_fixture`` is the SERVER-CONTROLLED fixture classification that
+        every Observation of the execution derives from. It is set only here;
+        the repository has no method that updates it afterwards. The contract
+        must exist with exactly ``contract_version``.
+        """
+        if not isinstance(is_fixture, bool):
+            raise TypeError("is_fixture must be a bool")
+        found = self._conn.execute(
+            "SELECT 1 FROM outcome_contract WHERE id = ? AND version = ?",
+            (contract_id, contract_version),
+        ).fetchone()
+        if found is None:
+            raise ValueError(
+                f"contract {contract_id!r} with version {contract_version!r} is not stored"
+            )
+        execution_id = new_execution_id()
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._conn.execute(
+                "INSERT INTO execution (id, contract_id, contract_version, scenario, "
+                "implementation_version_label, change_reference, start_ts, end_ts, is_fixture) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    execution_id,
+                    contract_id,
+                    contract_version,
+                    scenario,
+                    implementation_version_label,
+                    change_reference,
+                    _iso(start_ts),
+                    _iso(end_ts) if end_ts else None,
+                    1 if is_fixture else 0,
+                ),
+            )
+            self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
+        return execution_id
+
+    def get_execution(self, execution_id: str) -> ExecutionRow | None:
+        """Read back one execution row, or ``None`` if absent."""
+        row = self._conn.execute("SELECT * FROM execution WHERE id = ?", (execution_id,)).fetchone()
+        if row is None:
+            return None
+        return ExecutionRow(
+            id=row["id"],
+            contract_id=row["contract_id"],
+            contract_version=row["contract_version"],
+            scenario=row["scenario"],
+            implementation_version_label=row["implementation_version_label"],
+            change_reference=row["change_reference"],
+            start_ts=_dt(row["start_ts"]),
+            end_ts=_dt(row["end_ts"]),
+            is_fixture=bool(row["is_fixture"]),
+        )
+
+    def _ids_for(self, table: str, execution_id: str, order_by: str) -> list[str]:
+        # ``table`` / ``order_by`` are internal constants, never caller input.
+        rows = self._conn.execute(
+            f"SELECT id FROM {table} WHERE execution_id = ? ORDER BY {order_by}",  # noqa: S608
+            (execution_id,),
+        ).fetchall()
+        return [r["id"] for r in rows]
+
+    def list_observations(self, execution_id: str) -> list[Observation]:
+        """All observations of an execution, oldest ingestion first."""
+        ids = self._ids_for("observation", execution_id, "ingestion_seq, id")
+        return [o for i in ids if (o := self.get_observation(i)) is not None]
+
+    def list_claims(self, execution_id: str) -> list[ExecutionClaim]:
+        """All claims of an execution, oldest ingestion first."""
+        ids = self._ids_for("execution_claim", execution_id, "ingestion_seq, id")
+        return [c for i in ids if (c := self.get_claim(i)) is not None]
+
+    def list_tool_invocations(self, execution_id: str) -> list[ToolInvocation]:
+        """All tool invocations of an execution, by attempt number."""
+        ids = self._ids_for("tool_invocation", execution_id, "attempt_number, ingestion_seq, id")
+        return [t for i in ids if (t := self.get_tool_invocation(i)) is not None]
+
+    def list_findings(self, execution_id: str) -> list[VerificationFinding]:
+        """All findings of an execution, in insertion order."""
+        ids = self._ids_for("verification_finding", execution_id, "rowid")
+        return [f for i in ids if (f := self.get_finding(i)) is not None]
+
+    def list_alignments(self, execution_id: str) -> list[ClaimAlignmentRecord]:
+        """The append-only claim-alignment history of an execution (insertion order)."""
+        rows = self._conn.execute(
+            "SELECT id, execution_id, alignment, recorded_at FROM claim_alignment "
+            "WHERE execution_id = ? ORDER BY rowid",
+            (execution_id,),
+        ).fetchall()
+        return [
+            ClaimAlignmentRecord(
+                id=r["id"],
+                execution_id=r["execution_id"],
+                alignment=r["alignment"],
+                recorded_at=_dt(r["recorded_at"]),
+            )
+            for r in rows
+        ]
+
+    def find_equivalent_finding(self, finding: VerificationFinding) -> VerificationFinding | None:
+        """Return the stored finding with the same natural key as ``finding``, if any.
+
+        Natural key: ``(execution_id, kind, condition_id, note, sorted observation ids)``.
+        """
+        rows = self._conn.execute(
+            "SELECT id FROM verification_finding WHERE execution_id = ? AND kind = ? "
+            "AND condition_id IS ? AND note = ? ORDER BY rowid",
+            (finding.execution_id, finding.kind, finding.condition_id, finding.note),
+        ).fetchall()
+        wanted = sorted(finding.observation_ids)
+        for row in rows:
+            stored = self.get_finding(row["id"])
+            if stored is not None and sorted(stored.observation_ids) == wanted:
+                return stored
+        return None
+
+    def insert_finding_once(self, finding: VerificationFinding) -> VerificationFinding:
+        """Idempotent :meth:`insert_finding` on the natural key.
+
+        Returns the already-stored finding (with its ORIGINAL id) when an
+        equivalent one exists; otherwise inserts ``finding``.
+        """
+        existing = self.find_equivalent_finding(finding)
+        return existing if existing is not None else self.insert_finding(finding)
 
     def record_evidence_gap_finding(
         self, execution_id: str, condition_id: str, *, note: str = ""
@@ -1008,6 +1168,7 @@ class ProvenanceVerifier:
 
 __all__ = [
     "EvidenceRepository",
+    "ExecutionRow",
     "FixtureClassificationError",
     "ManifestAlreadyExistsError",
     "ProvenanceVerifier",
