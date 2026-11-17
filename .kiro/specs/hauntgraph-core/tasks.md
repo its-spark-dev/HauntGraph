@@ -186,7 +186,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 8.1, 6.1
     - _Requirements: R1_
 
-- [ ] 9. Fault Lab and Phantom_Success scenario
+- [x] 9. Fault Lab and Phantom_Success scenario
   - [x] 9.1 Per-run isolated report DB and ToolCallingAgent abstraction
     - Implement run-scoped temp SQLite report DB at `{temp}/hauntgraph/reports/{run_uuid}.sqlite3`, created at run start, recorded in `RunManifest.report_db_identity`, removed after evidence capture; define `ToolCallingAgent` interface and `SimulatedAgent`
     - **Completion check:** `test_per_run_db_isolation` passes (no reads/writes to any shared/production store; each run gets a distinct `run_uuid` file)
@@ -206,7 +206,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 9.2, 4.2
     - _Requirements: R2, R6_
-  - [ ] 9.4 Buggy and corrected implementations + fixture tagging + real-executed-code
+  - [x] 9.4 Buggy and corrected implementations + fixture tagging + real-executed-code
     - Buggy impl swallows the fault and reports success with no committed row; corrected impl adds bounded retry (max attempts, Virtual_Clock delay) + independent verification, reporting success only when conditions satisfied; tag every scenario record `is_fixture=1`; derive all records from executed code
     - **Completion check:** `test_buggy_scenario_overclaim` (VIOLATION/OVERCLAIM) and `test_corrected_scenario_verified` pass; `test_records_from_executed_code_not_static_json` and `test_fixture_tagging` pass; truthful failure for an unresolved fault is never VERIFIED
     - **Priority:** P0
