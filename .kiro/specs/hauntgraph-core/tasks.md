@@ -213,14 +213,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 9.3, 7.2
     - _Requirements: R6_
 
-- [ ] 10. EARLY END-TO-END PHANTOM SUCCESS VERTICAL SLICE (P0 spine) + competition-facing UI PoC
+- [x] 10. EARLY END-TO-END PHANTOM SUCCESS VERTICAL SLICE (P0 spine) + competition-facing UI PoC
   - [x] 10.1 Minimal in-process slice wiring
     - Wire a single code path: declare one SQLite-backed contract → run buggy Phantom_Success scenario → record claim + ToolInvocations + independent Observations + manifest → evaluate engine → VIOLATION + OVERCLAIM → retrieve stored evidence and verdict
     - **Completion check:** `test_phantom_success_vertical_slice` integration test passes end-to-end asserting VIOLATION, OVERCLAIM, a Finding referencing the Observation + unmet condition, and all evidence retrievable by stable id
     - **Priority:** P0
     - **Depends on:** 9.4, 8.2, 5.2
     - _Requirements: R1, R2, R3, R4, R5, R6_
-  - [ ] 10.2 Lightweight UI proof-of-concept
+  - [x] 10.2 Lightweight UI proof-of-concept
     - Build a minimal but visually distinct web view (may precede the full React Flow build in Task 16) that CONSUMES the Task 10.3 design tokens/metaphor map and shows the agent-reported SUCCESS, the independently computed VIOLATION, a visually DISTINCT Spectral reveal of the OVERCLAIM (using the 10.3 metaphor→verification-state bindings, not retrofitted styling), and inspection of the actual backing evidence produced by Task 10.1 (claim, Observation, unmet condition) — every visible element resolves to a real stored evidence id
     - This proves the competition-facing surface early so Design/Presentation are not backend-gated; because it depends on 10.3, the design tokens exist before the PoC is styled
     - **Completion check:** an E2E or scripted UI check renders success-vs-violation side by side and a DISTINCT spectral reveal built from the 10.3 tokens/metaphor map, each backed by real stored evidence ids from the vertical slice
@@ -297,14 +297,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 14.1
     - _Requirements: R9_
 
-- [ ] 15. Security and privacy
+- [x] 15. Security and privacy
   - [x] 15.1 Allowlist-first persistence + pattern redaction
     - Implement per-Observation-type field allowlist (drop non-allowlisted before write) and sensitive-pattern redaction placeholder on allowlisted fields; no plaintext secrets stored; enumerate the allowlist and sensitive-pattern set
     - **Completion check:** `test_allowlist_and_redaction` passes asserting non-allowlisted fields absent and matched secrets replaced before storage
     - **Priority:** P0
     - **Depends on:** 3.2
     - _Requirements: R11_
-  - [ ] 15.2 Public-demo sandbox bounds and request rejection
+  - [x] 15.2 Public-demo sandbox bounds and request rejection
     - Enforce fixed-scenario-set-only input; reject/bound arbitrary paths, arbitrary code, unbounded runtime, unrestricted fault injection; per-run temp DB + process resource limits; per-run runtime (~3s wall-clock via accelerated clock), concurrency pool, per-IP rate limit, storage cap + FIFO eviction
     - **Completion check:** `test_public_demo_rejects_unsafe_requests` passes for each unsafe input class; bounded-run script stays within caps
     - **Priority:** P1

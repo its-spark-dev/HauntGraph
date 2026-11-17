@@ -602,6 +602,44 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794946797231
       }
+    ],
+    "15.2 Public-demo sandbox bounds and request rejection": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794946822705
+      },
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794947973348
+      }
+    ],
+    "10.2 Lightweight UI proof-of-concept": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794946822815
+      },
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794947973452
+      }
+    ],
+    "15. Security and privacy": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794947973392
+      }
+    ],
+    "10. EARLY END-TO-END PHANTOM SUCCESS VERTICAL SLICE (P0 spine) + competition-facing UI PoC": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794947973483
+      }
     ]
   }
 }
