@@ -23,6 +23,10 @@ Findings that are persisted (only ones that genuinely arise):
   or VIOLATION, referencing the supporting observation ids, so the verdict is
   traceable to the evidence behind it.
 
+The recorded alignment always follows the CURRENT verdict (not the evaluation that
+ran last), so repeating or back-filling an older evaluation cannot make the current
+verdict and current alignment disagree.
+
 Idempotence: re-running at the same ``(execution, evaluation_time, seq_cutoff)``
 adds no verdict row, no alignment row and no finding. A new evaluation time or
 cutoff appends one new verdict row (history is append-only).
@@ -66,6 +70,11 @@ class EvaluationOutcome:
     new_verdict_row: bool
     new_alignment_row: bool
     new_finding_ids: list[str] = field(default_factory=list)
+    #: The CURRENT verdict row after this call (may be older/newer than ``verdict_record``).
+    #: ``alignment`` is derived from this evaluation's own verdict; ``alignment_record``
+    #: and ``current_alignment`` describe the current alignment (from the current verdict).
+    current_verdict_record: OutcomeVerdictRecord | None = None
+    current_alignment: ClaimAlignment | None = None
 
 
 def _derived_findings(
@@ -171,8 +180,6 @@ def evaluate_and_persist(
     alignment = derive_claim_alignment(aggregated.verdict, claims, execution_id=execution_id)
 
     findings = _derived_findings(execution_id, contract.conditions, evaluations)
-    if alignment.conflicting_claims_finding is not None:
-        findings.append(alignment.conflicting_claims_finding)
 
     writer = VerdictHistoryWriter(repo.connection, clock)
     per_condition = dict(aggregated.per_condition)
@@ -195,10 +202,22 @@ def evaluate_and_persist(
         seq_cutoff=seq_cutoff,
     )
 
+    # The CURRENT alignment is a function of the CURRENT verdict (greatest
+    # evaluation_time, seq_cutoff, id) and the claims, never of the evaluation that
+    # happened to run last. Append only when it differs from the latest recorded one.
+    current_verdict_record = writer.current(execution_id).current
+    assert current_verdict_record is not None
+    current_alignment = derive_claim_alignment(
+        current_verdict_record.verdict, claims, execution_id=execution_id
+    )
+    if current_alignment.conflicting_claims_finding is not None:
+        findings.append(current_alignment.conflicting_claims_finding)
     latest = select_latest_alignment(repo.list_alignments(execution_id))
-    alignment_new = latest is None or latest.alignment != alignment.alignment
+    alignment_new = latest is None or latest.alignment != current_alignment.alignment
     alignment_record = (
-        writer.append_alignment(execution_id, alignment.alignment) if alignment_new else latest
+        writer.append_alignment(execution_id, current_alignment.alignment)
+        if alignment_new
+        else latest
     )
     assert alignment_record is not None
 
@@ -224,6 +243,8 @@ def evaluate_and_persist(
         new_verdict_row=existing is None,
         new_alignment_row=alignment_new,
         new_finding_ids=new_finding_ids,
+        current_verdict_record=current_verdict_record,
+        current_alignment=current_alignment.alignment,
     )
 
 
