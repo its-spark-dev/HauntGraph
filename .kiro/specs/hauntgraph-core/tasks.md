@@ -81,7 +81,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R5_
 
 - [ ] 3. Evidence_Store SQLite schema and repository layer
-  - [ ] 3.1 Schema DDL for all distinct record types
+  - [x] 3.1 Schema DDL for all distinct record types
     - Create the SQLite schema exactly as designed: `outcome_contract`, `contract_condition`, `execution`, `execution_claim`, `observation` (incl. `observation_type` CHECK, `ingestion_seq`, logical `ingestion_ts`, display-only `audit_ts`, indexes on exec/condition/capture_ts/ingestion_seq), `tool_invocation`, `verification_finding` (nullable `condition_id`), `finding_observation` join, `outcome_verdict` (append-only), `claim_alignment` (append-only), `fix`, `retest`, `run_manifest`
     - Contracts stored strictly separately from observations and claims
     - **Completion check:** `test_schema_creates_and_round_trips` passes storing then reading back each record type with stable typed-ULID ids and distinct tables
@@ -104,7 +104,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R5, R3_
 
 - [ ] 4. Correction #1 — Clock-domain consistency (Virtual_Clock + as-of visibility)
-  - [ ] 4.1 Virtual_Clock abstraction with three backings
+  - [x] 4.1 Virtual_Clock abstraction with three backings
     - Implement the `VirtualClock` protocol (`now`, `advance`, `window_expiry`); provide a test/demo advancing clock, a real-time (wall-clock) backing, and an accelerated-laboratory backing that advances logical time rather than sleeping
     - **Completion check:** `test_virtual_clock_backings` passes (advance drives expiry without real elapsed time; real-time backing reflects wall-clock; accelerated backing advances logical time)
     - **Priority:** P0
