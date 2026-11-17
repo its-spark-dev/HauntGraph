@@ -589,6 +589,30 @@ class EvidenceRepository:
             raise
         return finding
 
+    def get_finding(self, finding_id: str) -> VerificationFinding | None:
+        """Read back one VerificationFinding by id, or ``None`` if absent.
+
+        ``observation_ids`` are returned in insertion order (possibly empty).
+        """
+        row = self._conn.execute(
+            "SELECT * FROM verification_finding WHERE id = ?", (finding_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        links = self._conn.execute(
+            "SELECT observation_id FROM finding_observation WHERE finding_id = ? ORDER BY rowid",
+            (finding_id,),
+        ).fetchall()
+        return VerificationFinding(
+            id=row["id"],
+            execution_id=row["execution_id"],
+            condition_id=row["condition_id"],
+            observation_ids=[link["observation_id"] for link in links],
+            kind=row["kind"],
+            classification=row["classification"],
+            note=row["note"],
+        )
+
     def record_evidence_gap_finding(
         self, execution_id: str, condition_id: str, *, note: str = ""
     ) -> VerificationFinding:
