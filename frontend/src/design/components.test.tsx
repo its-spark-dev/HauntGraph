@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import {
   CLAIM_ALIGNMENT_VALUES,
@@ -211,10 +212,21 @@ describe('DesignSpecimen and routing', () => {
     expect(root).toHaveAttribute('data-motion', 'reduced');
   });
 
-  it('App shows the placeholder by default and the specimen at #/design-system', () => {
+  it('App shows the investigation by default and the specimen at #/design-system', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('offline'))),
+    );
+    const client = new QueryClient();
     window.location.hash = '';
-    const { unmount } = render(<App />);
-    expect(screen.getByTestId('skeleton-note')).toBeVisible();
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <App />
+      </QueryClientProvider>,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Run Buggy scenario' }),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Design system specimen' }),
     ).toHaveAttribute('href', '#/design-system');
@@ -225,5 +237,6 @@ describe('DesignSpecimen and routing', () => {
       screen.getByText('Design system specimen — not product data'),
     ).toBeVisible();
     window.location.hash = '';
+    vi.unstubAllGlobals();
   });
 });

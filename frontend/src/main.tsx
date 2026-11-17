@@ -4,9 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.tsx';
 import './index.css';
 
-// Data-fetching layer. The typed API client and query hooks arrive in later
-// tasks (16.x); this skeleton only wires the provider so the app tree is ready.
-const queryClient = new QueryClient();
+// Queries opt in to their own retry policy (see api/hooks.ts).
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+});
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

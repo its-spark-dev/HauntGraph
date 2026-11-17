@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../api/client';
+import { useRunScenario } from '../api/hooks';
+import { LabNotice } from '../design';
+import { Difference } from './Difference';
+import { ExecutionReport } from './ExecutionReport';
+import { EmptyNotice, ErrorNotice } from './StatusViews';
+
+function BackendStatus() {
+  const health = useQuery({
+    queryKey: ['health'],
+    queryFn: ({ signal }) => api.health(signal),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  if (health.isError) {
+    return (
+      <ErrorNotice error={health.error} onRetry={() => void health.refetch()} />
+    );
+  }
+  return (
+    <p className="inv-meta" data-testid="backend-status" role="status">
+      Backend:{' '}
+      {health.isPending ? 'checking…' : health.data ? 'reachable' : 'unknown'}
+    </p>
+  );
+}
+
+/** Proof-of-concept Investigation view (Task 10.2). */
+export default function Investigation() {
+  const [buggyId, setBuggyId] = useState<string | null>(null);
+  const [correctedId, setCorrectedId] = useState<string | null>(null);
+  const buggy = useRunScenario();
+  const corrected = useRunScenario();
+
+  const run = (impl: 'buggy' | 'corrected') => {
+    const m = impl === 'buggy' ? buggy : corrected;
+    const set = impl === 'buggy' ? setBuggyId : setCorrectedId;
+    m.mutate(
+      { impl, fault: 'on', seed: 1234 },
+      { onSuccess: (ref) => set(ref.execution_id) },
+    );
+  };
+
+  return (
+    <main className="inv-shell">
+      <header>
+        <h1>HauntGraph</h1>
+        <p className="inv-lede">
+          Reported success versus independently verified outcome.
+        </p>
+      </header>
+
+      <LabNotice kind="laboratory-fixture">
+        Every run here comes from the Fault_Lab&apos;s phantom_success scenario.
+        It is laboratory fixture data, not a real-world observation.
+      </LabNotice>
+
+      <BackendStatus />
+
+      <section aria-labelledby="run-h" className="inv-section">
+        <h2 id="run-h">Run the scenario</h2>
+        <p className="inv-meta">
+          Fault injection on, seed 1234. The backend runs the implementation,
+          then an independent checker reads the report database.
+        </p>
+        <div className="inv-actions">
+          <button
+            type="button"
+            className="inv-button"
+            onClick={() => run('buggy')}
+            disabled={buggy.isPending}
+            data-testid="run-buggy"
+          >
+            {buggy.isPending ? 'Running buggy scenario…' : 'Run Buggy scenario'}
+          </button>
+          <button
+            type="button"
+            className="inv-button"
+            onClick={() => run('corrected')}
+            disabled={corrected.isPending}
+            data-testid="run-corrected"
+          >
+            {corrected.isPending
+              ? 'Running corrected scenario…'
+              : 'Run Corrected scenario'}
+          </button>
+        </div>
+        {buggy.isError ? (
+          <ErrorNotice error={buggy.error} onRetry={() => run('buggy')} />
+        ) : null}
+        {corrected.isError ? (
+          <ErrorNotice
+            error={corrected.error}
+            onRetry={() => run('corrected')}
+          />
+        ) : null}
+      </section>
+
+      {!buggyId && !correctedId ? (
+        <EmptyNotice>
+          No executions yet. Run the Buggy scenario to see what the agent
+          reported next to what independent evidence shows.
+        </EmptyNotice>
+      ) : null}
+
+      {buggyId ? <ExecutionReport executionId={buggyId} label="Buggy" /> : null}
+      {correctedId ? (
+        <ExecutionReport executionId={correctedId} label="Corrected" />
+      ) : null}
+      {buggyId && correctedId ? (
+        <Difference buggyId={buggyId} correctedId={correctedId} />
+      ) : null}
+      <footer className="inv-meta">
+        <a className="app-link" href="#/design-system">
+          Design system specimen
+        </a>
+      </footer>
+    </main>
+  );
+}

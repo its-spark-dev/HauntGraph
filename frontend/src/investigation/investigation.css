@@ -1,0 +1,279 @@
+/* Investigation proof of concept (Task 10.2). Uses design tokens only. */
+.inv-shell {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--hg-space-5) var(--hg-space-4) var(--hg-space-8);
+  display: grid;
+  gap: var(--hg-space-5);
+}
+.inv-shell h1 {
+  margin: 0;
+  font-size: var(--hg-type-display-size);
+  line-height: var(--hg-type-display-line);
+}
+.inv-lede {
+  margin: 0;
+  color: var(--hg-color-text-secondary);
+}
+.inv-run {
+  display: grid;
+  gap: var(--hg-space-4);
+  padding: var(--hg-space-4);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-lg);
+  background: var(--hg-color-surface-raised);
+  min-width: 0;
+}
+.inv-run h2,
+.inv-section h2 {
+  margin: 0;
+  font-size: var(--hg-type-title-size);
+}
+.inv-section {
+  display: grid;
+  gap: var(--hg-space-3);
+  min-width: 0;
+}
+.inv-section h3,
+.inv-spectral h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.inv-meta {
+  margin: 0;
+  color: var(--hg-color-text-secondary);
+  font-size: var(--hg-type-label-size);
+}
+.inv-subhead {
+  margin: 0;
+  font-weight: 650;
+}
+.inv-big {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hg-space-3);
+}
+.inv-button {
+  min-height: 2.75rem;
+  padding: var(--hg-space-2) var(--hg-space-4);
+  border: 1px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-overlay);
+  color: var(--hg-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.inv-button:hover:not(:disabled) {
+  border-color: var(--hg-color-text-primary);
+}
+.inv-button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+  border-style: dashed;
+}
+.inv-button--quiet {
+  min-height: 2.25rem;
+  justify-self: start;
+  font-size: var(--hg-type-label-size);
+}
+.inv-button:focus-visible,
+.inv-pre:focus-visible,
+.inv-details summary:focus-visible {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 2px;
+}
+.inv-status {
+  display: flex;
+  gap: var(--hg-space-2);
+  margin: 0;
+  color: var(--hg-color-text-secondary);
+}
+.inv-error {
+  padding: var(--hg-space-3) var(--hg-space-4);
+  border: 2px solid var(--hg-color-verdict-violation-fg);
+  border-left-width: 8px;
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-verdict-violation-tint);
+}
+.inv-error p {
+  margin: 0 0 var(--hg-space-2);
+}
+.inv-error__title {
+  font-weight: 700;
+}
+.inv-spectral {
+  display: grid;
+  gap: var(--hg-space-3);
+  padding: var(--hg-space-4);
+  border: 2px dashed var(--hg-color-spectral-ghost-border);
+  border-radius: var(--hg-radius-lg);
+  background: var(--hg-color-spectral-ghost-fill);
+}
+.inv-spectral p {
+  margin: 0;
+}
+.inv-spectral[data-alignment='MATCH'] {
+  border-style: solid;
+  border-color: var(--hg-color-alignment-match-fg);
+  background: var(--hg-color-alignment-match-tint);
+}
+.inv-spectral__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+  font-weight: 700;
+}
+.inv-list {
+  margin: 0;
+  padding-left: var(--hg-space-5);
+  display: grid;
+  gap: var(--hg-space-2);
+}
+.inv-indent {
+  margin-left: var(--hg-space-4);
+  color: var(--hg-color-text-secondary);
+}
+.inv-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--hg-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.inv-card {
+  display: grid;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-3);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-base);
+  min-width: 0;
+}
+.inv-card p {
+  margin: 0;
+}
+.inv-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+}
+.inv-dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--hg-space-1) var(--hg-space-3);
+  margin: 0;
+  font-size: var(--hg-type-label-size);
+}
+.inv-dl dt {
+  color: var(--hg-color-text-secondary);
+}
+.inv-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.inv-tablewrap {
+  overflow-x: auto;
+}
+.inv-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.inv-table th,
+.inv-table td {
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border-bottom: 1px solid var(--hg-color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+.inv-table caption {
+  text-align: left;
+  color: var(--hg-color-text-secondary);
+  padding-bottom: var(--hg-space-2);
+}
+.inv-historical {
+  color: var(--hg-color-text-secondary);
+  font-style: italic;
+}
+.inv-pre {
+  margin: 0;
+  max-height: 22rem;
+  overflow: auto;
+  padding: var(--hg-space-3);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-sunken);
+  font-family: var(--hg-font-mono);
+  font-size: var(--hg-type-label-size);
+}
+.inv-inspector {
+  display: grid;
+  gap: var(--hg-space-3);
+}
+.inv-graph {
+  height: 28rem;
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-sunken);
+}
+.inv-node {
+  display: grid;
+  gap: var(--hg-space-1);
+  width: 14rem;
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border: 2px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-overlay);
+  color: var(--hg-color-text-primary);
+}
+.inv-node[data-selected='true'] {
+  outline: 3px solid var(--hg-color-focus-ring);
+}
+.inv-node__kind {
+  font-size: var(--hg-type-label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--hg-color-text-secondary);
+}
+.inv-node__title {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.inv-node__role {
+  font-size: var(--hg-type-label-size);
+  color: var(--hg-color-text-secondary);
+}
+.inv-details {
+  margin-top: var(--hg-space-3);
+}
+.inv-details summary {
+  cursor: pointer;
+}
+.react-flow__node {
+  width: 14rem;
+}
+
+.inv-shell > *,
+.inv-run > * {
+  min-width: 0;
+}
+.inv-run,
+.inv-spectral,
+.inv-section,
+.inv-card,
+.inv-shell {
+  grid-template-columns: minmax(0, 1fr);
+}
+.inv-spectral,
+.inv-card,
+.inv-run {
+  overflow-wrap: anywhere;
+}
