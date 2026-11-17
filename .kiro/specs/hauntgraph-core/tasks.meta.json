@@ -640,6 +640,37 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794947973483
       }
+    ],
+    "13.3 `/fix-retest` endpoint response matrix (Correction #2)": [
+      {
+        "executionId": "909a9762-f006-4be1-9932-9621f901d067",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794949589587
+      },
+      {
+        "executionId": "909a9762-f006-4be1-9932-9621f901d067",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794950737862
+      }
+    ],
+    "13. Correction #2 + #4 — Fix & Retest (manifest equivalence + Git verification guard)": [
+      {
+        "executionId": "909a9762-f006-4be1-9932-9621f901d067",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794950737909
+      }
+    ],
+    "16.1 Typed API client and data layer": [
+      {
+        "executionId": "909a9762-f006-4be1-9932-9621f901d067",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794950745730
+      },
+      {
+        "executionId": "909a9762-f006-4be1-9932-9621f901d067",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794958911934
+      }
     ]
   }
 }

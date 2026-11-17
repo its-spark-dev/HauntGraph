@@ -263,7 +263,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 12.1, 5.2
     - _Requirements: R7, R8_
 
-- [ ] 13. Correction #2 + #4 — Fix & Retest (manifest equivalence + Git verification guard)
+- [x] 13. Correction #2 + #4 — Fix & Retest (manifest equivalence + Git verification guard)
   - [x] 13.1 Manifest-based equivalence check
     - Implement `check_equivalence` reading two RunManifests, comparing task_identity, contract_id, contract_version, logical_input_digest, fault_config_digest, fault_seed (excluding implementation/source digests), returning per-field matches; fix canonicalization + hash method for the digests
     - **Completion check:** `test_equivalence_only_impl_may_differ` passes (equivalent iff only Implementation_Version/source differs)
@@ -276,7 +276,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 13.1
     - _Requirements: R8_
-  - [ ] 13.3 `/fix-retest` endpoint response matrix (Correction #2)
+  - [x] 13.3 `/fix-retest` endpoint response matrix (Correction #2)
     - Implement `POST /fix-retest` (two execution ids, optional claimed ref, `prove_fix` default false) and `GET /fix-retest/{id}`; always return `fix_evidence_status`, `fix_case`, `equivalence_ok`, `proof_requested_but_unverified`; plain comparison of two committed impls → **200 unverified** with correct `fix_case`; errors reserved to 404 unknown id, 400 malformed, 409 not equivalent; `prove_fix=true` with failed guard → **200** + `proof_requested_but_unverified=true`
     - **Completion check:** `test_plain_comparison_without_git_is_200_unverified`, `test_fixretest_404_400_409_matrix`, and `test_prove_fix_failed_guard_is_200_flagged` pass; Retest VERIFIED gate (start+end+≥1 observation+all required satisfied, else INCONCLUSIVE) and reset-state isolation covered
     - **Priority:** P0
@@ -312,7 +312,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R11_
 
 - [ ] 16. Frontend investigation interface (full React Flow build)
-  - [ ] 16.1 Typed API client and data layer
+  - [x] 16.1 Typed API client and data layer
     - Implement a typed API client and React Query caching for `/executions/{id}` sub-resources; graph derived from `/graph`; evolve the Task 10.2 PoC into the full data layer
     - **Completion check:** `test_api_client_types` (TS build) passes and a smoke render fetches an execution
     - **Priority:** P0
