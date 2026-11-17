@@ -24,7 +24,8 @@ PYTHON ?= $(shell command -v python3.11 2>/dev/null || command -v python3.12 2>/
 
 .DEFAULT_GOAL := help
 .PHONY: help setup setup-backend setup-frontend test test-backend test-frontend \
-        backend-dev frontend-dev e2e demo clean
+        backend-dev frontend-dev e2e demo clean \
+        ci ci-backend ci-frontend ci-gates ci-hygiene ci-no-paid-llm ci-determinism ci-demo-smoke
 
 help: ## Show available targets
 	@echo "HauntGraph developer targets:"
@@ -35,6 +36,9 @@ help: ## Show available targets
 	@echo "  make e2e           Run the Playwright E2E suite (list until app server exists)"
 	@echo "  make demo          Run the Phantom_Success Before/After vertical slice (backend only)"
 	@echo "  make clean         Remove backend venv and frontend build output"
+	@echo "  make ci            Run what CI runs: backend lint+tests, frontend checks, release gates"
+	@echo "  make ci-gates      Run all release gates (hygiene, no-paid-LLM, determinism, demo smoke)"
+	@echo "  make ci-hygiene | ci-no-paid-llm | ci-determinism | ci-demo-smoke   Run one gate"
 
 # ---- setup ---------------------------------------------------------------
 setup: setup-backend setup-frontend ## Install backend + frontend deps (idempotent)
@@ -107,3 +111,34 @@ demo: ## Run the Phantom_Success Before/After vertical slice (prints summary; ke
 clean: ## Remove the backend venv and frontend build output
 	@rm -rf "$(VENV)" "$(FRONTEND)/dist"
 	@echo "==> cleaned backend venv and frontend/dist"
+
+# ---- CI / release gates (Task 20.1) ---------------------------------------
+# Same checks .github/workflows/ci.yml runs. Gate scripts live in scripts/ci/ and use
+# only the Python standard library; they run the demo with VENV_PY.
+CI_DIR := $(ROOT)/scripts/ci
+ci-hygiene: ## Gate: no tracked artefacts, secrets or oversized files
+	@$(VENV_PY) "$(CI_DIR)/check_hygiene.py"
+ci-no-paid-llm: ## Gate: no paid-LLM deps/imports/hosts; demo makes zero network attempts
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@$(VENV_PY) "$(CI_DIR)/no_paid_llm_gate.py" --python "$(VENV_PY)"
+ci-determinism: ## Gate: two fresh demo runs agree on every outcome field (manual + accelerated clock)
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@$(VENV_PY) "$(CI_DIR)/determinism_gate.py" --python "$(VENV_PY)"
+ci-demo-smoke: ## Gate: demo exits 0, RESULT: PASS, expected Before/After outcomes
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@$(VENV_PY) "$(CI_DIR)/demo_smoke.py" --python "$(VENV_PY)"
+ci-gates: ## Run all four release gates to completion and print a summary
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@$(VENV_PY) "$(CI_DIR)/run_all_gates.py" --python "$(VENV_PY)"
+ci-backend: ## Backend ruff + black --check + pytest (derandomized; fails on any skip/xfail)
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@cd "$(BACKEND)" && "$(VENV)/bin/ruff" check --config pyproject.toml hauntgraph tests ../scripts
+	@cd "$(BACKEND)" && "$(VENV)/bin/black" --check --config pyproject.toml hauntgraph tests ../scripts
+	@cd "$(BACKEND)" && "$(VENV_PYTEST)" -q -rA --strict-markers --hypothesis-seed=0 -p no:cacheprovider --junitxml="$${TMPDIR:-/tmp}/hauntgraph-junit.xml"
+	@$(VENV_PY) "$(CI_DIR)/assert_no_skips.py" "$${TMPDIR:-/tmp}/hauntgraph-junit.xml"
+ci-frontend: ## Frontend lint, format:check, tests (if defined), build
+	@cd "$(FRONTEND)" && npm run lint && npm run format:check && npm test --if-present && npm run build
+ci: ## Run what CI runs: backend, frontend, then release gates
+	@$(MAKE) --no-print-directory ci-backend
+	@$(MAKE) --no-print-directory ci-frontend
+	@$(MAKE) --no-print-directory ci-gates

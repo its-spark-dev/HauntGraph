@@ -13,6 +13,7 @@ example builds a real SQLite repository.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -58,8 +59,23 @@ _PER_TO_VERDICT = {
 }
 
 
+def pbt_explore_enabled() -> bool:
+    """True only when ``HAUNTGRAPH_PBT_EXPLORE=1`` (the opt-in exploration workflow)."""
+    return os.environ.get("HAUNTGRAPH_PBT_EXPLORE") == "1"
+
+
 def prop_settings(max_examples: int = 100) -> settings:
-    """Project-wide Hypothesis settings for the property suite."""
+    """Project-wide Hypothesis settings for the property suite.
+
+    Default (and ordinary CI): ``derandomize=True``, reproducible on every run.
+    Exploration mode (``HAUNTGRAPH_PBT_EXPLORE=1``): ``derandomize=False`` so each run
+    draws new examples; ``HAUNTGRAPH_PBT_EXAMPLES=N`` then overrides ``max_examples``.
+    Neither variable has any effect on the default behaviour.
+    """
+    if pbt_explore_enabled():
+        raw = os.environ.get("HAUNTGRAPH_PBT_EXAMPLES", "").strip()
+        examples = int(raw) if raw else max_examples
+        return settings(max_examples=examples, deadline=None, derandomize=False)
     return settings(max_examples=max_examples, deadline=None, derandomize=True)
 
 
