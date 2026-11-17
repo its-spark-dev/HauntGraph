@@ -214,7 +214,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R6_
 
 - [ ] 10. EARLY END-TO-END PHANTOM SUCCESS VERTICAL SLICE (P0 spine) + competition-facing UI PoC
-  - [ ] 10.1 Minimal in-process slice wiring
+  - [x] 10.1 Minimal in-process slice wiring
     - Wire a single code path: declare one SQLite-backed contract → run buggy Phantom_Success scenario → record claim + ToolInvocations + independent Observations + manifest → evaluate engine → VIOLATION + OVERCLAIM → retrieve stored evidence and verdict
     - **Completion check:** `test_phantom_success_vertical_slice` integration test passes end-to-end asserting VIOLATION, OVERCLAIM, a Finding referencing the Observation + unmet condition, and all evidence retrievable by stable id
     - **Priority:** P0
@@ -235,7 +235,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R7_
 
 - [ ] 11. Property-based and concurrency/edge test suite (high-value subset)
-  - [ ] 11.1 Property-based tests for verdict/claim core
+  - [x] 11.1 Property-based tests for verdict/claim core
     - Hypothesis tests (≥100 iterations, tagged `Feature: hauntgraph-core, Property {n}`) for Properties 5, 6, 8, 10 (verdict⟂claim independence), 11 (conflict), 12 (precedence), 13 (checker error), 14/15 (window boundary + untrusted timestamp), 16 (provisional/terminal), 9/17 (alignment table), 18–21 (provenance), 1 (round-trip), 24 (determinism), 34 (redaction)
     - Property 24 (determinism) requires executing the real deterministic Fault Lab scenario from Task 9.4; NO scenario-dependent property test may run before the scenario (9.4) exists
     - **Completion check:** all listed property tests pass at ≥100 iterations; generators exercise boundary capture_ts, mixed observation_type sets, same-snapshot vs different-time pairs, future-dated and not-yet-ingested observations

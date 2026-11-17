@@ -445,6 +445,16 @@
         "executionId": "0e90fafc-346a-4b4b-b320-c062d7e0ed7a",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794896686684
+      },
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794896932651
+      },
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794897275241
       }
     ],
     "9. Fault Lab and Phantom_Success scenario": [
@@ -452,6 +462,40 @@
         "executionId": "0e90fafc-346a-4b4b-b320-c062d7e0ed7a",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794896686748
+      }
+    ],
+    "10.1 Minimal in-process slice wiring": [
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794897275823
+      },
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794898925249
+      },
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794900640537
+      },
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794900990514
+      }
+    ],
+    "11.1 Property-based tests for verdict/claim core": [
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794898925874
+      },
+      {
+        "executionId": "98ef4aa9-bd2d-4773-b9e4-799778b37453",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794900989992
       }
     ]
   }
