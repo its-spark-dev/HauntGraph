@@ -287,6 +287,61 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794890897978
       }
+    ],
+    "6.2 is_irreconcilable() — temporal change vs same-snapshot conflict": [
+      {
+        "executionId": "94d89539-c868-49cf-a966-94ba736c9dca",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891098049
+      },
+      {
+        "executionId": "4118bf9b-51db-403f-a108-219a3bbdcea7",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891723769
+      }
+    ],
+    "8.2 Exactly-one-version binding and unknown/unobservable source handling": [
+      {
+        "executionId": "94d89539-c868-49cf-a966-94ba736c9dca",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891098966
+      },
+      {
+        "executionId": "4118bf9b-51db-403f-a108-219a3bbdcea7",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891724561
+      }
+    ],
+    "9.3 Independent committed-read checker (separate connection)": [
+      {
+        "executionId": "94d89539-c868-49cf-a966-94ba736c9dca",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891100333
+      },
+      {
+        "executionId": "4118bf9b-51db-403f-a108-219a3bbdcea7",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891725361
+      }
+    ],
+    "13.2 Git verification guard (Correction #4)": [
+      {
+        "executionId": "94d89539-c868-49cf-a966-94ba736c9dca",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891101274
+      },
+      {
+        "executionId": "4118bf9b-51db-403f-a108-219a3bbdcea7",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891725988
+      }
+    ],
+    "8. Contract validation and binding (engine-facing)": [
+      {
+        "executionId": "4118bf9b-51db-403f-a108-219a3bbdcea7",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794891724670
+      }
     ]
   }
 }

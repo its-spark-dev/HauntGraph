@@ -139,7 +139,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 4.2, 5.1
     - _Requirements: R2, R3_
-  - [ ] 6.2 is_irreconcilable() — temporal change vs same-snapshot conflict
+  - [x] 6.2 is_irreconcilable() — temporal change vs same-snapshot conflict
     - Implement `is_irreconcilable(p, n, cond)` keyed on trusted timestamps + `same_source_of_truth` + `same_logical_snapshot`; same-snapshot clash → INCONCLUSIVE + conflict Finding; different-logical-time transition resolved by window contract
     - **Completion check:** unit tests (b) same-snapshot positive+authoritative_negative → INCONCLUSIVE and (b2) earlier absent then later in-window positive at a different logical time → SATISFIED pass
     - **Priority:** P0
@@ -172,14 +172,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 7.1
     - _Requirements: R4_
 
-- [ ] 8. Contract validation and binding (engine-facing)
+- [x] 8. Contract validation and binding (engine-facing)
   - [x] 8.1 Contract submission validation
     - Validate on submit: reject empty (zero conditions) leaving store unchanged with "at least one Contract_Condition required"; reject non-measurable condition identifying it; store separately from observations/claims
     - **Completion check:** `test_reject_empty_contract` and `test_reject_non_measurable_condition` pass and assert the store is unchanged
     - **Priority:** P0
     - **Depends on:** 3.1, 2.1
     - _Requirements: R1_
-  - [ ] 8.2 Exactly-one-version binding and unknown/unobservable source handling
+  - [x] 8.2 Exactly-one-version binding and unknown/unobservable source handling
     - Reject evaluation unless exactly one contract version is bound; record conditions referencing absent/unobservable sources as Unknown (never satisfied)
     - **Completion check:** `test_reject_ambiguous_version_binding` and `test_absent_source_is_unknown` pass
     - **Priority:** P0
@@ -199,7 +199,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 9.1
     - _Requirements: R6_
-  - [ ] 9.3 Independent committed-read checker (separate connection)
+  - [x] 9.3 Independent committed-read checker (separate connection)
     - Implement the independent checker that opens its OWN connection, reads committed state only, and emits an Observation (`source=independent`): absent before deadline → provisional_negative; present ≤ deadline → positive; still absent at deadline → authoritative_negative. The checker never receives the tool return value
     - **Acceptance criterion (verification contract 7b):** the independent checker SETS the Observation `source` itself; a self-declared source string from the agent/claim is NEVER sufficient to authorize or label an independent Observation (enforced here and asserted by `test_claim_cannot_author_independent_observation` in Task 5.1)
     - **Completion check:** `test_cross_connection_committed_read` passes covering rollback→absent, retry-within-window→present, deadline-absent→authoritative_negative under both test and accelerated clocks; checker-authored source is asserted
@@ -270,7 +270,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 9.1, 3.2
     - _Requirements: R8_
-  - [ ] 13.2 Git verification guard (Correction #4)
+  - [x] 13.2 Git verification guard (Correction #4)
     - Implement `verify_fix_evidence`: `verified_git` requires BOTH `before.source_digest != after.source_digest` AND a server-confirmed Git before→after relationship; identical digests short-circuit to `unverified` (`reexecution_no_new_fix`) regardless of any client label/SHA. Source digests and Git relationships are computed/confirmed from actual SERVER-CONTROLLED source evidence (reinforced by Task 6.4 contract (d))
     - **Completion check:** `test_identical_source_digest_never_verified_git` passes; a resolvable-commit case yields `verified_git` and an unresolvable/label-only case yields `unverified`
     - **Priority:** P0
