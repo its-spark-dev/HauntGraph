@@ -36,6 +36,7 @@ NOT implemented here.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import tempfile
 import uuid
@@ -48,13 +49,22 @@ from types import TracebackType
 # to reason about and to sweep, while the per-run UUID keeps files distinct.
 _REPORTS_SUBDIR = ("hauntgraph", "reports")
 
+#: Optional operator/test override of the report root (must be an absolute path). Unset in
+#: production, so the default ``<tmp>/hauntgraph/reports`` applies. The test suite points each
+#: pytest session at its own private root so concurrent sessions never share one directory.
+ENV_REPORTS_ROOT = "HAUNTGRAPH_REPORTS_ROOT"
+
 
 def reports_root() -> Path:
     """Return the directory that holds per-run report DB files.
 
     Always rooted at the OS temp directory (never the repository working tree)
-    so report artifacts cannot be accidentally committed.
+    so report artifacts cannot be accidentally committed. ``HAUNTGRAPH_REPORTS_ROOT``
+    (absolute path) overrides it; a relative value is ignored.
     """
+    override = os.environ.get(ENV_REPORTS_ROOT)
+    if override and Path(override).is_absolute():
+        return Path(override)
     return Path(tempfile.gettempdir()).joinpath(*_REPORTS_SUBDIR)
 
 

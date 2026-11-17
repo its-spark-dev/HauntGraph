@@ -355,6 +355,7 @@ def test_production_busy_timeout_is_not_loosened():
 
 
 def test_sweep_removes_only_stale_run_files_under_reports_root(tmp_path, monkeypatch):
+    monkeypatch.delenv("HAUNTGRAPH_REPORTS_ROOT", raising=False)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     root = reports_root()
     assert root == tmp_path / "hauntgraph" / "reports"
@@ -380,12 +381,14 @@ def test_sweep_removes_only_stale_run_files_under_reports_root(tmp_path, monkeyp
 
 
 def test_sweep_is_noop_without_reports_root(tmp_path, monkeypatch):
+    monkeypatch.delenv("HAUNTGRAPH_REPORTS_ROOT", raising=False)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     assert sweep_stale_report_dbs(0) == 0
     assert not (tmp_path / "hauntgraph").exists()  # sweeping creates nothing
 
 
 def test_runs_trigger_throttled_sweep_and_leave_no_report_dbs(tmp_path, monkeypatch):
+    monkeypatch.delenv("HAUNTGRAPH_REPORTS_ROOT", raising=False)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     stale = reports_root() / "44444444-4444-4444-8444-444444444444.sqlite3"
     stale.parent.mkdir(parents=True)

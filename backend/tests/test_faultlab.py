@@ -95,6 +95,7 @@ def test_report_db_no_shared_or_production_store_access(tmp_path, monkeypatch) -
     created is the run's own ``{run_uuid}.sqlite3`` under the reports subtree —
     no other files, no shared/production store.
     """
+    monkeypatch.delenv("HAUNTGRAPH_REPORTS_ROOT", raising=False)
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
     with RunReportDB.create() as db:
         assert db.path.parent == tmp_path / "hauntgraph" / "reports"
@@ -106,6 +107,7 @@ def test_report_db_no_shared_or_production_store_access(tmp_path, monkeypatch) -
 
 def test_distinct_runs_do_not_share_rows(tmp_path, monkeypatch) -> None:
     """Writes to one run's DB are invisible to another run's DB."""
+    monkeypatch.delenv("HAUNTGRAPH_REPORTS_ROOT", raising=False)
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
     with RunReportDB.create() as db_a, RunReportDB.create() as db_b:
         conn_a = db_a.connect()

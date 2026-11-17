@@ -50,8 +50,14 @@ value fails at startup. Numbers live in `hauntgraph/api/limits.py`.
 * Clients are keyed by the socket peer (`request.client.host`). `X-Forwarded-For` is ignored
   unless the peer is listed in `HAUNTGRAPH_TRUSTED_PROXIES` (comma-separated). The limiter
   table holds at most 10,000 clients; when full of live clients, new clients are refused.
-* **No eviction.** Evidence is append-only and immutable, so a full store refuses new runs
-  (`demo_storage_full`) instead of deleting old ones. Recovery means a fresh evidence DB.
+* **No eviction (ACCEPTED DESIGN DEVIATION).** The task text called for FIFO eviction of the
+  oldest executions at the 200-execution cap. Maintainers approved refusing instead: at the
+  cap, new runs get 503 `demo_storage_full`. Reason: evidence is append-only and immutable
+  (verdicts, claims, observations and supersession history reference each other), so deleting
+  old executions would destroy audit evidence and break replay.
+* **Demo reset is operator-only.** To reset a full demo: stop the service, archive the file
+  named by `HAUNTGRAPH_EVIDENCE_DB` (copy it somewhere safe), then delete or replace it with
+  a fresh DB, and restart. No public destructive endpoint exists, and none may be added.
 * Stale report-DB sweep: runs delete their own report DB; the sweep removes only crashed-run
   leftovers (UUID-named `.sqlite3` files, older than 10 minutes, regular files) directly
   under `<tmp>/hauntgraph/reports`. It runs at startup and at most once a minute on a run.
@@ -62,5 +68,12 @@ value fails at startup. Numbers live in `hauntgraph/api/limits.py`.
   worker process. There is no cross-worker or cross-host protection, and the request body is
   buffered (bounded) without a read timeout. Do not deploy this publicly with several workers
   or without a fronting proxy that enforces its own limits, timeouts and TLS.
+* **Public deployment is NOT authorized** until fronting-proxy protection (rate/size limits,
+  TLS), request timeouts (slow-body clients are currently unhandled) and resource controls
+  (memory, CPU, disk, worker count) have been reviewed.
+* Report root: `HAUNTGRAPH_REPORTS_ROOT` (absolute path) overrides `<tmp>/hauntgraph/reports`;
+  unset in production. `tests/conftest.py` gives each pytest session a private root, so
+  concurrent pytest runs never count, sweep or delete each other's report DBs. The sweep is
+  still confined to UUID-named regular files directly under whichever root is in use.
 * Existing API tests opt out via `tests/api_support.py`; `tests/test_public_demo_limits.py`
   passes explicit limits.
