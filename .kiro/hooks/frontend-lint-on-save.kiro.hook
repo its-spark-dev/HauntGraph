@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Frontend lint + format check on save",
+      "description": "On save of a frontend TypeScript/TSX/CSS file, run ESLint and the Prettier format check so Investigation_Interface code stays lint-clean and consistently formatted.",
+      "trigger": "PostFileSave",
+      "matcher": "frontend/(src|e2e)/.*\\.(ts|tsx|css)$",
+      "action": {
+        "type": "command",
+        "command": "cd frontend && npm run lint && npm run format:check",
+        "timeout": 180
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+# Root .gitignore for HauntGraph.
+# Backend/frontend also keep their own local .gitignore files; this root file
+# covers generated artifacts, virtualenvs, and caches repo-wide so a clean
+# clone never tracks them.
+
+# Python virtualenvs and build/caches
+backend/.venv/
+.venv/
+**/__pycache__/
+**/*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+build/
+dist/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# OS / editor
+.DS_Store
+*.local

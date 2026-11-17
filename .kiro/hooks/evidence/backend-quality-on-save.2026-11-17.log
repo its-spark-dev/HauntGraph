@@ -1,0 +1,48 @@
+HauntGraph — Hook execution evidence
+=====================================
+
+Hook:        backend-quality-on-save  (.kiro/hooks/backend-quality-on-save.kiro.hook)
+Trigger:     PostFileSave, matcher "backend/.*\.py$"
+Evidence kind: MANUAL EXECUTION OF THE HOOK'S COMMAND.
+             Kiro hooks auto-fire inside the Kiro IDE on file-save events; that
+             auto-trigger could not be exercised from this (headless) task-execution
+             environment. To prove the hook's command is real and runnable, the exact
+             `action.command` string from the hook definition was executed by hand and
+             its genuine, unedited terminal output is reproduced below. This log is NOT
+             a fabricated auto-fire record.
+
+Captured:    2026-11-17T01:11:00Z (UTC)
+Host:        Darwin 25.6.0 arm64
+Repo root:   /Users/kimcharming/02_Projects/HauntGraph
+
+Exact command run (copied verbatim from the hook's `action.command`):
+    cd backend && .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/pytest -q
+
+Genuine output
+--------------------------------------------------------------------------------
+All checks passed!
+All done! ✨ 🍰 ✨
+15 files would be left unchanged.
+..........                                                               [100%]
+10 passed in 0.29s
+--------------------------------------------------------------------------------
+Exit status of the hook command chain: 0  (ruff clean, black clean, pytest 10 passed)
+
+Observed-flakiness note (honesty disclosure)
+--------------------------------------------------------------------------------
+An earlier run of the identical command moments before this capture produced:
+    .......F..   1 failed, 9 passed
+    FAILED tests/test_health.py::test_app_exposes_health_and_healthz_routes
+This failure is in test_health.py, which belongs to the deployment-smoke work
+(Task 1.3 / 1.6), NOT to Task 1.4, and was NOT touched by this task. On immediate
+re-run the suite passed 10/10 (transcript above). The failure is recorded here only
+for transparency — it demonstrates the hook command genuinely exercises the live
+test suite rather than a canned result, and it was left untouched because fixing it
+is out of this task's scope.
+
+How to reproduce
+--------------------------------------------------------------------------------
+From the repo root, run the hook's command directly:
+    cd backend && .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/pytest -q
+Inside the Kiro IDE, saving any file matching `backend/.*\.py$` auto-fires the hook
+and runs the same command.

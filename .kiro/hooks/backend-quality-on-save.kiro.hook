@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Backend quality on save",
+      "description": "On save of any backend Python file, run ruff (lint), black --check (format), and the pytest suite from the backend/ directory so engine/store/model regressions surface immediately.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/.*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "cd backend && .venv/bin/ruff check . && .venv/bin/black --check . && .venv/bin/pytest -q",
+        "timeout": 180
+      }
+    }
+  ]
+}

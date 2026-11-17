@@ -1,0 +1,110 @@
+# HauntGraph — clean-clone developer Makefile (Task 1.3)
+#
+# All targets are robust to being run from the repository root and assume the
+# layout: ./backend (Python/FastAPI) and ./frontend (Vite/React/TS).
+#
+# Supported toolchain:
+#   - Python 3.11+  (backend/pyproject.toml declares requires-python >= 3.11)
+#   - Node 20 LTS+  (Vite 6 / React 18; developed on Node 26)
+#
+# The core demonstration runs with NO paid LLM credentials. None of these
+# targets make a paid-LLM network call.
+
+# ---- configuration -------------------------------------------------------
+ROOT        := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+BACKEND     := $(ROOT)/backend
+FRONTEND    := $(ROOT)/frontend
+VENV        := $(BACKEND)/.venv
+VENV_PY     := $(VENV)/bin/python
+VENV_PIP    := $(VENV)/bin/pip
+VENV_PYTEST := $(VENV)/bin/pytest
+
+# Prefer an explicit 3.11 interpreter; fall back to python3 / python.
+PYTHON ?= $(shell command -v python3.11 2>/dev/null || command -v python3.12 2>/dev/null || command -v python3 2>/dev/null || command -v python 2>/dev/null)
+
+.DEFAULT_GOAL := help
+.PHONY: help setup setup-backend setup-frontend test test-backend test-frontend \
+        backend-dev frontend-dev e2e demo clean
+
+help: ## Show available targets
+	@echo "HauntGraph developer targets:"
+	@echo "  make setup         Create backend venv + install deps; npm ci in frontend"
+	@echo "  make test          Run backend pytest AND frontend lint + build"
+	@echo "  make backend-dev   Run the FastAPI dev server (uvicorn, :8000)"
+	@echo "  make frontend-dev  Run the Vite dev server (:5173)"
+	@echo "  make e2e           Run the Playwright E2E suite (list until app server exists)"
+	@echo "  make demo          Placeholder for the 3-minute demo arc (not yet implemented)"
+	@echo "  make clean         Remove backend venv and frontend build output"
+
+# ---- setup ---------------------------------------------------------------
+setup: setup-backend setup-frontend ## Install backend + frontend deps (idempotent)
+	@echo "==> setup complete"
+
+setup-backend: ## Create the backend virtualenv and install the package (editable, with dev extras)
+	@echo "==> backend: using interpreter '$(PYTHON)'"
+	@test -n "$(PYTHON)" || { echo "ERROR: no Python interpreter found (need 3.11+)"; exit 1; }
+	@test -x "$(VENV_PY)" || { echo "==> backend: creating venv at $(VENV)"; "$(PYTHON)" -m venv "$(VENV)"; }
+	@"$(VENV_PY)" --version
+	@"$(VENV_PY)" -m pip install --upgrade pip >/dev/null
+	@echo "==> backend: pip install -e .[dev]"
+	@cd "$(BACKEND)" && "$(VENV_PY)" -m pip install -e ".[dev]"
+
+setup-frontend: ## Install frontend deps reproducibly from the committed lockfile
+	@echo "==> frontend: npm ci"
+	@cd "$(FRONTEND)" && npm ci
+
+# ---- test ----------------------------------------------------------------
+# Run both suites to completion and report a per-suite pass/fail summary even
+# if the first suite fails (so one failure never hides the other).
+test: ## Run backend pytest AND frontend lint + build; report per-suite result
+	@echo "========================================================"
+	@echo " HauntGraph test run (backend pytest + frontend lint/build)"
+	@echo "========================================================"
+	@backend_rc=0; frontend_rc=0; \
+	$(MAKE) --no-print-directory test-backend  || backend_rc=$$?; \
+	$(MAKE) --no-print-directory test-frontend || frontend_rc=$$?; \
+	echo ""; \
+	echo "==================== SUITE SUMMARY ====================="; \
+	if [ $$backend_rc -eq 0 ];  then echo "  backend  pytest        : PASS"; else echo "  backend  pytest        : FAIL (rc=$$backend_rc)"; fi; \
+	if [ $$frontend_rc -eq 0 ]; then echo "  frontend lint + build  : PASS"; else echo "  frontend lint + build  : FAIL (rc=$$frontend_rc)"; fi; \
+	echo "========================================================"; \
+	[ $$backend_rc -eq 0 ] && [ $$frontend_rc -eq 0 ]
+
+test-backend: ## Run the backend pytest suite
+	@echo "---- backend: pytest -q ----"
+	@test -x "$(VENV_PYTEST)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@cd "$(BACKEND)" && "$(VENV_PYTEST)" -q
+
+test-frontend: ## Run frontend lint then production build
+	@echo "---- frontend: npm run lint ----"
+	@cd "$(FRONTEND)" && npm run lint
+	@echo "---- frontend: npm run build ----"
+	@cd "$(FRONTEND)" && npm run build
+
+# ---- dev servers ---------------------------------------------------------
+backend-dev: ## Run the FastAPI backend dev server (uvicorn on :8000)
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@cd "$(BACKEND)" && "$(VENV_PY)" -m uvicorn hauntgraph.api.app:app --reload --port 8000
+
+frontend-dev: ## Run the Vite frontend dev server (:5173)
+	@cd "$(FRONTEND)" && npm run dev
+
+# ---- end-to-end ----------------------------------------------------------
+# Until the application server exists, listing the Playwright tests is an
+# acceptable smoke check (per Task 1.2 / 1.3). Override with: make e2e E2E_CMD=...
+E2E_CMD ?= npx playwright test --list
+e2e: ## Run the Playwright E2E check (lists tests until the app server exists)
+	@echo "---- frontend: $(E2E_CMD) ----"
+	@cd "$(FRONTEND)" && $(E2E_CMD)
+
+# ---- demo ----------------------------------------------------------------
+demo: ## Placeholder for the 3-minute Phantom_Success demo arc (NOT YET IMPLEMENTED)
+	@echo "demo: NOT YET IMPLEMENTED."
+	@echo "The scripted 3-minute Phantom_Success demo arc is delivered by a later task"
+	@echo "(the end-to-end vertical slice + Investigation Interface). This placeholder"
+	@echo "intentionally does nothing so no fabricated demo is presented."
+
+# ---- housekeeping --------------------------------------------------------
+clean: ## Remove the backend venv and frontend build output
+	@rm -rf "$(VENV)" "$(FRONTEND)/dist"
+	@echo "==> cleaned backend venv and frontend/dist"
