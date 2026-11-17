@@ -17,26 +17,27 @@ from __future__ import annotations
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-from ulid import ULID
 
-#: ULID type prefixes for stable, human-identifiable ids.
-CONTRACT_ID_PREFIX = "ctr_"
-CONDITION_ID_PREFIX = "cnd_"
+# Id prefixes and minting helpers live in the shared ``ids`` module so every
+# record type mints type-prefixed ULIDs the same way. They are re-exported here
+# to preserve Task 2.1's public surface (``hauntgraph.models.contract``).
+from hauntgraph.models.ids import (
+    CONDITION_ID_PREFIX,
+    CONTRACT_ID_PREFIX,
+    new_condition_id,
+    new_contract_id,
+)
 
-
-def _new_id(prefix: str) -> str:
-    """Return a new type-prefixed ULID string, e.g. ``ctr_01J...``."""
-    return f"{prefix}{ULID()}"
-
-
-def new_contract_id() -> str:
-    """Mint a new ``ctr_``-prefixed OutcomeContract id."""
-    return _new_id(CONTRACT_ID_PREFIX)
-
-
-def new_condition_id() -> str:
-    """Mint a new ``cnd_``-prefixed ContractCondition id."""
-    return _new_id(CONDITION_ID_PREFIX)
+__all__ = [
+    "CONDITION_ID_PREFIX",
+    "CONTRACT_ID_PREFIX",
+    "ContractCondition",
+    "OutcomeContract",
+    "Predicate",
+    "PredicateOperator",
+    "new_condition_id",
+    "new_contract_id",
+]
 
 
 #: Decidable comparison operators a predicate may assert against a source.

@@ -30,6 +30,11 @@
         "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794877590010
+      },
+      {
+        "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794878174356
       }
     ],
     "1.4 Authentic Kiro steering + hooks up front": [
@@ -37,6 +42,11 @@
         "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794877590962
+      },
+      {
+        "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794878175741
       }
     ],
     "1.5 Devpost submission draft + deployment target skeleton": [
@@ -44,6 +54,11 @@
         "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794877592360
+      },
+      {
+        "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794878177156
       }
     ],
     "1.6 Early deployment smoke check": [
@@ -51,6 +66,11 @@
         "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794877593307
+      },
+      {
+        "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794878173520
       }
     ],
     "2.1 Contract and condition models": [
@@ -58,6 +78,25 @@
         "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794877594217
+      },
+      {
+        "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794878177874
+      }
+    ],
+    "1. Repository, tooling, authentic Kiro usage, and clean-clone bootstrap": [
+      {
+        "executionId": "8106b530-3e1c-4501-b0f7-75574742d82c",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794878177197
+      }
+    ],
+    "2.2 Evidence record models with the observation discriminator and dual-clock fields": [
+      {
+        "executionId": "110dd115-29dd-4eec-8d24-26ebeb58bdb3",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794880602077
       }
     ]
   }

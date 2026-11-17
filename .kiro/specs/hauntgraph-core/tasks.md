@@ -20,7 +20,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
 
 ## Tasks
 
-- [ ] 1. Repository, tooling, authentic Kiro usage, and clean-clone bootstrap
+- [x] 1. Repository, tooling, authentic Kiro usage, and clean-clone bootstrap
   - [x] 1.1 Create backend project skeleton and dependency config
     - Create `backend/` package layout (`hauntgraph/` with `models/`, `store/`, `engine/`, `faultlab/`, `api/`, `cli/`, `mcp/`), `pyproject.toml` pinning Python, FastAPI, Pydantic v2, uvicorn, and a ULID library; add `python-ulid`/equivalent
     - Configure pytest + Hypothesis and a `tests/` tree; add ruff/black config for lint/format
@@ -36,14 +36,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** (none)
     - _Requirements: R7, R11_
-  - [-] 1.3 Clean-clone setup scripts and Makefile
+  - [x] 1.3 Clean-clone setup scripts and Makefile
     - Add a `Makefile`/scripts (`setup`, `test`, `backend-dev`, `frontend-dev`, `e2e`, `demo`) and a top-level README section documenting clean-clone setup with no paid LLM credentials
     - Add an OSS `LICENSE` reference check and ensure root `.kiro/` is committed
     - **Completion check:** `make setup && make test` runs backend + frontend test suites to completion from a fresh clone and reports per-test pass/fail; no paid-LLM network call occurs
     - **Priority:** P0
     - **Depends on:** 1.1, 1.2
     - _Requirements: R10, R11_
-  - [-] 1.4 Authentic Kiro steering + hooks up front
+  - [x] 1.4 Authentic Kiro steering + hooks up front
     - Create useful `.kiro/steering/` rules BEFORE feature implementation (e.g. engineering conventions, evidence-provenance invariants, clock-domain rule, "no claim ever authors an Observation" rule) so Kiro guides the build from the start
     - Configure Kiro Hooks for targeted automatic tests/validation (e.g. run the backend test subset or lint on save of engine/store files) and preserve EVIDENCE of real hook executions (a committed hook-run log/artifact under `.kiro/`)
     - Start a running `KIRO_USAGE.md` (or similar) recording specific engineering problems caught/corrected via spec-driven development; seed it with the four pre-implementation corrections already found (clock-domain consistency, Fix/Retest API consistency, verdict finality, Git verification guard) and update it as work proceeds
@@ -51,14 +51,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 1.1
     - _Requirements: R10_
-  - [-] 1.5 Devpost submission draft + deployment target skeleton
+  - [x] 1.5 Devpost submission draft + deployment target skeleton
     - Create the Devpost submission draft early (title, tagline, category = Costume Contest, five-dimension narrative stubs); reserve the deployment target/account (PaaS) so hosting is not a last-minute blocker
     - Stub judge-testing instructions and a Best Student Project eligibility note (institution, degree/year, student email, LinkedIn placeholders)
     - **Completion check:** a committed `SUBMISSION.md` (or Devpost draft link recorded in-repo) with the category, tagline stub, five-dimension stubs, reserved deployment target, and judge-testing/eligibility stubs
     - **Priority:** P1
     - **Depends on:** 1.1
     - _Requirements: R11_
-  - [-] 1.6 Early deployment smoke check
+  - [x] 1.6 Early deployment smoke check
     - Once the minimal backend+frontend scaffold exists, stand up a throwaway/initial deploy (or container build + health check) and verify the app serves a health endpoint and the built frontend — do NOT wait until December 1 for the first deployment attempt. This de-risks hosting early; the full backend-connected hosted live demo stays at Task 19.1 and the full Spectral implementation stays at Task 16
     - **Completion check:** a scripted deploy/health smoke (`make deploy-smoke` or equivalent) returns healthy against a built image/scaffold (health endpoint responds and the built frontend is served)
     - **Priority:** P1
@@ -66,13 +66,13 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R11_
 
 - [ ] 2. Core domain models (Pydantic)
-  - [-] 2.1 Contract and condition models
+  - [x] 2.1 Contract and condition models
     - Implement `OutcomeContract` (name 1–128, version, 1–100 `ContractCondition`s) and `ContractCondition` (`observable_source`, decidable `predicate`, `observation_window_ms` default 5000, `required`) with typed-ULID id prefixes (`ctr_`, `cnd_`)
     - **Completion check:** `test_contract_models_validate_bounds` passes (rejects 0 conditions, >100 conditions, name length out of range at the model layer)
     - **Priority:** P0
     - **Depends on:** 1.1
     - _Requirements: R1_
-  - [ ] 2.2 Evidence record models with the observation discriminator and dual-clock fields
+  - [-] 2.2 Evidence record models with the observation discriminator and dual-clock fields
     - Implement `ExecutionClaim` (`clm_`), `Observation` (`obs_`) with `observation_type` ∈ {positive, provisional_negative, authoritative_negative, checker_error}, `ToolInvocation` (`tli_`), `VerificationFinding` (`fnd_`, nullable `condition_id`, possibly-empty `observation_ids`), `OutcomeVerdictRecord` (`vdt_`), `ClaimAlignmentRecord` (`aln_`), `RunManifest` (`mft_`), `Fix`, `Retest`, `ImplementationVersion`
     - Each time-bearing record carries LOGICAL `capture_ts`, logical ingestion marker (`ingestion_seq` monotonic + logical `ingestion_ts`), and display-only wall-clock `audit_ts`; `EvidenceClassification` ∈ {Recorded_Fact, Deterministic_Finding, Hypothesis, Unknown}; Observation carries `source` (non-empty), `timestamp_trusted`, `status` ∈ {active, superseded, absent}
     - **Completion check:** `test_evidence_models_fields_present` passes asserting every Observation requires non-empty source, `capture_ts`, `ingestion_seq`, `ingestion_ts`, and exactly one `observation_type` and one classification
