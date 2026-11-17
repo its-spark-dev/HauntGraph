@@ -88,7 +88,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 2.2
     - _Requirements: R1, R5_
-  - [ ] 3.2 Repository with monotonic ingestion marker and insert-only manifest
+  - [x] 3.2 Repository with monotonic ingestion marker and insert-only manifest
     - Implement repository CRUD-read + insert; assign `ingestion_seq` via a per-store monotonic counter and logical `ingestion_ts` from the Virtual_Clock at write; expose NO update path for `run_manifest` (insert-only)
     - Implement stable-id generation (type-prefixed ULID) assigned on insert, never changed
     - **Completion check:** `test_ingestion_seq_monotonic` and `test_manifest_insert_only` pass (ids never change; no code path mutates a stored manifest)
@@ -173,7 +173,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R4_
 
 - [ ] 8. Contract validation and binding (engine-facing)
-  - [ ] 8.1 Contract submission validation
+  - [x] 8.1 Contract submission validation
     - Validate on submit: reject empty (zero conditions) leaving store unchanged with "at least one Contract_Condition required"; reject non-measurable condition identifying it; store separately from observations/claims
     - **Completion check:** `test_reject_empty_contract` and `test_reject_non_measurable_condition` pass and assert the store is unchanged
     - **Priority:** P0

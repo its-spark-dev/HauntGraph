@@ -134,6 +134,30 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794881724125
       }
+    ],
+    "3.2 Repository with monotonic ingestion marker and insert-only manifest": [
+      {
+        "executionId": "3edf1c56-f991-44ac-bd40-bb8e06656c5e",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794881864690
+      },
+      {
+        "executionId": "3edf1c56-f991-44ac-bd40-bb8e06656c5e",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794882394292
+      }
+    ],
+    "8.1 Contract submission validation": [
+      {
+        "executionId": "3edf1c56-f991-44ac-bd40-bb8e06656c5e",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794881865630
+      },
+      {
+        "executionId": "3edf1c56-f991-44ac-bd40-bb8e06656c5e",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794882394939
+      }
     ]
   }
 }
