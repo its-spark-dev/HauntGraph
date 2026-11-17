@@ -113,11 +113,11 @@ def filter_admissible(
 def committed_seq_cutoff(repository: EvidenceRepository) -> int:
     """Compute a committed ``seq_cutoff`` from the repository.
 
-    Returns the maximum COMMITTED ``ingestion_seq`` across the evidence tables.
-    Consistent with Preflight Correction #1: because each seq is allocated and
-    its row inserted in one atomic transaction, every seq ``<= cutoff`` is
-    backed by a committed row — so an as-of query at this cutoff never sees a
-    committed hole.
+    Returns the highest COMMITTED ingestion sequence number allocated (rows and
+    supersession boundaries share one counter). Consistent with Preflight
+    Correction #1: each seq is allocated atomically with its row or supersession
+    update, so every seq ``<= cutoff`` is backed by a committed change and an
+    as-of query at this cutoff never sees a committed hole.
     """
     return repository.committed_seq_cutoff()
 

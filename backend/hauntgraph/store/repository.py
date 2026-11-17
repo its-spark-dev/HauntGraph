@@ -464,14 +464,19 @@ class EvidenceRepository:
     # -- Task 3.3: supersession with historical as-of integrity --------------
 
     def committed_seq_cutoff(self) -> int:
-        """Return the maximum COMMITTED ``ingestion_seq`` across evidence tables.
+        """Return the highest COMMITTED ingestion sequence number ever allocated.
 
         This is the as-of boundary a verdict evaluation uses (Task 4.2 helper).
-        Because Preflight Correction #1 allocates the seq and inserts the row in
-        one atomic transaction, every seq ``<= cutoff`` is backed by a committed
-        row — there is no committed gap a later as-of query could mis-handle.
+        It reads the ``ingestion_counter`` value, which also covers supersession
+        boundaries (allocated from the same counter), so an as-of query at the
+        current cutoff sees a just-committed supersession. Every allocation
+        commits atomically with its evidence row or its supersession update
+        (Preflight Correction #1), and a rolled-back transaction undoes the
+        increment, so every seq ``<= cutoff`` is backed by a committed change
+        and a failed write never advances the value.
         """
-        return self._persisted_max_seq()
+        (seq,) = self._conn.execute("SELECT seq FROM ingestion_counter WHERE id = 1").fetchone()
+        return int(seq)
 
     def supersede_observation(
         self,
