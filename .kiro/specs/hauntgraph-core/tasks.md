@@ -249,14 +249,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 10.1
     - _Requirements: R3, R6_
 
-- [ ] 12. FastAPI REST API
+- [x] 12. FastAPI REST API
   - [x] 12.1 Contracts and scenario-run endpoints
     - Implement `POST /contracts` (validation 400s), `GET /contracts/{id}`, `GET /contracts?name=`, `POST /scenarios/{name}/run` (impl buggy|corrected, fault on|off, seed → NEW run identity), `GET /executions/{id}` (409 if isolated env unavailable)
     - **Completion check:** API contract tests assert 400 empty/non-measurable, 404 missing, each run creates a distinct `run_uuid`
     - **Priority:** P0
     - **Depends on:** 10.1
     - _Requirements: R1, R6_
-  - [ ] 12.2 Evidence/verdict/graph/events endpoints
+  - [x] 12.2 Evidence/verdict/graph/events endpoints
     - Implement `GET /executions/{id}/evidence` (claims, observations, tool_invocations, findings), `/manifest`, `/verdict` returning `{current, history}`, `/graph` (nodes incl. ToolInvocation, labeled edges, each mapping to a stored record), `/events` (capture_ts asc)
     - **Completion check:** `test_verdict_endpoint_current_and_history` passes; graph nodes/edges each resolve to a stored record id
     - **Priority:** P0
@@ -283,14 +283,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 13.2, 12.2
     - _Requirements: R8_
 
-- [ ] 14. Developer CLI
+- [x] 14. Developer CLI
   - [x] 14.1 Sample evaluation command
     - Implement CLI evaluating a supported sample Execution against a contract, printing Outcome_Verdict + Claim_Alignment + Findings + referenced evidence ids; zero exit on success; non-zero exit + error for unsupported Execution or missing contract (no verdict emitted)
     - **Completion check:** `test_cli_phantom_success_violation_overclaim` passes (VIOLATION/OVERCLAIM, exit 0); `test_cli_bad_input_nonzero_exit` passes; `test_cli_engine_agreement` asserts identical verdict to the engine
     - **Priority:** P0
     - **Depends on:** 10.1
     - _Requirements: R9_
-  - [ ] 14.2 Core user-provided local-artifact verification
+  - [x] 14.2 Core user-provided local-artifact verification
     - CORE capability: the product MUST be usable on at least ONE developer-provided artifact. Implement verifying one local JSON artifact against a simple DECLARED local contract (existence / JSON validity / schema / required-field checks) using the SAME core verdict engine — no arbitrary code execution, no production credentials, resolution confined to an allowed local scope with a bounded payload. If no Execution_Claim is supplied → Claim_Alignment NOT_ASSESSABLE while the Outcome_Verdict is still computed. The capability toggle never alters the sample path. (Advanced framework/agent integrations remain Optional, Task 21.4.)
     - **Completion check:** `test_cli_artifact_safe_rejections` (missing file, oversized payload, out-of-scope path → non-zero exit, no read), `test_cli_no_claim_not_assessable`, `test_cli_capability_toggle_no_effect_on_sample`, AND `test_cli_real_user_json_artifact_verified` (a genuine user JSON artifact evaluated against a declared local contract produces a verdict) all pass
     - **Priority:** P0

@@ -564,6 +564,44 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794932858340
       }
+    ],
+    "12.2 Evidence/verdict/graph/events endpoints": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794943820492
+      },
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794946797053
+      }
+    ],
+    "14.2 Core user-provided local-artifact verification": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794943820571
+      },
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794946797192
+      }
+    ],
+    "12. FastAPI REST API": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794946797137
+      }
+    ],
+    "14. Developer CLI": [
+      {
+        "executionId": "d2108071-198c-4e73-bd65-a2b911bd2ae6",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794946797231
+      }
     ]
   }
 }
