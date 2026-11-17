@@ -9,6 +9,13 @@ logic are implemented in later tasks (7.x).
 
 from __future__ import annotations
 
+from hauntgraph.engine.binding import (
+    AmbiguousVersionBindingError,
+    NoBoundVersionError,
+    VersionBindingError,
+    bind_execution_contract,
+    make_absent_source_resolver,
+)
 from hauntgraph.engine.clock import (
     AcceleratedClock,
     ManualClock,
@@ -22,18 +29,36 @@ from hauntgraph.engine.equivalence import (
     FieldMatch,
     check_equivalence,
 )
+from hauntgraph.engine.git_verify import FixEvidence, verify_fix_evidence
+from hauntgraph.engine.identity import (
+    IdentityKey,
+    SnapshotIdentity,
+    TrustedProvenanceIdentity,
+    is_irreconcilable,
+)
 from hauntgraph.engine.stage1 import ConditionEvaluation, evaluate_condition
 
 __all__ = [
     "AcceleratedClock",
+    "AmbiguousVersionBindingError",
     "ConditionEvaluation",
     "EquivalenceResult",
     "FieldDigest",
     "FieldMatch",
+    "FixEvidence",
+    "IdentityKey",
     "ManualClock",
+    "NoBoundVersionError",
     "RealTimeClock",
+    "SnapshotIdentity",
     "TestClock",
+    "TrustedProvenanceIdentity",
+    "VersionBindingError",
     "VirtualClock",
+    "bind_execution_contract",
     "check_equivalence",
     "evaluate_condition",
+    "is_irreconcilable",
+    "make_absent_source_resolver",
+    "verify_fix_evidence",
 ]

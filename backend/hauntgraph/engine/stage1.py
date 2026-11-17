@@ -45,13 +45,16 @@ Observation's status AS OF the cutoff from its ``superseded_at_seq`` boundary,
 so superseding an Observation *later* can never change an *earlier* per-condition
 evaluation.
 
-Scope note: this is Stage 1 single-direction classification ONLY. Task 6.2
-(irreconcilable same-snapshot contradiction handling) and Task 7
-(aggregation / claim alignment) are intentionally NOT implemented here. When an
-admissible positive AND an admissible authoritative_negative are both present,
-this module applies a conservative default (see
-:data:`_SAME_SNAPSHOT_DEFAULT`) and leaves the real same-snapshot/source
-identity logic to Task 6.2.
+Conflict handling (Task 6.2). When an admissible in-window positive AND an
+admissible authoritative_negative are both present, they are resolved by
+:func:`hauntgraph.engine.identity.is_irreconcilable` using an injectable
+:data:`~hauntgraph.engine.identity.SnapshotIdentity` resolver (server-controlled
+provenance by default). A same-snapshot clash yields INCONCLUSIVE and a
+``conflict`` finding returned on :class:`ConditionEvaluation` (not persisted
+here; the caller persists it). A pair at different snapshots is a temporal
+transition and resolves per the window contract (SATISFIED).
+
+Scope note: Task 7 (aggregation / claim alignment) is NOT implemented here.
 """
 
 from __future__ import annotations
@@ -61,9 +64,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from hauntgraph.engine.admissibility import StatusAsOf, filter_admissible
+from hauntgraph.engine.identity import SnapshotIdentity, default_identity, is_irreconcilable
 from hauntgraph.models.contract import ContractCondition
 from hauntgraph.models.enums import PerConditionResult
-from hauntgraph.models.evidence import Observation
+from hauntgraph.models.evidence import Observation, VerificationFinding
 
 #: A predicate deciding whether a condition's observable source is absent /
 #: unobservable (design branch 0). Defaults to "never absent"; callers that
@@ -76,20 +80,6 @@ AbsentSourcePredicate = Callable[[ContractCondition], bool]
 def _never_absent(_cond: ContractCondition) -> bool:
     """Default :data:`AbsentSourcePredicate`: no source is treated as absent."""
     return False
-
-
-#: Conservative default when BOTH an admissible positive and an admissible
-#: authoritative_negative are present for a condition. The real resolution
-#: (same-snapshot clash → INCONCLUSIVE vs allowed temporal transition →
-#: SATISFIED) is Task 6.2 (``is_irreconcilable``). Until then Stage 1
-#: conservatively defers to INCONCLUSIVE rather than guessing SATISFIED or
-#: fabricating a VIOLATION.
-#:
-#: TODO(Task 6.2): replace this conservative default with the real
-#: ``is_irreconcilable(p, n, cond)`` same-snapshot / same-source-of-truth logic;
-#: an allowed absent→present temporal transition must resolve to SATISFIED while
-#: only a genuine same-snapshot clash resolves to INCONCLUSIVE.
-_SAME_SNAPSHOT_DEFAULT: PerConditionResult = "INCONCLUSIVE"
 
 
 @dataclass(frozen=True)
@@ -107,9 +97,11 @@ class ConditionEvaluation:
     result: PerConditionResult
     #: Ids of the admissible Observations that drove the result (may be empty).
     supporting_observation_ids: list[str] = field(default_factory=list)
-    #: True when branch 2 of Task 6.2 (same-snapshot vs transition) was deferred
-    #: because both an admissible positive and authoritative_negative appeared.
-    deferred_to_6_2: bool = False
+    #: Set (Task 6.2) when an irreconcilable same-snapshot positive/negative
+    #: clash forced INCONCLUSIVE. The pure evaluation does not write to the
+    #: store; the caller (Task 7 / orchestration) persists this finding via the
+    #: existing ``repository.insert_finding``.
+    conflict_finding: VerificationFinding | None = None
 
 
 def evaluate_condition(
@@ -121,6 +113,7 @@ def evaluate_condition(
     *,
     status_as_of: StatusAsOf | None = None,
     references_absent_source: AbsentSourcePredicate = _never_absent,
+    identity: SnapshotIdentity = default_identity,
 ) -> ConditionEvaluation:
     """Classify one condition as of ``(now, seq_cutoff)`` (single-direction).
 
@@ -165,15 +158,36 @@ def evaluate_condition(
     # provisional_negative reads are intentionally NOT decisive on their own: a
     # failure merely to observe is not a verified negative (R6.13, R6.17).
 
-    # 2) Both an admissible in-window positive AND an admissible authoritative
-    #    negative present → defer to Task 6.2 (same-snapshot clash vs allowed
-    #    temporal transition). Conservative default until 6.2 lands.
-    if positives and authoritative_negs:
+    # 2) Irreconcilable same-snapshot clash (Task 6.2): a positive and an
+    #    authoritative negative about the SAME source-of-truth and SAME logical
+    #    snapshot cannot both hold → INCONCLUSIVE + conflict finding. A pair at
+    #    different snapshots is a temporal transition and falls through to the
+    #    window contract (SATISFIED below).
+    clashing_pairs = [
+        (p, n)
+        for p in positives
+        for n in authoritative_negs
+        if is_irreconcilable(p, n, condition, identity)
+    ]
+    if clashing_pairs:
+        clash_ids: list[str] = []
+        for p, n in clashing_pairs:
+            for oid in (p.id, n.id):
+                if oid not in clash_ids:
+                    clash_ids.append(oid)
+        finding = VerificationFinding(
+            execution_id=clashing_pairs[0][0].execution_id,
+            condition_id=condition.id,
+            observation_ids=clash_ids,
+            kind="conflict",
+            classification="Deterministic_Finding",
+            note="irreconcilable same-snapshot positive vs authoritative_negative",
+        )
         return ConditionEvaluation(
             condition_id=condition.id,
-            result=_SAME_SNAPSHOT_DEFAULT,
-            supporting_observation_ids=[o.id for o in positives + authoritative_negs],
-            deferred_to_6_2=True,
+            result="INCONCLUSIVE",
+            supporting_observation_ids=clash_ids,
+            conflict_finding=finding,
         )
 
     # 3) SATISFIED by an in-window positive (terminal; never PENDING even with
