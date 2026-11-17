@@ -23,7 +23,7 @@ VENV_PYTEST := $(VENV)/bin/pytest
 PYTHON ?= $(shell command -v python3.11 2>/dev/null || command -v python3.12 2>/dev/null || command -v python3 2>/dev/null || command -v python 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-backend setup-frontend test test-backend test-frontend \
+.PHONY: openapi help setup setup-backend setup-frontend test test-backend test-frontend \
         backend-dev frontend-dev e2e demo clean \
         ci ci-backend ci-frontend ci-gates ci-hygiene ci-no-paid-llm ci-determinism ci-demo-smoke
 
@@ -107,6 +107,10 @@ e2e: ## Run the Playwright E2E check (lists tests until the app server exists)
 demo: ## Run the Phantom_Success Before/After vertical slice (prints summary; keeps evidence DB)
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
 	@cd "$(BACKEND)" && "$(VENV_PY)" -m hauntgraph.orchestration.phantom_success_slice $(DEMO_ARGS)
+# ---- OpenAPI contract snapshot (Task 12.2) -------------------------------
+openapi: ## Regenerate backend/openapi.snapshot.json from the FastAPI app
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@cd "$(BACKEND)" && "$(VENV_PY)" -m hauntgraph.api.openapi_snapshot
 # ---- housekeeping --------------------------------------------------------
 clean: ## Remove the backend venv and frontend build output
 	@rm -rf "$(VENV)" "$(FRONTEND)/dist"

@@ -17,7 +17,7 @@ from hauntgraph import __version__
 from hauntgraph.api.config import DEV_FRONTEND_ORIGIN, settings_from_env
 from hauntgraph.api.errors import install_error_handlers
 from hauntgraph.api.health import router as health_router
-from hauntgraph.api.routers import contracts, executions, fix_retest, scenarios
+from hauntgraph.api.routers import contracts, executions, fix_retest, graph, scenarios
 
 
 def create_app(
@@ -50,6 +50,7 @@ def create_app(
     app.include_router(contracts.router)
     app.include_router(scenarios.router)
     app.include_router(executions.router)
+    app.include_router(graph.router)
     app.include_router(fix_retest.router)
     return app
 

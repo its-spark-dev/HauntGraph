@@ -255,3 +255,132 @@ class FixRetestComparison(BaseModel):
     reason: str
     proof_requested_but_unverified: bool
     fixture_notice: str = FIXTURE_NOTICE
+
+
+# --- evidence graph and event timeline (Task 12.2) ----------------------------------
+GRAPH_SCHEMA_VERSION = "hauntgraph.graph.v1"
+EVENTS_SCHEMA_VERSION = "hauntgraph.events.v1"
+RecordKind = Literal[
+    "execution",
+    "manifest",
+    "contract_condition",
+    "claim",
+    "tool_invocation",
+    "observation",
+    "finding",
+    "verdict",
+    "alignment",
+]
+EvidenceRole = Literal[
+    "source",
+    "reported_claim",
+    "agent_tool_event",
+    "independent_observation",
+    "derived_finding",
+    "derived_verdict",
+    "derived_alignment",
+]
+#: Small, kind-specific, scalar-only projection of the stored record (never a raw
+#: payload, provenance tag or path).
+NodeData = dict[str, str | int | bool | None]
+
+
+class AsOfView(BaseModel):
+    """Describes an ``?as_of_seq=N`` historical view.
+    ``applies_to`` kinds are kept only if their logical ingestion marker is ``<= seq``
+    (verdict rows: ``seq_cutoff <= seq``). ``excluded_kinds`` carry no logical ingestion
+    marker, so they cannot be placed in the past and are omitted. ``unfiltered_kinds``
+    are immutable structural records that are always present.
+    """
+
+    seq: int
+    applies_to: list[str]
+    excluded_kinds: list[str]
+    unfiltered_kinds: list[str]
+
+
+class GraphNode(BaseModel):
+    """One stored record. ``id`` IS the stored record id (so it always resolves)."""
+
+    id: str
+    kind: RecordKind
+    label: str
+    evidence_role: EvidenceRole
+    #: Verdict/alignment rows only: is this the current authoritative row?
+    is_current: bool | None = None
+    is_fixture: bool | None = None
+    data: NodeData
+
+
+class GraphEdge(BaseModel):
+    """A relation proved by a stored reference.
+    Edges exist ONLY where the store holds the reference named in ``basis_detail``.
+    No causality is implied or invented: there is NO tool_invocation->claim,
+    claim->observation, verdict->finding, alignment->verdict or attempt->attempt edge,
+    because none of those references is stored.
+    """
+
+    id: str
+    source: str
+    target: str
+    relation: str
+    basis: Literal["stored_reference"] = "stored_reference"
+    basis_detail: str
+
+
+class CurrentIds(BaseModel):
+    """Ids of the current authoritative rows over the FULL history (not as-of)."""
+
+    verdict_record_id: str | None
+    alignment_record_id: str | None
+
+
+class GraphView(BaseModel):
+    execution_id: str
+    schema_version: Literal["hauntgraph.graph.v1"] = "hauntgraph.graph.v1"
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    current: CurrentIds
+    as_of: AsOfView | None = None
+    fixture_notice: str = FIXTURE_NOTICE
+
+
+class EventFlags(BaseModel):
+    #: The observation's capture timestamp is not trusted (shown, never reordered).
+    untrusted_timestamp: bool = False
+    #: Captured after the condition's window expiry (execution start_ts + window_ms).
+    #: False when not computable from stored data.
+    late_capture: bool = False
+    #: Observation status is not ``active`` (as stored, or as of ``as_of_seq``).
+    superseded: bool = False
+
+
+class EventOrdering(BaseModel):
+    primary: Literal["logical_time"] = "logical_time"
+    tie_break: Literal["record_id (ULID)"] = "record_id (ULID)"
+    wall_clock_used: Literal[False] = False
+
+
+class TimelineEvent(BaseModel):
+    record_id: str
+    kind: RecordKind
+    evidence_role: EvidenceRole
+    label: str
+    logical_time: datetime
+    #: Which stored field supplied ``logical_time``.
+    time_basis: Literal["capture_ts", "evaluation_time", "recorded_at", "created_at"]
+    ingestion_seq: int | None
+    is_current: bool | None = None
+    is_fixture: bool | None = None
+    flags: EventFlags
+    data: NodeData
+
+
+class EventsView(BaseModel):
+    execution_id: str
+    schema_version: Literal["hauntgraph.events.v1"] = "hauntgraph.events.v1"
+    events: list[TimelineEvent]
+    ordering: EventOrdering = EventOrdering()
+    current: CurrentIds
+    as_of: AsOfView | None = None
+    fixture_notice: str = FIXTURE_NOTICE

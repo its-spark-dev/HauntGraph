@@ -1,0 +1,2471 @@
+{
+  "components": {
+    "schemas": {
+      "AlignmentHistoryEntry": {
+        "properties": {
+          "alignment": {
+            "title": "Alignment",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "alignment",
+          "recorded_at",
+          "is_current"
+        ],
+        "title": "AlignmentHistoryEntry",
+        "type": "object"
+      },
+      "AlignmentRecordView": {
+        "properties": {
+          "alignment": {
+            "title": "Alignment",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "alignment",
+          "recorded_at"
+        ],
+        "title": "AlignmentRecordView",
+        "type": "object"
+      },
+      "AsOfView": {
+        "description": "Describes an ``?as_of_seq=N`` historical view.\n``applies_to`` kinds are kept only if their logical ingestion marker is ``<= seq``\n(verdict rows: ``seq_cutoff <= seq``). ``excluded_kinds`` carry no logical ingestion\nmarker, so they cannot be placed in the past and are omitted. ``unfiltered_kinds``\nare immutable structural records that are always present.",
+        "properties": {
+          "applies_to": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applies To",
+            "type": "array"
+          },
+          "excluded_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded Kinds",
+            "type": "array"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "unfiltered_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unfiltered Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seq",
+          "applies_to",
+          "excluded_kinds",
+          "unfiltered_kinds"
+        ],
+        "title": "AsOfView",
+        "type": "object"
+      },
+      "ClaimView": {
+        "properties": {
+          "capture_ts": {
+            "format": "date-time",
+            "title": "Capture Ts",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "ingestion_seq": {
+            "title": "Ingestion Seq",
+            "type": "integer"
+          },
+          "reported_status": {
+            "title": "Reported Status",
+            "type": "string"
+          },
+          "trust": {
+            "const": "untrusted_self_report",
+            "default": "untrusted_self_report",
+            "title": "Trust",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "execution_id",
+          "reported_status",
+          "detail",
+          "capture_ts",
+          "ingestion_seq"
+        ],
+        "title": "ClaimView",
+        "type": "object"
+      },
+      "ConditionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "observable_source": {
+            "maxLength": 2048,
+            "title": "Observable Source",
+            "type": "string"
+          },
+          "observation_window_ms": {
+            "default": 5000,
+            "exclusiveMinimum": 0.0,
+            "maximum": 86400000.0,
+            "title": "Observation Window Ms",
+            "type": "integer"
+          },
+          "predicate": {
+            "$ref": "#/components/schemas/PredicateCreate"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "observable_source",
+          "predicate"
+        ],
+        "title": "ConditionCreate",
+        "type": "object"
+      },
+      "ContractCondition": {
+        "additionalProperties": false,
+        "description": "A single measurable condition within an :class:`OutcomeContract`.\n\nEach condition names an ``observable_source`` the independent checker reads\nand a decidable ``predicate``. The observation window defaults to 5000 ms\nand conditions are ``required`` by default.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "observable_source": {
+            "minLength": 1,
+            "title": "Observable Source",
+            "type": "string"
+          },
+          "observation_window_ms": {
+            "default": 5000,
+            "exclusiveMinimum": 0.0,
+            "title": "Observation Window Ms",
+            "type": "integer"
+          },
+          "predicate": {
+            "$ref": "#/components/schemas/Predicate"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "observable_source",
+          "predicate"
+        ],
+        "title": "ContractCondition",
+        "type": "object"
+      },
+      "CurrentIds": {
+        "description": "Ids of the current authoritative rows over the FULL history (not as-of).",
+        "properties": {
+          "alignment_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alignment Record Id"
+          },
+          "verdict_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict Record Id"
+          }
+        },
+        "required": [
+          "verdict_record_id",
+          "alignment_record_id"
+        ],
+        "title": "CurrentIds",
+        "type": "object"
+      },
+      "EquivalenceView": {
+        "properties": {
+          "after_digest": {
+            "title": "After Digest",
+            "type": "string"
+          },
+          "before_digest": {
+            "title": "Before Digest",
+            "type": "string"
+          },
+          "equivalent": {
+            "title": "Equivalent",
+            "type": "boolean"
+          },
+          "field_details": {
+            "items": {
+              "$ref": "#/components/schemas/FieldMatchView"
+            },
+            "title": "Field Details",
+            "type": "array"
+          },
+          "field_matches": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Field Matches",
+            "type": "object"
+          }
+        },
+        "required": [
+          "equivalent",
+          "field_matches",
+          "field_details",
+          "before_digest",
+          "after_digest"
+        ],
+        "title": "EquivalenceView",
+        "type": "object"
+      },
+      "EvaluationHistoryEntry": {
+        "description": "A historical evaluation. ``is_current`` marks the row selected as current.",
+        "properties": {
+          "evaluation_time": {
+            "format": "date-time",
+            "title": "Evaluation Time",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "per_condition": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Per Condition",
+            "type": "object"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "seq_cutoff": {
+            "title": "Seq Cutoff",
+            "type": "integer"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "per_condition",
+          "evaluation_time",
+          "seq_cutoff",
+          "recorded_at",
+          "is_current"
+        ],
+        "title": "EvaluationHistoryEntry",
+        "type": "object"
+      },
+      "EventFlags": {
+        "properties": {
+          "late_capture": {
+            "default": false,
+            "title": "Late Capture",
+            "type": "boolean"
+          },
+          "superseded": {
+            "default": false,
+            "title": "Superseded",
+            "type": "boolean"
+          },
+          "untrusted_timestamp": {
+            "default": false,
+            "title": "Untrusted Timestamp",
+            "type": "boolean"
+          }
+        },
+        "title": "EventFlags",
+        "type": "object"
+      },
+      "EventOrdering": {
+        "properties": {
+          "primary": {
+            "const": "logical_time",
+            "default": "logical_time",
+            "title": "Primary",
+            "type": "string"
+          },
+          "tie_break": {
+            "const": "record_id (ULID)",
+            "default": "record_id (ULID)",
+            "title": "Tie Break",
+            "type": "string"
+          },
+          "wall_clock_used": {
+            "const": false,
+            "default": false,
+            "title": "Wall Clock Used",
+            "type": "boolean"
+          }
+        },
+        "title": "EventOrdering",
+        "type": "object"
+      },
+      "EventsView": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AsOfView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "$ref": "#/components/schemas/CurrentIds"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "fixture_notice": {
+            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
+            "title": "Fixture Notice",
+            "type": "string"
+          },
+          "ordering": {
+            "$ref": "#/components/schemas/EventOrdering",
+            "default": {
+              "primary": "logical_time",
+              "tie_break": "record_id (ULID)",
+              "wall_clock_used": false
+            }
+          },
+          "schema_version": {
+            "const": "hauntgraph.events.v1",
+            "default": "hauntgraph.events.v1",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_id",
+          "events",
+          "current"
+        ],
+        "title": "EventsView",
+        "type": "object"
+      },
+      "EvidenceView": {
+        "properties": {
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimView"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingView"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationView"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "tool_invocations": {
+            "items": {
+              "$ref": "#/components/schemas/ToolInvocationView"
+            },
+            "title": "Tool Invocations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "execution_id",
+          "claims",
+          "observations",
+          "tool_invocations",
+          "findings"
+        ],
+        "title": "EvidenceView",
+        "type": "object"
+      },
+      "ExecutionDetail": {
+        "properties": {
+          "contract_id": {
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "contract_version": {
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "end_ts": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ts"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "fixture_notice": {
+            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
+            "title": "Fixture Notice",
+            "type": "string"
+          },
+          "implementation_version_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Version Label"
+          },
+          "is_fixture": {
+            "title": "Is Fixture",
+            "type": "boolean"
+          },
+          "report_db_identity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Db Identity"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario"
+          },
+          "start_ts": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ts"
+          }
+        },
+        "required": [
+          "execution_id",
+          "contract_id",
+          "contract_version",
+          "scenario",
+          "implementation_version_label",
+          "is_fixture",
+          "start_ts",
+          "end_ts",
+          "report_db_identity"
+        ],
+        "title": "ExecutionDetail",
+        "type": "object"
+      },
+      "ExecutionRef": {
+        "properties": {
+          "contract_id": {
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "contract_version": {
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "fault": {
+            "enum": [
+              "on",
+              "off"
+            ],
+            "title": "Fault",
+            "type": "string"
+          },
+          "impl": {
+            "title": "Impl",
+            "type": "string"
+          },
+          "implementation_version_label": {
+            "title": "Implementation Version Label",
+            "type": "string"
+          },
+          "is_fixture": {
+            "title": "Is Fixture",
+            "type": "boolean"
+          },
+          "report_db_identity": {
+            "title": "Report Db Identity",
+            "type": "string"
+          },
+          "scenario": {
+            "title": "Scenario",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "execution_id",
+          "report_db_identity",
+          "scenario",
+          "impl",
+          "implementation_version_label",
+          "fault",
+          "seed",
+          "is_fixture",
+          "contract_id",
+          "contract_version"
+        ],
+        "title": "ExecutionRef",
+        "type": "object"
+      },
+      "FieldMatchView": {
+        "properties": {
+          "after": {
+            "title": "After"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after",
+          "matches"
+        ],
+        "title": "FieldMatchView",
+        "type": "object"
+      },
+      "FindingView": {
+        "properties": {
+          "classification": {
+            "title": "Classification",
+            "type": "string"
+          },
+          "condition_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition Id"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "observation_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Observation Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "execution_id",
+          "kind",
+          "classification",
+          "condition_id",
+          "observation_ids",
+          "note"
+        ],
+        "title": "FindingView",
+        "type": "object"
+      },
+      "FixRetestComparison": {
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/FixRetestSide"
+          },
+          "after_execution_id": {
+            "title": "After Execution Id",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/FixRetestSide"
+          },
+          "before_execution_id": {
+            "title": "Before Execution Id",
+            "type": "string"
+          },
+          "claimed_change_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Change Reference"
+          },
+          "equivalence": {
+            "$ref": "#/components/schemas/EquivalenceView"
+          },
+          "equivalence_ok": {
+            "title": "Equivalence Ok",
+            "type": "boolean"
+          },
+          "fix_case": {
+            "title": "Fix Case",
+            "type": "string"
+          },
+          "fix_evidence_status": {
+            "title": "Fix Evidence Status",
+            "type": "string"
+          },
+          "fixture_notice": {
+            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
+            "title": "Fixture Notice",
+            "type": "string"
+          },
+          "git_confirmed": {
+            "title": "Git Confirmed",
+            "type": "boolean"
+          },
+          "proof_requested_but_unverified": {
+            "title": "Proof Requested But Unverified",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source_changed": {
+            "title": "Source Changed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "before_execution_id",
+          "after_execution_id",
+          "before",
+          "after",
+          "equivalence_ok",
+          "equivalence",
+          "source_changed",
+          "fix_case",
+          "fix_evidence_status",
+          "git_confirmed",
+          "claimed_change_reference",
+          "reason",
+          "proof_requested_but_unverified"
+        ],
+        "title": "FixRetestComparison",
+        "type": "object"
+      },
+      "FixRetestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "after_execution_id": {
+            "pattern": "^exe_[0-9A-Za-z]{26}$",
+            "title": "After Execution Id",
+            "type": "string"
+          },
+          "before_execution_id": {
+            "pattern": "^exe_[0-9A-Za-z]{26}$",
+            "title": "Before Execution Id",
+            "type": "string"
+          },
+          "claimed_change_reference": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed Change Reference"
+          },
+          "prove_fix": {
+            "default": false,
+            "title": "Prove Fix",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "before_execution_id",
+          "after_execution_id"
+        ],
+        "title": "FixRetestRequest",
+        "type": "object"
+      },
+      "FixRetestSide": {
+        "properties": {
+          "current_alignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlignmentRecordView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerdictRecordView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Finding Ids",
+            "type": "array"
+          },
+          "implementation_version_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Version Label"
+          },
+          "is_fixture": {
+            "title": "Is Fixture",
+            "type": "boolean"
+          },
+          "observation_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Observation Ids",
+            "type": "array"
+          },
+          "report_db_identity": {
+            "title": "Report Db Identity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_id",
+          "implementation_version_label",
+          "report_db_identity",
+          "is_fixture",
+          "current_verdict",
+          "current_alignment",
+          "observation_ids",
+          "finding_ids"
+        ],
+        "title": "FixRetestSide",
+        "type": "object"
+      },
+      "GraphEdge": {
+        "description": "A relation proved by a stored reference.\nEdges exist ONLY where the store holds the reference named in ``basis_detail``.\nNo causality is implied or invented: there is NO tool_invocation->claim,\nclaim->observation, verdict->finding, alignment->verdict or attempt->attempt edge,\nbecause none of those references is stored.",
+        "properties": {
+          "basis": {
+            "const": "stored_reference",
+            "default": "stored_reference",
+            "title": "Basis",
+            "type": "string"
+          },
+          "basis_detail": {
+            "title": "Basis Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "relation": {
+            "title": "Relation",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "target",
+          "relation",
+          "basis_detail"
+        ],
+        "title": "GraphEdge",
+        "type": "object"
+      },
+      "GraphNode": {
+        "description": "One stored record. ``id`` IS the stored record id (so it always resolves).",
+        "properties": {
+          "data": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Data",
+            "type": "object"
+          },
+          "evidence_role": {
+            "enum": [
+              "source",
+              "reported_claim",
+              "agent_tool_event",
+              "independent_observation",
+              "derived_finding",
+              "derived_verdict",
+              "derived_alignment"
+            ],
+            "title": "Evidence Role",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_current": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Current"
+          },
+          "is_fixture": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Fixture"
+          },
+          "kind": {
+            "enum": [
+              "execution",
+              "manifest",
+              "contract_condition",
+              "claim",
+              "tool_invocation",
+              "observation",
+              "finding",
+              "verdict",
+              "alignment"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "evidence_role",
+          "data"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphView": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AsOfView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "$ref": "#/components/schemas/CurrentIds"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "fixture_notice": {
+            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
+            "title": "Fixture Notice",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": "hauntgraph.graph.v1",
+            "default": "hauntgraph.graph.v1",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_id",
+          "nodes",
+          "edges",
+          "current"
+        ],
+        "title": "GraphView",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ObservationView": {
+        "properties": {
+          "audit_ts": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Ts"
+          },
+          "capture_ts": {
+            "format": "date-time",
+            "title": "Capture Ts",
+            "type": "string"
+          },
+          "classification": {
+            "title": "Classification",
+            "type": "string"
+          },
+          "condition_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition Id"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "ingestion_seq": {
+            "title": "Ingestion Seq",
+            "type": "integer"
+          },
+          "ingestion_ts": {
+            "format": "date-time",
+            "title": "Ingestion Ts",
+            "type": "string"
+          },
+          "is_fixture": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Fixture"
+          },
+          "observation_type": {
+            "title": "Observation Type",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceView"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "timestamp_trusted": {
+            "title": "Timestamp Trusted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "execution_id",
+          "condition_id",
+          "source",
+          "observation_type",
+          "classification",
+          "status",
+          "is_fixture",
+          "timestamp_trusted",
+          "capture_ts",
+          "ingestion_seq",
+          "ingestion_ts",
+          "audit_ts",
+          "payload",
+          "provenance"
+        ],
+        "title": "ObservationView",
+        "type": "object"
+      },
+      "OutcomeContract": {
+        "additionalProperties": false,
+        "description": "A declared contract: a named, versioned set of measurable conditions.\n\nBounds enforced at the model layer:\n\n* ``name`` length is 1–128 characters.\n* ``conditions`` contains between 1 and 100 :class:`ContractCondition`s.",
+        "properties": {
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ContractCondition"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "conditions"
+        ],
+        "title": "OutcomeContract",
+        "type": "object"
+      },
+      "OutcomeContractCreate": {
+        "additionalProperties": false,
+        "description": "Body of ``POST /contracts``. Ids are minted by the server.",
+        "properties": {
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionCreate"
+            },
+            "maxItems": 1000,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 1024,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "default": "1",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "OutcomeContractCreate",
+        "type": "object"
+      },
+      "Predicate": {
+        "additionalProperties": false,
+        "description": "A minimal, decidable predicate that yields true/false.\n\nThis is deliberately small: it names an ``operator`` and (for comparison\noperators) an ``expected`` value. It is sufficient to represent a decidable\npostcondition without over-building a general expression language. The\npredicate is evaluated against the enclosing condition's ``observable_source``\nby the independent checker in later tasks.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "operator": {
+            "enum": [
+              "exists",
+              "not_exists",
+              "equals",
+              "not_equals",
+              "greater_than",
+              "less_than"
+            ],
+            "title": "Operator",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operator"
+        ],
+        "title": "Predicate",
+        "type": "object"
+      },
+      "PredicateCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "operator": {
+            "enum": [
+              "exists",
+              "not_exists",
+              "equals",
+              "not_equals",
+              "greater_than",
+              "less_than"
+            ],
+            "title": "Operator",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operator"
+        ],
+        "title": "PredicateCreate",
+        "type": "object"
+      },
+      "ProvenanceView": {
+        "properties": {
+          "condition_binding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition Binding"
+          },
+          "producer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Id"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "source_of_truth_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Of Truth Id"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "producer_id",
+          "source_of_truth_id",
+          "snapshot_id",
+          "condition_binding",
+          "verified"
+        ],
+        "title": "ProvenanceView",
+        "type": "object"
+      },
+      "RunManifest": {
+        "additionalProperties": false,
+        "description": "Immutable per-Execution record of exactly what was run (``mft_<ulid>``).\n\nWritten once at run start; never updated (insert-only enforcement is a later\nstore task). The single source of truth for before/after equivalence; the\nequivalence check reads manifests directly and never trusts client free text.",
+        "properties": {
+          "change_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Reference"
+          },
+          "contract_id": {
+            "minLength": 1,
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "contract_version": {
+            "minLength": 1,
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "execution_id": {
+            "minLength": 1,
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "fault_config_digest": {
+            "minLength": 1,
+            "title": "Fault Config Digest",
+            "type": "string"
+          },
+          "fault_seed": {
+            "title": "Fault Seed",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "implementation_version_label": {
+            "minLength": 1,
+            "title": "Implementation Version Label",
+            "type": "string"
+          },
+          "logical_input_digest": {
+            "minLength": 1,
+            "title": "Logical Input Digest",
+            "type": "string"
+          },
+          "report_db_identity": {
+            "minLength": 1,
+            "title": "Report Db Identity",
+            "type": "string"
+          },
+          "source_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Digest"
+          },
+          "task_identity": {
+            "minLength": 1,
+            "title": "Task Identity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_id",
+          "task_identity",
+          "contract_id",
+          "contract_version",
+          "logical_input_digest",
+          "fault_config_digest",
+          "fault_seed",
+          "implementation_version_label",
+          "report_db_identity",
+          "created_at"
+        ],
+        "title": "RunManifest",
+        "type": "object"
+      },
+      "ScenarioRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "fault": {
+            "default": "on",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "title": "Fault",
+            "type": "string"
+          },
+          "impl": {
+            "enum": [
+              "buggy",
+              "corrected"
+            ],
+            "title": "Impl",
+            "type": "string"
+          },
+          "seed": {
+            "default": 1234,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "impl"
+        ],
+        "title": "ScenarioRunRequest",
+        "type": "object"
+      },
+      "TimelineEvent": {
+        "properties": {
+          "data": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Data",
+            "type": "object"
+          },
+          "evidence_role": {
+            "enum": [
+              "source",
+              "reported_claim",
+              "agent_tool_event",
+              "independent_observation",
+              "derived_finding",
+              "derived_verdict",
+              "derived_alignment"
+            ],
+            "title": "Evidence Role",
+            "type": "string"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/EventFlags"
+          },
+          "ingestion_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingestion Seq"
+          },
+          "is_current": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Current"
+          },
+          "is_fixture": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Fixture"
+          },
+          "kind": {
+            "enum": [
+              "execution",
+              "manifest",
+              "contract_condition",
+              "claim",
+              "tool_invocation",
+              "observation",
+              "finding",
+              "verdict",
+              "alignment"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "logical_time": {
+            "format": "date-time",
+            "title": "Logical Time",
+            "type": "string"
+          },
+          "record_id": {
+            "title": "Record Id",
+            "type": "string"
+          },
+          "time_basis": {
+            "enum": [
+              "capture_ts",
+              "evaluation_time",
+              "recorded_at",
+              "created_at"
+            ],
+            "title": "Time Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "kind",
+          "evidence_role",
+          "label",
+          "logical_time",
+          "time_basis",
+          "ingestion_seq",
+          "flags",
+          "data"
+        ],
+        "title": "TimelineEvent",
+        "type": "object"
+      },
+      "ToolInvocationView": {
+        "properties": {
+          "attempt_number": {
+            "title": "Attempt Number",
+            "type": "integer"
+          },
+          "capture_ts": {
+            "format": "date-time",
+            "title": "Capture Ts",
+            "type": "string"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "ingestion_seq": {
+            "title": "Ingestion Seq",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "execution_id",
+          "tool_name",
+          "attempt_number",
+          "outcome",
+          "capture_ts",
+          "ingestion_seq"
+        ],
+        "title": "ToolInvocationView",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VerdictRecordView": {
+        "description": "One verdict row. It is specific to ITS OWN ``(evaluation_time, seq_cutoff)``.",
+        "properties": {
+          "evaluation_time": {
+            "format": "date-time",
+            "title": "Evaluation Time",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "per_condition": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Per Condition",
+            "type": "object"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "seq_cutoff": {
+            "title": "Seq Cutoff",
+            "type": "integer"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "per_condition",
+          "evaluation_time",
+          "seq_cutoff",
+          "recorded_at"
+        ],
+        "title": "VerdictRecordView",
+        "type": "object"
+      },
+      "VerdictView": {
+        "description": "Current state is separated from the append-only histories.\n\n* ``current_verdict`` / ``current_alignment``: the authoritative state, selected\n  server-side (greatest evaluation_time, seq_cutoff, id; latest alignment).\n* ``evaluation_history``: every verdict row, each valid only for its own\n  evaluation. ``alignment_history``: every alignment row.\n\nAn execution with no verdict yet returns 200 with null current fields and\nempty histories.",
+        "properties": {
+          "alignment_history": {
+            "items": {
+              "$ref": "#/components/schemas/AlignmentHistoryEntry"
+            },
+            "title": "Alignment History",
+            "type": "array"
+          },
+          "current_alignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlignmentRecordView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerdictRecordView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evaluation_history": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationHistoryEntry"
+            },
+            "title": "Evaluation History",
+            "type": "array"
+          },
+          "execution_findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingView"
+            },
+            "title": "Execution Findings",
+            "type": "array"
+          },
+          "execution_id": {
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "fixture_notice": {
+            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
+            "title": "Fixture Notice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_id",
+          "current_verdict",
+          "current_alignment",
+          "evaluation_history",
+          "alignment_history",
+          "execution_findings"
+        ],
+        "title": "VerdictView",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Evidence-driven outcome verification for AI agents and workflows.",
+    "title": "HauntGraph",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/contracts": {
+      "get": {
+        "operationId": "list_contracts_contracts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutcomeContract"
+                  },
+                  "title": "Response List Contracts Contracts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Contracts",
+        "tags": [
+          "contracts"
+        ]
+      },
+      "post": {
+        "operationId": "create_contract_contracts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeContractCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeContract"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Contract",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/contracts/{contract_id}": {
+      "get": {
+        "operationId": "get_contract_contracts__contract_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "title": "Contract Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeContract"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Contract",
+        "tags": [
+          "contracts"
+        ]
+      }
+    },
+    "/executions/{execution_id}": {
+      "get": {
+        "operationId": "get_execution_executions__execution_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Execution",
+        "tags": [
+          "executions"
+        ]
+      }
+    },
+    "/executions/{execution_id}/events": {
+      "get": {
+        "operationId": "get_events_executions__execution_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Historical view: only records ingested at or before this sequence.",
+            "in": "query",
+            "name": "as_of_seq",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Historical view: only records ingested at or before this sequence.",
+              "title": "As Of Seq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Events",
+        "tags": [
+          "executions"
+        ]
+      }
+    },
+    "/executions/{execution_id}/evidence": {
+      "get": {
+        "operationId": "get_evidence_executions__execution_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Evidence",
+        "tags": [
+          "executions"
+        ]
+      }
+    },
+    "/executions/{execution_id}/graph": {
+      "get": {
+        "operationId": "get_graph_executions__execution_id__graph_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Historical view: only records ingested at or before this sequence.",
+            "in": "query",
+            "name": "as_of_seq",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Historical view: only records ingested at or before this sequence.",
+              "title": "As Of Seq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Graph",
+        "tags": [
+          "executions"
+        ]
+      }
+    },
+    "/executions/{execution_id}/manifest": {
+      "get": {
+        "operationId": "get_manifest_executions__execution_id__manifest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunManifest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Manifest",
+        "tags": [
+          "executions"
+        ]
+      }
+    },
+    "/executions/{execution_id}/verdict": {
+      "get": {
+        "description": "200 with null ``current_*`` and empty histories if nothing was evaluated yet.",
+        "operationId": "get_verdict_executions__execution_id__verdict_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Verdict",
+        "tags": [
+          "executions"
+        ]
+      }
+    },
+    "/fix-retest": {
+      "post": {
+        "operationId": "fix_retest_fix_retest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixRetestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixRetestComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fix Retest",
+        "tags": [
+          "fix-retest"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Return a minimal liveness payload.\n\nA plain ``{\"status\": \"ok\"}`` body with HTTP 200 is all the deployment\nsmoke check asserts on. Both ``/health`` and ``/healthz`` are exposed so\nthe check works regardless of the probe convention a host expects.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "description": "Return a minimal liveness payload.\n\nA plain ``{\"status\": \"ok\"}`` body with HTTP 200 is all the deployment\nsmoke check asserts on. Both ``/health`` and ``/healthz`` are exposed so\nthe check works regardless of the probe convention a host expects.",
+        "operationId": "health_healthz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Healthz Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/scenarios/{name}/run": {
+      "post": {
+        "operationId": "run_scenario_scenarios__name__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Scenario",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    }
+  }
+}
