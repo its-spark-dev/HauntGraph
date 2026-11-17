@@ -13,14 +13,16 @@ comparison with no Git evidence (``fix_evidence_status = unverified``) and a
 
 from __future__ import annotations
 
+import hashlib
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path
 
 from hauntgraph.api.config import ApiSettings
 from hauntgraph.api.deps import get_settings, open_repo
 from hauntgraph.api.errors import ApiError, not_found
 from hauntgraph.api.schemas import (
+    RETEST_ID_PATTERN,
     EquivalenceView,
     FieldMatchView,
     FixRetestComparison,
@@ -29,9 +31,9 @@ from hauntgraph.api.schemas import (
 )
 from hauntgraph.api.views import current_state
 from hauntgraph.engine.equivalence import EquivalenceResult, check_equivalence
-from hauntgraph.engine.git_verify import verify_fix_evidence
+from hauntgraph.engine.git_verify import FixEvidence, verify_fix_evidence
 from hauntgraph.models.evidence import RunManifest
-from hauntgraph.store.repository import EvidenceRepository
+from hauntgraph.store.repository import EvidenceRepository, StoredFixRetest
 
 SettingsDep = Annotated[ApiSettings, Depends(get_settings)]
 
@@ -67,6 +69,73 @@ def _side(repo: EvidenceRepository, execution_id: str, manifest: RunManifest) ->
     )
 
 
+def _retest_gate(repo: EvidenceRepository, after: FixRetestSide) -> tuple[str, str]:
+    """Retest VERIFIED gate (R8.4, R8.6): VERIFIED only with start, end, >=1 observation
+    and a stored VERIFIED verdict (which requires every required condition satisfied);
+    a VERIFIED verdict without the evidence gate, or no verdict at all, is INCONCLUSIVE."""
+    row = repo.get_execution(after.execution_id)
+    verdict = after.current_verdict.verdict if after.current_verdict else None
+    if verdict is None:
+        return "INCONCLUSIVE", "the retest execution has no evaluated verdict"
+    if verdict != "VERIFIED":
+        return verdict, "the retest verdict is not VERIFIED"
+    missing = []
+    if row is None or row.start_ts is None:
+        missing.append("start timestamp")
+    # runs are closed by their evaluation: the verdict's evaluation_time (always present
+    # here) is the end marker when the execution row carries no explicit end_ts
+    if not after.observation_ids:
+        missing.append("observation")
+    if missing:
+        return "INCONCLUSIVE", "retest lacks " + ", ".join(missing)
+    return "VERIFIED", "start, end and observations recorded; all required conditions satisfied"
+
+
+def _comparison(
+    repo: EvidenceRepository,
+    settings: ApiSettings,
+    stored: StoredFixRetest,
+    before_m: RunManifest,
+    after_m: RunManifest,
+    eq: EquivalenceResult,
+) -> FixRetestComparison:
+    claimed = stored.change_reference if stored.change_reference_kind == "git_sha" else None
+    fix: FixEvidence = verify_fix_evidence(
+        before_m, after_m, claimed, repo_path=settings.git_repo_path
+    )
+    # the stored (server-verified at POST time) status can only lower, never raise, the result
+    status = fix.status if stored.fix_evidence_status == "verified_git" else "unverified"
+    before = _side(repo, stored.execution_before_id, before_m)
+    after = _side(repo, stored.execution_after_id, after_m)
+    outcome, gate_reason = _retest_gate(repo, after)
+    return FixRetestComparison(
+        fix_retest_id=stored.retest_id,
+        before_execution_id=stored.execution_before_id,
+        after_execution_id=stored.execution_after_id,
+        before=before,
+        after=after,
+        equivalence_ok=eq.equivalent,
+        equivalence=_equivalence_view(eq),
+        source_changed=fix.source_changed,
+        fix_case=fix.fix_case,
+        fix_evidence_status=status,
+        git_confirmed=fix.git_confirmed and status == "verified_git",
+        claimed_change_reference=fix.change_reference,
+        reason=fix.reason,
+        proof_requested_but_unverified=stored.proof_requested and status != "verified_git",
+        retest_outcome=outcome,
+        retest_gate_reason=gate_reason,
+    )
+
+
+def _reference(fix: FixEvidence, before_m: RunManifest, after_m: RunManifest) -> tuple[str, str]:
+    """The persisted change reference: the claimed commit, else a digest of the sources."""
+    if fix.change_reference:
+        return fix.change_reference, "git_sha"
+    basis = f"{before_m.source_digest}->{after_m.source_digest}"
+    return hashlib.sha256(basis.encode()).hexdigest(), "diff_hash"
+
+
 @router.post("/fix-retest", response_model=FixRetestComparison)
 def fix_retest(body: FixRetestRequest, settings: SettingsDep) -> FixRetestComparison:
     with open_repo(settings) as repo:
@@ -80,7 +149,6 @@ def fix_retest(body: FixRetestRequest, settings: SettingsDep) -> FixRetestCompar
             manifests[eid] = manifest
         before_m = manifests[body.before_execution_id]
         after_m = manifests[body.after_execution_id]
-
         eq = check_equivalence(before_m, after_m)
         if not eq.equivalent:
             raise ApiError(
@@ -97,18 +165,31 @@ def fix_retest(body: FixRetestRequest, settings: SettingsDep) -> FixRetestCompar
             body.claimed_change_reference,
             repo_path=settings.git_repo_path,
         )
-        return FixRetestComparison(
-            before_execution_id=body.before_execution_id,
-            after_execution_id=body.after_execution_id,
-            before=_side(repo, body.before_execution_id, before_m),
-            after=_side(repo, body.after_execution_id, after_m),
-            equivalence_ok=eq.equivalent,
-            equivalence=_equivalence_view(eq),
-            source_changed=fix.source_changed,
-            fix_case=fix.fix_case,
+        reference, kind = _reference(fix, before_m, after_m)
+        stored = repo.insert_fix_retest(
+            execution_before_id=body.before_execution_id,
+            execution_after_id=body.after_execution_id,
+            change_reference=reference,
+            change_reference_kind=kind,
             fix_evidence_status=fix.status,
-            git_confirmed=fix.git_confirmed,
-            claimed_change_reference=fix.change_reference,
-            reason=fix.reason,
-            proof_requested_but_unverified=body.prove_fix and fix.status != "verified_git",
+            equivalence_ok=eq.equivalent,
+            proof_requested=body.prove_fix,
+        )
+        return _comparison(repo, settings, stored, before_m, after_m, eq)
+
+
+@router.get("/fix-retest/{fix_retest_id}", response_model=FixRetestComparison)
+def get_fix_retest(
+    fix_retest_id: Annotated[str, Path(pattern=RETEST_ID_PATTERN)], settings: SettingsDep
+) -> FixRetestComparison:
+    with open_repo(settings) as repo:
+        stored = repo.get_fix_retest(fix_retest_id)
+        if stored is None:
+            raise not_found("fix-retest", fix_retest_id)
+        before_m = repo.get_manifest(stored.execution_before_id)
+        after_m = repo.get_manifest(stored.execution_after_id)
+        if before_m is None or after_m is None:
+            raise not_found("manifest for fix-retest", fix_retest_id)
+        return _comparison(
+            repo, settings, stored, before_m, after_m, check_equivalence(before_m, after_m)
         )

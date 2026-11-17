@@ -747,6 +747,10 @@
             "title": "Fix Evidence Status",
             "type": "string"
           },
+          "fix_retest_id": {
+            "title": "Fix Retest Id",
+            "type": "string"
+          },
           "fixture_notice": {
             "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
             "title": "Fixture Notice",
@@ -764,12 +768,21 @@
             "title": "Reason",
             "type": "string"
           },
+          "retest_gate_reason": {
+            "title": "Retest Gate Reason",
+            "type": "string"
+          },
+          "retest_outcome": {
+            "title": "Retest Outcome",
+            "type": "string"
+          },
           "source_changed": {
             "title": "Source Changed",
             "type": "boolean"
           }
         },
         "required": [
+          "fix_retest_id",
           "before_execution_id",
           "after_execution_id",
           "before",
@@ -782,7 +795,9 @@
           "git_confirmed",
           "claimed_change_reference",
           "reason",
-          "proof_requested_but_unverified"
+          "proof_requested_but_unverified",
+          "retest_outcome",
+          "retest_gate_reason"
         ],
         "title": "FixRetestComparison",
         "type": "object"
@@ -2358,6 +2373,49 @@
           }
         },
         "summary": "Fix Retest",
+        "tags": [
+          "fix-retest"
+        ]
+      }
+    },
+    "/fix-retest/{fix_retest_id}": {
+      "get": {
+        "operationId": "get_fix_retest_fix_retest__fix_retest_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fix_retest_id",
+            "required": true,
+            "schema": {
+              "pattern": "^rtt_[0-9A-Za-z]{26}$",
+              "title": "Fix Retest Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixRetestComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Fix Retest",
         "tags": [
           "fix-retest"
         ]

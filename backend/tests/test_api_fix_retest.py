@@ -175,3 +175,108 @@ def test_non_equivalent_runs_are_409_with_field_detail(env) -> None:
     resp2 = _post(client, before, fault_off)
     assert resp2.status_code == 409
     assert resp2.json()["error"]["equivalence"]["field_matches"]["fault_config_digest"] is False
+
+
+# --- Task 13.3: response matrix, persisted GET, VERIFIED gate, isolation -----------------
+
+ALWAYS = {
+    "fix_evidence_status",
+    "fix_case",
+    "equivalence_ok",
+    "proof_requested_but_unverified",
+}
+
+
+def test_plain_comparison_without_git_is_200_unverified(env) -> None:
+    client, _, before, after = env
+    resp = _post(client, before, after)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert ALWAYS <= set(body)
+    assert body["fix_evidence_status"] == "unverified"
+    assert body["fix_case"] == "existing_impls_compared"
+    assert body["proof_requested_but_unverified"] is False
+
+
+def test_fixretest_404_400_409_matrix(env) -> None:
+    client, _, before, after = env
+    ghost = "exe_" + "0" * 26
+    assert _post(client, before, ghost).status_code == 404
+    assert client.post("/fix-retest", json={"before_execution_id": "x"}).status_code == 400
+    odd = run(client, "corrected", seed=7)["execution_id"]
+    assert _post(client, before, odd).status_code == 409
+    assert _post(client, before, after).status_code == 200
+    # GET: unknown well-formed id 404, malformed id 400
+    assert client.get("/fix-retest/rtt_" + "0" * 26).status_code == 404
+    assert client.get("/fix-retest/nope").status_code == 400
+    for resp in (
+        _post(client, before, ghost),
+        client.get("/fix-retest/rtt_" + "0" * 26),
+    ):
+        assert set(resp.json()["error"]) >= {"code", "message"}
+
+
+def test_prove_fix_failed_guard_is_200_flagged(env) -> None:
+    client, _, before, after = env
+    resp = _post(client, before, after, prove_fix=True)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["proof_requested_but_unverified"] is True
+    assert body["fix_evidence_status"] == "unverified"
+    same = _post(client, before, before, prove_fix=True).json()
+    assert same["fix_case"] == "reexecution_no_new_fix"
+    assert same["proof_requested_but_unverified"] is True
+
+
+def test_get_returns_persisted_comparison(env) -> None:
+    client, db, before, after = env
+    posted = _post(client, before, after, prove_fix=True).json()
+    got = client.get(f"/fix-retest/{posted['fix_retest_id']}")
+    assert got.status_code == 200
+    assert got.json() == posted
+    repo = open_repo(db)
+    try:
+        stored = repo.get_fix_retest(posted["fix_retest_id"])
+    finally:
+        repo.close()
+    assert stored is not None and stored.proof_requested is True
+    assert stored.execution_before_id == before and stored.execution_after_id == after
+    assert stored.fix_evidence_status == "unverified"
+
+
+def test_retest_gate_verified_only_with_full_evidence(env) -> None:
+    client, db, before, after = env
+    body = _post(client, before, after).json()
+    assert body["retest_outcome"] == "VERIFIED"
+    assert _post(client, after, before).json()["retest_outcome"] == "VIOLATION"
+    # an after execution with a manifest but no verdict/observations is INCONCLUSIVE
+    repo = open_repo(db)
+    try:
+        row = repo.get_execution(after)
+        manifest = repo.get_manifest(after)
+        assert row is not None and manifest is not None and row.start_ts is not None
+        bare = repo.insert_execution(
+            row.contract_id, row.contract_version, row.scenario, "x", True, row.start_ts
+        )
+        repo.insert_manifest(
+            manifest.model_copy(
+                update={"id": "mft_" + "0" * 26, "execution_id": bare, "source_digest": "d" * 64}
+            )
+        )
+    finally:
+        repo.close()
+    resp = _post(client, before, bare)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["retest_outcome"] == "INCONCLUSIVE"
+    assert resp.json()["after"]["observation_ids"] == []
+
+
+def test_retest_reset_state_isolation(env) -> None:
+    client, db, before, after = env
+    first = _post(client, before, after).json()
+    again = _post(client, before, after).json()
+    assert first["fix_retest_id"] != again["fix_retest_id"]
+    assert first["before"]["report_db_identity"] != first["after"]["report_db_identity"]
+    for key in ("before", "after"):
+        assert first[key]["observation_ids"] == again[key]["observation_ids"]
+    assert not set(first["before"]["observation_ids"]) & set(first["after"]["observation_ids"])

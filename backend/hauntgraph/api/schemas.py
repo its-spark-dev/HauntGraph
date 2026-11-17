@@ -18,6 +18,7 @@ from hauntgraph.faultlab.phantom_success import DEFAULT_FAULT_SEED
 
 MAX_SEED = 2_147_483_647
 ID_PATTERN = r"^exe_[0-9A-Za-z]{26}$"
+RETEST_ID_PATTERN = r"^rtt_[0-9A-Za-z]{26}$"
 
 FIXTURE_NOTICE = "Laboratory fixture data from the Fault_Lab; not a real-world observation."
 
@@ -241,6 +242,7 @@ class FixRetestSide(BaseModel):
 
 
 class FixRetestComparison(BaseModel):
+    fix_retest_id: str
     before_execution_id: str
     after_execution_id: str
     before: FixRetestSide
@@ -254,6 +256,8 @@ class FixRetestComparison(BaseModel):
     claimed_change_reference: str | None
     reason: str
     proof_requested_but_unverified: bool
+    retest_outcome: str
+    retest_gate_reason: str
     fixture_notice: str = FIXTURE_NOTICE
 
 

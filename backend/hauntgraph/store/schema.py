@@ -239,7 +239,8 @@ CREATE TABLE IF NOT EXISTS retest (
     id TEXT PRIMARY KEY,
     fix_id TEXT NOT NULL REFERENCES fix(id),
     execution_after_id TEXT NOT NULL REFERENCES execution(id),
-    equivalence_ok INTEGER NOT NULL          -- task/contract/inputs/fault held constant
+    equivalence_ok INTEGER NOT NULL,         -- task/contract/inputs/fault held constant
+    proof_requested INTEGER NOT NULL DEFAULT 0   -- request carried prove_fix=true
 );
 
 -- immutable per-execution manifest; written once, never updated.
@@ -287,6 +288,10 @@ def create_schema(conn: sqlite3.Connection) -> None:
     """
     enable_foreign_keys(conn)
     conn.executescript(SCHEMA_SQL)
+    # additive migration for stores created before `retest.proof_requested` existed
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(retest)")}
+    if "proof_requested" not in columns:
+        conn.execute("ALTER TABLE retest ADD COLUMN proof_requested INTEGER NOT NULL DEFAULT 0")
     conn.commit()
 
 

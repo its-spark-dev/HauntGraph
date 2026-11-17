@@ -90,7 +90,7 @@ from hauntgraph.models.evidence import (
     ToolInvocation,
     VerificationFinding,
 )
-from hauntgraph.models.ids import new_execution_id
+from hauntgraph.models.ids import new_execution_id, new_fix_id, new_retest_id
 from hauntgraph.store.redaction import redact_payload
 from hauntgraph.store.schema import connect, connect_memory, create_schema, enable_foreign_keys
 
@@ -1091,6 +1091,68 @@ class EvidenceRepository:
             audit_ts=_dt(row["audit_ts"]),
         )
 
+    # -- Fix / Retest (append-only, Task 13.3) -----------------------------
+    def insert_fix_retest(
+        self,
+        *,
+        execution_before_id: str,
+        execution_after_id: str,
+        change_reference: str,
+        change_reference_kind: str,
+        fix_evidence_status: str,
+        equivalence_ok: bool,
+        proof_requested: bool,
+    ) -> StoredFixRetest:
+        """Persist one ``fix`` row and its ``retest`` row atomically."""
+        fix_id, retest_id = new_fix_id(), new_retest_id()
+        owned = self._begin()
+        try:
+            self._conn.execute(
+                "INSERT INTO fix (id, execution_before_id, change_reference, "
+                "change_reference_kind, fix_evidence_status) VALUES (?, ?, ?, ?, ?)",
+                (
+                    fix_id,
+                    execution_before_id,
+                    change_reference,
+                    change_reference_kind,
+                    fix_evidence_status,
+                ),
+            )
+            self._conn.execute(
+                "INSERT INTO retest (id, fix_id, execution_after_id, equivalence_ok, "
+                "proof_requested) VALUES (?, ?, ?, ?, ?)",
+                (retest_id, fix_id, execution_after_id, int(equivalence_ok), int(proof_requested)),
+            )
+            self._commit(owned)
+        except Exception:
+            self._rollback(owned)
+            raise
+        found = self.get_fix_retest(retest_id)
+        assert found is not None
+        return found
+
+    def get_fix_retest(self, retest_id: str) -> StoredFixRetest | None:
+        row = self._conn.execute(
+            "SELECT r.id AS retest_id, r.fix_id, r.execution_after_id, r.equivalence_ok, "
+            "r.proof_requested, f.execution_before_id, f.change_reference, "
+            "f.change_reference_kind, f.fix_evidence_status "
+            "FROM retest r JOIN fix f ON f.id = r.fix_id WHERE r.id = ?",
+            (retest_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return StoredFixRetest(
+            retest_id=row["retest_id"],
+            fix_id=row["fix_id"],
+            execution_before_id=row["execution_before_id"],
+            execution_after_id=row["execution_after_id"],
+            change_reference=row["change_reference"],
+            change_reference_kind=row["change_reference_kind"],
+            fix_evidence_status=row["fix_evidence_status"],
+            equivalence_ok=bool(row["equivalence_ok"]),
+            proof_requested=bool(row["proof_requested"]),
+        )
+
     # -- RunManifest (insert-only) ------------------------------------------
 
     def insert_manifest(self, manifest: RunManifest) -> RunManifest:
@@ -1171,6 +1233,21 @@ class EvidenceRepository:
             report_db_identity=row["report_db_identity"],
             created_at=_dt(row["created_at"]),
         )
+
+
+@dataclass(frozen=True)
+class StoredFixRetest:
+    """A persisted Fix + Retest pair (the ``rtt_`` id is the public handle)."""
+
+    retest_id: str
+    fix_id: str
+    execution_before_id: str
+    execution_after_id: str
+    change_reference: str
+    change_reference_kind: str
+    fix_evidence_status: str
+    equivalence_ok: bool
+    proof_requested: bool
 
 
 class TrustedObservationWriter:
@@ -1263,6 +1340,7 @@ __all__ = [
     "EvidenceRepository",
     "ExecutionRow",
     "FixtureClassificationError",
+    "StoredFixRetest",
     "ManifestAlreadyExistsError",
     "ProvenanceVerifier",
     "TimestamplessImportError",
