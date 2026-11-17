@@ -17,7 +17,7 @@ Built for the Kiroween 2026 Hackathon (Costume Contest). The core demonstration 
 ## Prerequisites
 
 - **Python 3.11 or newer** (the backend declares `requires-python >= 3.11`). The Makefile prefers a `python3.11` interpreter and falls back to `python3`.
-- **Node 20 LTS or newer** with npm (Vite 6 / React 18; developed on Node 26).
+- **Node 22 or newer** with npm for the frontend tests (`vitest`/`jsdom` require Node >= 22.19; developed on Node 26). Node 20 LTS is enough only for frontend lint and build.
 - `make` (standard on macOS and Linux).
 
 No paid LLM credentials, API keys, or external accounts are required to set up, test, or run the core demonstration. None of the Makefile targets make a paid-LLM network call.
@@ -64,6 +64,28 @@ cd backend && ./.venv/bin/python -m hauntgraph.orchestration.phantom_success_sli
 This runs the real buggy and corrected Phantom_Success agents against isolated per-run SQLite report DBs, records independent Observations with the real checker, evaluates the verdict engine, and prints a Before/After summary read back from the Evidence_Store (buggy: `VIOLATION` / `OVERCLAIM`; corrected: `VERIFIED` / `MATCH`). It uses no LLM and no network. All data is laboratory fixture data. The comparison is of two already-committed implementations, so fix evidence is reported as `unverified`, not `verified_git`.
 
 The Evidence DB is a NEW file and is **retained** so you can inspect it. By default it is written to `<system temp dir>/hauntgraph/slices/phantom_success_<time>_<id>.sqlite3` (the path is printed). An existing `--db` path is refused unless you pass `--overwrite`. `--json -` writes the JSON result to stdout (summary goes to stderr). The command exits non-zero if the outcomes computed from the stored evidence differ from the expected ones. Extra arguments can be passed to `make demo` with `make demo DEMO_ARGS="--clock accelerated --json out.json"`.
+
+## Developer CLI
+
+Evaluate a supported laboratory sample and print its independently verified outcome (no LLM, no network):
+
+```bash
+cd backend && ./.venv/bin/python -m hauntgraph.cli evaluate --sample phantom_success:buggy
+# or, after `pip install -e .`: hauntgraph evaluate --sample phantom_success:corrected --format json
+hauntgraph list-samples
+```
+
+Options: `--sample ID` (`phantom_success:buggy` or `phantom_success:corrected`), `--contract NAME[@VERSION]` (default: the sample's `phantom_success.report_persisted@1`), `--fault on|off`, `--seed N`, `--db PATH`, `--overwrite`, `--json PATH|-`, `--format text|json`. The output separates what the agent **reported** (an untrusted self-report) from what was **verified** by the independent checker (Outcome_Verdict, Claim_Alignment, observations, findings and their evidence ids), then lists every persisted record id. The CLI has no option to supply observations, claims, verdicts or provenance, and no Git proof is involved. The evidence DB is a NEW file, retained under `<system temp dir>/hauntgraph/cli/` by default; `--db` is operator input on the local command line only.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | A verdict was produced and printed (`VERIFIED`, `VIOLATION`, `PENDING` or `INCONCLUSIVE`). The CLI reports a verification result, not pass/fail of the target, so the buggy sample prints `VIOLATION` / `OVERCLAIM` and exits 0. |
+| 1 | Unexpected internal error (no verdict). |
+| 2 | Usage error or unsupported sample (no verdict). |
+| 3 | Missing, unknown or invalid contract (no verdict). |
+| 4 | Environment unavailable: report DB cannot be created, or the evidence DB path is unwritable or exists without `--overwrite` (no verdict). |
+
+With `--format json`, errors are also JSON on stderr (`{"error": {"code", "message", ...}}`) and stdout stays empty.
 
 ## Continuous integration & release gates
 `.github/workflows/ci.yml` runs on every push and pull request with read-only permissions, no secrets and no external services (the network is used only to install dependencies). Jobs: **backend** (ruff, black `--check`, pytest with derandomized Hypothesis and a fixed seed; any failure, skip or xfail fails the job), **frontend** (Node 22: `npm ci`, lint, `format:check`, `npm test --if-present`, build) and **gates**, which run `scripts/ci/run_all_gates.py`:
