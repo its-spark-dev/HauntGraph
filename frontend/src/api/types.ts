@@ -246,16 +246,17 @@ export interface TimelineEvent {
   is_fixture?: boolean | null;
 }
 
+export interface EventOrdering {
+  primary: 'logical_time';
+  tie_break: 'record_id (ULID)';
+  wall_clock_used: false;
+}
 export interface EventsView {
   execution_id: string;
   events: TimelineEvent[];
   current: CurrentIds;
   as_of?: AsOfView | null;
-  ordering?: {
-    primary: 'logical_time';
-    tie_break: 'record_id (ULID)';
-    wall_clock_used: false;
-  };
+  ordering?: EventOrdering;
   schema_version?: 'hauntgraph.events.v1';
   fixture_notice?: string;
 }
@@ -294,6 +295,7 @@ export interface FixRetestRequest {
 }
 
 export interface FixRetestComparison {
+  fix_retest_id: string;
   before_execution_id: string;
   after_execution_id: string;
   before: FixRetestSide;
@@ -307,10 +309,36 @@ export interface FixRetestComparison {
   claimed_change_reference: string | null;
   reason: string;
   proof_requested_but_unverified: boolean;
+  /** Server-computed retest gate; the UI must display it, never recompute it. */
+  retest_outcome: string;
+  retest_gate_reason: string;
   fixture_notice?: string;
 }
 
 /** Error body shape: `{"error": {"code", "message", ...}}`. */
 export interface ApiErrorBody {
   error: { code: string; message: string; [extra: string]: unknown };
+}
+
+/** 409 `not_equivalent` body of POST /fix-retest: carries the field comparison. */
+export interface NotEquivalentErrorBody {
+  error: {
+    code: 'not_equivalent';
+    message: string;
+    equivalence: EquivalenceView;
+  };
+}
+
+/** Every successful response type, keyed by `METHOD path` (drift-tested). */
+export interface ResponseTypes {
+  'GET /health': { status: string };
+  'POST /scenarios/{name}/run': ExecutionRef;
+  'GET /executions/{execution_id}': ExecutionDetail;
+  'GET /executions/{execution_id}/verdict': VerdictView;
+  'GET /executions/{execution_id}/evidence': EvidenceView;
+  'GET /executions/{execution_id}/manifest': RunManifest;
+  'GET /executions/{execution_id}/graph': GraphView;
+  'GET /executions/{execution_id}/events': EventsView;
+  'POST /fix-retest': FixRetestComparison;
+  'GET /fix-retest/{fix_retest_id}': FixRetestComparison;
 }

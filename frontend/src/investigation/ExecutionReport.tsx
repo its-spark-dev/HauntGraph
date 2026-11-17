@@ -1,4 +1,4 @@
-import { Suspense, lazy, useId, useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import {
   useEvents,
   useEvidence,
@@ -54,11 +54,10 @@ function SpectralReveal({ verdict }: { verdict: VerdictView }) {
     return (
       <section
         className="inv-spectral"
-        aria-labelledby={`spectral-none-${verdict.execution_id}`}
         data-testid="spectral-reveal"
         data-alignment="none"
       >
-        <h3 id={`spectral-none-${verdict.execution_id}`}>Spectral reveal</h3>
+        <h3>Spectral reveal</h3>
         <EmptyNotice>
           No alignment has been recorded for this execution yet.
         </EmptyNotice>
@@ -69,7 +68,6 @@ function SpectralReveal({ verdict }: { verdict: VerdictView }) {
   const unmet = Object.entries(perCondition).filter(
     ([, result]) => result !== 'SATISFIED',
   );
-  const headingId = `spectral-${verdict.execution_id}`;
   const explanation: Record<typeof alignment, string> = {
     OVERCLAIM:
       'The agent reported success, but independent evidence does not support it. The reported outcome is a phantom: nothing verified stands behind it.',
@@ -83,11 +81,10 @@ function SpectralReveal({ verdict }: { verdict: VerdictView }) {
   return (
     <section
       className={`inv-spectral ${effectClass(alignmentEffect[alignment])}`}
-      aria-labelledby={headingId}
       data-testid="spectral-reveal"
       data-alignment={alignment}
     >
-      <h3 id={headingId}>Spectral reveal</h3>
+      <h3>Spectral reveal</h3>
       <p className="inv-spectral__lead">
         <AlignmentBadge alignment={alignment} size="lg" />{' '}
         <span data-testid="alignment-text">{alignment}</span>
@@ -136,10 +133,9 @@ function SpectralReveal({ verdict }: { verdict: VerdictView }) {
 }
 
 function ToolInvocations({ items }: { items: ToolInvocationView[] }) {
-  const hid = useId();
   return (
-    <section aria-labelledby={hid} className="inv-section">
-      <h3 id={hid}>Tool invocations (agent-side events)</h3>
+    <section className="inv-section">
+      <h3>Tool invocations (agent-side events)</h3>
       {items.length === 0 ? (
         <EmptyNotice>No tool invocations were recorded.</EmptyNotice>
       ) : (
@@ -267,10 +263,9 @@ function Observations({
   items: ObservationView[];
   onInspect: (id: string) => void;
 }) {
-  const hid = useId();
   return (
-    <section aria-labelledby={hid} className="inv-section">
-      <h3 id={hid}>Observations (independent checks)</h3>
+    <section className="inv-section">
+      <h3>Observations (independent checks)</h3>
       {items.length === 0 ? (
         <EmptyNotice>No independent observations were recorded.</EmptyNotice>
       ) : (
@@ -291,10 +286,9 @@ function Findings({
   evidence: EvidenceView;
   onInspect: (id: string) => void;
 }) {
-  const hid = useId();
   return (
-    <section aria-labelledby={hid} className="inv-section">
-      <h3 id={hid}>Findings</h3>
+    <section className="inv-section">
+      <h3>Findings</h3>
       {evidence.findings.length === 0 ? (
         <EmptyNotice>No findings were recorded.</EmptyNotice>
       ) : (
@@ -334,10 +328,9 @@ function Findings({
 }
 
 function History({ verdict }: { verdict: VerdictView }) {
-  const hid = useId();
   return (
-    <section aria-labelledby={hid} className="inv-section">
-      <h3 id={hid}>Evaluation history</h3>
+    <section className="inv-section">
+      <h3>Evaluation history</h3>
       <p className="inv-meta">
         Only the row marked “Current” is this execution&apos;s verdict.
         Historical rows were superseded by a later evaluation and are kept as
@@ -400,7 +393,6 @@ export function ExecutionReport({
   const graph = useGraph(executionId);
   const events = useEvents(executionId);
   const [selected, setSelected] = useState<string | null>(null);
-  const base = useId();
 
   const index = useMemo(
     () =>
@@ -463,7 +455,7 @@ export function ExecutionReport({
       <ClaimOutcomePanels
         headingLevel={3}
         reported={{
-          title: 'Agent reported',
+          title: `${label}: agent reported`,
           children: claim ? (
             <>
               <p className="inv-big" data-testid="reported-status">
@@ -486,7 +478,7 @@ export function ExecutionReport({
           ),
         }}
         verified={{
-          title: 'Independently verified',
+          title: `${label}: independently verified`,
           verdict: verdictValue ?? undefined,
           children: v.current_verdict ? (
             <>
@@ -523,8 +515,8 @@ export function ExecutionReport({
       <Findings evidence={evidence.data} onInspect={setSelected} />
       <History verdict={v} />
 
-      <section aria-labelledby={`${base}-inspect-h`} className="inv-section">
-        <h3 id={`${base}-inspect-h`}>Evidence inspector</h3>
+      <section className="inv-section">
+        <h3>Evidence inspector</h3>
         <EvidenceInspector
           record={selectedRecord}
           kindLabel={selectedRecord ? KIND_LABEL[selectedRecord.kind] : null}
@@ -535,8 +527,8 @@ export function ExecutionReport({
         />
       </section>
 
-      <section aria-labelledby={`${base}-graph-h`} className="inv-section">
-        <h3 id={`${base}-graph-h`}>Evidence graph (proof of concept)</h3>
+      <section className="inv-section">
+        <h3>Evidence graph (proof of concept)</h3>
         {graph.isError ? (
           <ErrorNotice
             error={graph.error}
@@ -555,8 +547,8 @@ export function ExecutionReport({
         )}
       </section>
 
-      <section aria-labelledby={`${base}-time-h`} className="inv-section">
-        <h3 id={`${base}-time-h`}>Timeline</h3>
+      <section className="inv-section">
+        <h3>Timeline</h3>
         {events.isError ? (
           <ErrorNotice
             error={events.error}

@@ -1,4 +1,5 @@
 import type {
+  EquivalenceView,
   EventsView,
   EvidenceView,
   ExecutionDetail,
@@ -27,6 +28,7 @@ export type ApiFailureKind =
   | 'storage_full'
   | 'not_found'
   | 'validation'
+  | 'not_equivalent'
   | 'server'
   | 'unexpected';
 
@@ -35,6 +37,8 @@ export class ApiError extends Error {
   readonly status: number | null;
   readonly code: string | null;
   readonly retryAfterSeconds: number | null;
+  /** Field comparison the server attaches to a 409 `not_equivalent`; else null. */
+  readonly equivalence: EquivalenceView | null;
   readonly kind: ApiFailureKind;
 
   constructor(init: {
@@ -42,12 +46,14 @@ export class ApiError extends Error {
     status: number | null;
     code: string | null;
     retryAfterSeconds?: number | null;
+    equivalence?: EquivalenceView | null;
   }) {
     super(init.message);
     this.name = 'ApiError';
     this.status = init.status;
     this.code = init.code;
     this.retryAfterSeconds = init.retryAfterSeconds ?? null;
+    this.equivalence = init.equivalence ?? null;
     this.kind = classify(init.status, init.code);
   }
 }
@@ -62,8 +68,10 @@ export function classify(
   if (status === 503 && code === 'at_capacity') return 'at_capacity';
   if (status === 413 || code === 'request_too_large')
     return 'request_too_large';
+  if (status === 409 && code === 'not_equivalent') return 'not_equivalent';
   if (status === 404) return 'not_found';
-  if (status === 400 || status === 422) return 'validation';
+  if (status === 400 || status === 422 || code === 'validation_error')
+    return 'validation';
   if (status >= 500) return 'server';
   return 'unexpected';
 }
@@ -74,6 +82,15 @@ function parseRetryAfter(value: string | null): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+function isEquivalenceView(value: unknown): value is EquivalenceView {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Partial<EquivalenceView>;
+  return (
+    typeof v.equivalent === 'boolean' &&
+    typeof v.field_matches === 'object' &&
+    Array.isArray(v.field_details)
+  );
+}
 async function request<T>(
   path: string,
   init?: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal },
@@ -103,12 +120,18 @@ async function request<T>(
   if (!response.ok) {
     let code: string | null = null;
     let message = `Request failed with HTTP ${response.status}.`;
+    let equivalence: EquivalenceView | null = null;
     try {
       const body = (await response.json()) as {
-        error?: { code?: unknown; message?: unknown };
+        error?: { code?: unknown; message?: unknown; equivalence?: unknown };
       };
       if (typeof body.error?.code === 'string') code = body.error.code;
       if (typeof body.error?.message === 'string') message = body.error.message;
+      if (
+        code === 'not_equivalent' &&
+        isEquivalenceView(body.error?.equivalence)
+      )
+        equivalence = body.error.equivalence;
     } catch {
       // Non-JSON error body (e.g. a proxy page): keep the generic message.
     }
@@ -117,6 +140,7 @@ async function request<T>(
       status: response.status,
       code,
       retryAfterSeconds: parseRetryAfter(response.headers.get('Retry-After')),
+      equivalence,
     });
   }
   return (await response.json()) as T;
@@ -144,6 +168,17 @@ export const api = {
     request<GraphView>(`${exec(id)}/graph`, { signal }),
   events: (id: string, signal?: AbortSignal) =>
     request<EventsView>(`${exec(id)}/events`, { signal }),
-  fixRetest: (body: FixRetestRequest) =>
-    request<FixRetestComparison>('/fix-retest', { method: 'POST', body }),
+  /** Creates and stores a comparison (not idempotent: each call stores a row). */
+  fixRetest: (body: FixRetestRequest, signal?: AbortSignal) =>
+    request<FixRetestComparison>('/fix-retest', {
+      method: 'POST',
+      body,
+      signal,
+    }),
+  /** Re-reads a stored comparison by its `rtt_…` id. */
+  fixRetestById: (fixRetestId: string, signal?: AbortSignal) =>
+    request<FixRetestComparison>(
+      `/fix-retest/${encodeURIComponent(fixRetestId)}`,
+      { signal },
+    ),
 };

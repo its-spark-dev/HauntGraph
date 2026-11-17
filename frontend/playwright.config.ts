@@ -7,14 +7,22 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Playwright E2E configuration.
  *
- * Two real servers are launched, nothing is mocked:
+ * Real servers are launched, nothing is mocked:
  *   1. the FastAPI backend (uvicorn app factory) on a fresh temporary
  *      evidence database (HAUNTGRAPH_EVIDENCE_DB), using backend/.venv;
- *   2. the Vite dev server on :5173 (the only origin the backend's CORS allows),
- *      pointed at that backend via VITE_API_BASE_URL.
+ *   2. three more instances of the same backend, each with its own empty
+ *      database, for the public-demo limit tests (429, 503 at_capacity,
+ *      413, 503 demo_storage_full). They use the DEFAULT public_demo limits
+ *      (backend/hauntgraph/api/limits.py has no env var for individual caps);
+ *      HAUNTGRAPH_TRUSTED_PROXIES lets the test harness (not the browser)
+ *      present many client identities;
+ *   3. the Vite dev server on :5173 (the only origin the backend's CORS allows),
+ *      pointed at the first backend via VITE_API_BASE_URL.
  *
- * Overrides: E2E_BACKEND_PORT (default 8765), E2E_PYTHON (default
- * backend/.venv/bin/python), E2E_CHROMIUM_PATH (browser executable).
+ * Install the browser with `npx playwright install chromium`.
+ * Overrides: E2E_BACKEND_PORT (default 8765; the limit instances use the next
+ * three ports), E2E_PYTHON (default backend/.venv/bin/python), and the
+ * optional E2E_CHROMIUM_PATH (use another browser executable).
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const backendPort = process.env.E2E_BACKEND_PORT ?? '8765';
@@ -23,6 +31,21 @@ const python =
   process.env.E2E_PYTHON ?? resolve(backendDir, '.venv/bin/python');
 const dbDir = mkdtempSync(join(tmpdir(), 'hauntgraph-e2e-'));
 const backendUrl = `http://localhost:${backendPort}`;
+const limitPorts = [1, 2, 3].map((n) => Number(backendPort) + n);
+const backendServer = (
+  port: number | string,
+  env: Record<string, string> = {},
+) => ({
+  command: `"${python}" -m uvicorn hauntgraph.api.app:create_app --factory --port ${port}`,
+  cwd: backendDir,
+  env: {
+    HAUNTGRAPH_EVIDENCE_DB: join(dbDir, `evidence-${port}.db`),
+    ...env,
+  },
+  url: `http://localhost:${port}/health`,
+  reuseExistingServer: false,
+  timeout: 60_000,
+});
 
 export default defineConfig({
   testDir: './e2e',
@@ -49,14 +72,13 @@ export default defineConfig({
     },
   ],
   webServer: [
-    {
-      command: `"${python}" -m uvicorn hauntgraph.api.app:create_app --factory --port ${backendPort}`,
-      cwd: backendDir,
-      env: { HAUNTGRAPH_EVIDENCE_DB: join(dbDir, 'evidence.db') },
-      url: `${backendUrl}/health`,
-      reuseExistingServer: false,
-      timeout: 60_000,
-    },
+    backendServer(backendPort),
+    ...limitPorts.map((port) =>
+      backendServer(port, {
+        HAUNTGRAPH_LIMITS: 'public_demo',
+        HAUNTGRAPH_TRUSTED_PROXIES: '127.0.0.1,::1',
+      }),
+    ),
     {
       command: 'npm run dev -- --strictPort',
       cwd: here,

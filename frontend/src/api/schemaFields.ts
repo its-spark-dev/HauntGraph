@@ -11,6 +11,14 @@ const fieldsOf = <Type>(
   keys: Record<keyof Type & string, 1>,
 ): readonly string[] => Object.keys(keys);
 
+type OptionalKeys<Type> = {
+  [K in keyof Type]-?: object extends Pick<Type, K> ? K : never;
+}[keyof Type] &
+  string;
+const optionalOf = <Type>(
+  keys: Record<OptionalKeys<Type>, 1>,
+): readonly string[] => Object.keys(keys);
+
 export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
   ExecutionRef: fieldsOf<T.ExecutionRef>({
     execution_id: 1,
@@ -205,6 +213,11 @@ export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
     is_current: 1,
     is_fixture: 1,
   }),
+  EventOrdering: fieldsOf<T.EventOrdering>({
+    primary: 1,
+    tie_break: 1,
+    wall_clock_used: 1,
+  }),
   EventsView: fieldsOf<T.EventsView>({
     execution_id: 1,
     events: 1,
@@ -244,6 +257,7 @@ export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
     prove_fix: 1,
   }),
   FixRetestComparison: fieldsOf<T.FixRetestComparison>({
+    fix_retest_id: 1,
     before_execution_id: 1,
     after_execution_id: 1,
     before: 1,
@@ -257,11 +271,45 @@ export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
     claimed_change_reference: 1,
     reason: 1,
     proof_requested_but_unverified: 1,
+    retest_outcome: 1,
+    retest_gate_reason: 1,
     fixture_notice: 1,
   }),
 };
 
-/** `METHOD path` pairs the client calls (checked against the snapshot). */
+/**
+ * `METHOD path` pairs the client calls (checked against the snapshot), each with
+ * the snapshot schema of its 200 response and, for POST, its request body.
+ * `null` means the snapshot declares an anonymous object (health).
+ */
+export const ENDPOINT_SCHEMAS: Record<
+  keyof T.ResponseTypes,
+  { response: string | null; request?: string }
+> = {
+  'GET /health': { response: null },
+  'POST /scenarios/{name}/run': {
+    response: 'ExecutionRef',
+    request: 'ScenarioRunRequest',
+  },
+  'GET /executions/{execution_id}': { response: 'ExecutionDetail' },
+  'GET /executions/{execution_id}/verdict': { response: 'VerdictView' },
+  'GET /executions/{execution_id}/evidence': { response: 'EvidenceView' },
+  'GET /executions/{execution_id}/manifest': { response: 'RunManifest' },
+  'GET /executions/{execution_id}/graph': { response: 'GraphView' },
+  'GET /executions/{execution_id}/events': { response: 'EventsView' },
+  'POST /fix-retest': {
+    response: 'FixRetestComparison',
+    request: 'FixRetestRequest',
+  },
+  'GET /fix-retest/{fix_retest_id}': { response: 'FixRetestComparison' },
+};
+/** Endpoints in the snapshot the UI deliberately does not call. */
+export const UNUSED_ENDPOINTS = [
+  'GET /contracts',
+  'POST /contracts',
+  'GET /contracts/{contract_id}',
+  'GET /healthz',
+] as const;
 export const USED_ENDPOINTS = [
   'POST /scenarios/{name}/run',
   'GET /executions/{execution_id}',
@@ -271,5 +319,60 @@ export const USED_ENDPOINTS = [
   'GET /executions/{execution_id}/graph',
   'GET /executions/{execution_id}/events',
   'POST /fix-retest',
+  'GET /fix-retest/{fix_retest_id}',
   'GET /health',
+] as const;
+
+/**
+ * Fields the TS contract marks optional (`?:`), per schema. The drift test checks
+ * that none of them is required by the snapshot (a defaulted response field may
+ * be required in TS but optional in the snapshot), and `optionalOf` makes each
+ * list exhaustive at compile time.
+ */
+export const OPTIONAL_FIELDS: Record<string, readonly string[]> = {
+  ScenarioRunRequest: optionalOf<T.ScenarioRunRequest>({ fault: 1, seed: 1 }),
+  ExecutionDetail: optionalOf<T.ExecutionDetail>({ fixture_notice: 1 }),
+  VerdictView: optionalOf<T.VerdictView>({ fixture_notice: 1 }),
+  ClaimView: optionalOf<T.ClaimView>({ trust: 1 }),
+  RunManifest: optionalOf<T.RunManifest>({
+    id: 1,
+    source_digest: 1,
+    change_reference: 1,
+  }),
+  GraphNode: optionalOf<T.GraphNode>({ is_current: 1, is_fixture: 1 }),
+  GraphEdge: optionalOf<T.GraphEdge>({ basis: 1 }),
+  GraphView: optionalOf<T.GraphView>({
+    as_of: 1,
+    schema_version: 1,
+    fixture_notice: 1,
+  }),
+  EventFlags: optionalOf<T.EventFlags>({
+    late_capture: 1,
+    superseded: 1,
+    untrusted_timestamp: 1,
+  }),
+  TimelineEvent: optionalOf<T.TimelineEvent>({ is_current: 1, is_fixture: 1 }),
+  EventsView: optionalOf<T.EventsView>({
+    as_of: 1,
+    ordering: 1,
+    schema_version: 1,
+    fixture_notice: 1,
+  }),
+  FixRetestRequest: optionalOf<T.FixRetestRequest>({
+    claimed_change_reference: 1,
+    prove_fix: 1,
+  }),
+  FixRetestComparison: optionalOf<T.FixRetestComparison>({ fixture_notice: 1 }),
+};
+
+/** Snapshot schemas the UI never reads or sends (contracts API, FastAPI 422 body). */
+export const UNUSED_SCHEMAS = [
+  'OutcomeContract',
+  'OutcomeContractCreate',
+  'ConditionCreate',
+  'ContractCondition',
+  'Predicate',
+  'PredicateCreate',
+  'HTTPValidationError',
+  'ValidationError',
 ] as const;

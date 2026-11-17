@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type KeyboardEvent } from 'react';
 import {
   Background,
   Controls,
@@ -135,6 +135,15 @@ export default function EvidenceGraph({
     });
   }, [graph.nodes, selectedId]);
 
+  const labelOf = useMemo(() => {
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    return (id: string) => {
+      const n = byId.get(id);
+      return n
+        ? `${KIND_LABEL[n.kind as InspectableKind] ?? n.kind} ${n.label}`
+        : id;
+    };
+  }, [graph.nodes]);
   const edges = useMemo<Edge[]>(
     () =>
       graph.edges.map((e) => ({
@@ -144,10 +153,21 @@ export default function EvidenceGraph({
         label: e.relation.replace(/_/g, ' '),
         animated: false,
         focusable: true,
-        ariaLabel: `${e.relation} (${e.basis_detail})`,
+        ariaLabel: `${labelOf(e.source)} ${e.relation.replace(/_/g, ' ')} ${labelOf(e.target)} (${e.basis_detail})`,
       })),
-    [graph.edges],
+    [graph.edges, labelOf],
   );
+  /** Enter or Space on a focused node inspects it, like a click. */
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target as HTMLElement;
+    if (!target.classList.contains('react-flow__node')) return;
+    const id = target.dataset.id;
+    if (id) {
+      event.preventDefault();
+      onSelect(id);
+    }
+  };
 
   if (graph.nodes.length === 0) {
     return <p className="inv-status">The graph has no nodes.</p>;
@@ -159,9 +179,11 @@ export default function EvidenceGraph({
         className="inv-graph"
         data-testid="evidence-graph"
         role="group"
-        aria-label={`Evidence graph with ${graph.nodes.length} nodes and ${graph.edges.length} edges`}
+        aria-label={`Evidence graph with ${graph.nodes.length} nodes and ${graph.edges.length} edges. Tab moves between nodes and edges; Enter inspects the focused node. The same content is listed as text below.`}
+        onKeyDown={onKeyDown}
       >
         <ReactFlow
+          id={`graph-${graph.execution_id}`}
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
@@ -179,14 +201,23 @@ export default function EvidenceGraph({
       </div>
       <details className="inv-details">
         <summary>
-          Relationships as text ({graph.edges.length}). Every edge is a stored
-          reference.
+          Graph as text ({graph.nodes.length} nodes, {graph.edges.length}{' '}
+          edges). Every edge is a stored reference.
         </summary>
-        <ul className="inv-list">
+        <p className="inv-subhead">Nodes</p>
+        <ul className="inv-list" aria-label="Graph nodes">
+          {graph.nodes.map((n) => (
+            <li key={n.id}>
+              {labelOf(n.id)} <span>({ROLE_LABEL[n.evidence_role]})</span>
+            </li>
+          ))}
+        </ul>
+        <p className="inv-subhead">Relationships</p>
+        <ul className="inv-list" aria-label="Graph relationships">
           {graph.edges.map((e) => (
             <li key={e.id}>
-              <code>{e.source.slice(-6)}</code> {e.relation.replace(/_/g, ' ')}{' '}
-              <code>{e.target.slice(-6)}</code> (<span>{e.basis_detail}</span>)
+              {labelOf(e.source)} {e.relation.replace(/_/g, ' ')}{' '}
+              {labelOf(e.target)} (<span>{e.basis_detail}</span>)
             </li>
           ))}
         </ul>

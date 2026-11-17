@@ -1,4 +1,4 @@
-import { useEvidence, useFixRetest, useVerdict } from '../api/hooks';
+import { useEvidence, useFixRetestForPair, useVerdict } from '../api/hooks';
 import { asAlignment, asVerdict } from '../api/guards';
 import type { EvidenceView, VerdictView } from '../api/types';
 import {
@@ -63,7 +63,7 @@ export function Difference({
   const bugV = useVerdict(buggyId);
   const corE = useEvidence(correctedId);
   const corV = useVerdict(correctedId);
-  const retest = useFixRetest(buggyId, correctedId);
+  const retest = useFixRetestForPair(buggyId, correctedId);
 
   const failed = [bugE, bugV, corE, corV].find((q) => q.isError);
   if (failed) return <ErrorNotice error={failed.error} />;
@@ -167,6 +167,11 @@ export function Difference({
           <dl className="inv-dl">
             <dt>Fix case</dt>
             <dd>{knownCase ? r.fix_case.replace(/_/g, ' ') : r.fix_case}</dd>
+            <dt>Re-test outcome</dt>
+            <dd data-testid="retest-outcome">
+              {r.retest_outcome}{' '}
+              <span className="inv-meta">({r.retest_gate_reason})</span>
+            </dd>
             <dt>Comparable runs</dt>
             <dd>
               {r.equivalence_ok

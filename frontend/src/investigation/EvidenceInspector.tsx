@@ -25,7 +25,7 @@ export function EvidenceInspector({
       ) : null}
       {record ? (
         <div
-          role="region"
+          role="group"
           aria-label="Selected stored record"
           aria-live="polite"
         >

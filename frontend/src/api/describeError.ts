@@ -74,6 +74,13 @@ export function describeError(error: unknown): ErrorDescription {
         detail: error.message,
         retryable: false,
       };
+    case 'not_equivalent':
+      return {
+        kind: error.kind,
+        title: 'Runs are not comparable',
+        detail: `${error.message}. A fix re-test needs the same task, fault configuration and seed.`,
+        retryable: false,
+      };
     case 'server':
       return {
         kind: error.kind,
