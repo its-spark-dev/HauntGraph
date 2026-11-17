@@ -78,6 +78,7 @@ from datetime import datetime
 
 from hauntgraph.engine.clock import RealTimeClock, VirtualClock
 from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE
+from hauntgraph.models.contract import ContractCondition, OutcomeContract, Predicate
 from hauntgraph.models.enums import ObservationStatus
 from hauntgraph.models.evidence import (
     ClaimAlignmentRecord,
@@ -750,6 +751,43 @@ class EvidenceRepository:
             end_ts=_dt(row["end_ts"]),
             is_fixture=bool(row["is_fixture"]),
         )
+
+    # -- Contract read helpers (Task 12.1; read-only) ------------------------
+    def get_contract(self, contract_id: str) -> OutcomeContract | None:
+        """Read back one stored contract with its conditions, or ``None``."""
+        row = self._conn.execute(
+            "SELECT id, name, version FROM outcome_contract WHERE id = ?", (contract_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        rows = self._conn.execute(
+            "SELECT id, observable_source, predicate_json, observation_window_ms, required "
+            "FROM contract_condition WHERE contract_id = ? ORDER BY rowid",
+            (contract_id,),
+        ).fetchall()
+        conditions = [
+            ContractCondition(
+                id=r["id"],
+                observable_source=r["observable_source"],
+                predicate=Predicate(**json.loads(r["predicate_json"])),
+                observation_window_ms=r["observation_window_ms"],
+                required=bool(r["required"]),
+            )
+            for r in rows
+        ]
+        return OutcomeContract(
+            id=row["id"], name=row["name"], version=row["version"], conditions=conditions
+        )
+
+    def list_contracts(self, name: str | None = None) -> list[OutcomeContract]:
+        """All stored contracts (optionally only those named exactly ``name``), oldest first."""
+        if name is None:
+            rows = self._conn.execute("SELECT id FROM outcome_contract ORDER BY rowid").fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT id FROM outcome_contract WHERE name = ? ORDER BY rowid", (name,)
+            ).fetchall()
+        return [c for r in rows if (c := self.get_contract(r["id"])) is not None]
 
     def _ids_for(self, table: str, execution_id: str, order_by: str) -> list[str]:
         # ``table`` / ``order_by`` are internal constants, never caller input.

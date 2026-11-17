@@ -1,32 +1,56 @@
-"""Minimal FastAPI application factory (Task 1.6).
+"""FastAPI application factory (Task 1.6, extended by Task 12.1).
 
-This factory exists so the early deployment smoke check has a real ASGI app to
-stand up. It intentionally wires only the health router for now; the full
-contract/evidence/verdict/graph/event endpoints are added later (Tasks 12.x)
-by extending this factory rather than replacing it.
+``create_app`` wires the health routes and the REST routers over the existing
+orchestration and EvidenceRepository. The evidence DB path comes only from server
+configuration: ``create_app(db_path=...)`` or ``HAUNTGRAPH_EVIDENCE_DB``.
 """
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from hauntgraph import __version__
+from hauntgraph.api.config import DEV_FRONTEND_ORIGIN, settings_from_env
+from hauntgraph.api.errors import install_error_handlers
 from hauntgraph.api.health import router as health_router
+from hauntgraph.api.routers import contracts, executions, fix_retest, scenarios
 
 
-def create_app() -> FastAPI:
+def create_app(
+    db_path: str | os.PathLike[str] | None = None,
+    git_repo_path: str | os.PathLike[str] | None = None,
+) -> FastAPI:
     """Build and return the HauntGraph FastAPI application.
 
-    Later tasks register additional routers here. Keeping construction in a
-    factory keeps the app importable as ``hauntgraph.api.app:app`` for uvicorn
-    while remaining easy to instantiate in tests.
+    Nothing is created on disk here; the evidence DB file is created lazily on the
+    first request that needs it.
     """
     app = FastAPI(
         title="HauntGraph",
         version=__version__,
         description=("Evidence-driven outcome verification for AI agents and workflows."),
     )
+    app.state.settings = settings_from_env(
+        Path(db_path) if db_path is not None else None,
+        Path(git_repo_path) if git_repo_path is not None else None,
+    )
+    install_error_handlers(app)
+    # Narrow CORS: only the Vite dev server, read/create verbs, JSON bodies.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[DEV_FRONTEND_ORIGIN],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
     app.include_router(health_router)
+    app.include_router(contracts.router)
+    app.include_router(scenarios.router)
+    app.include_router(executions.router)
+    app.include_router(fix_retest.router)
     return app
 
 
