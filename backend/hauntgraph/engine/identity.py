@@ -1,66 +1,65 @@
-"""Snapshot / source-of-truth identity seam and ``is_irreconcilable`` (Task 6.2).
+"""Snapshot / source-of-truth identity seam and ``is_irreconcilable`` (Tasks 6.2, 6.4).
 
 A trusted ``positive`` and a trusted ``authoritative_negative`` are a *conflict*
 only when they assert incompatible facts about the **same source-of-truth** and
-the **same logical snapshot**. Observations at different logical snapshots that
-reflect an allowed state transition (absent->present, present->absent) are a
-*temporal change* resolved by the Observation_Window contract, never a conflict.
+the **same logical snapshot**. Observations at different snapshots that reflect
+an allowed state transition (absent->present, present->absent) are a *temporal
+change* resolved by the Observation_Window contract, never a conflict.
 
 The identity seam
 -----------------
-How "same source" / "same snapshot" is decided is deliberately isolated behind
+How "same source" / "same snapshot" is decided is isolated behind
 :data:`SnapshotIdentity`, a callable ``Observation -> IdentityKey | None``.
-:func:`is_irreconcilable` and ``evaluate_condition`` only compare the keys it
-returns; they know nothing about how a key was derived. ``None`` means "identity
-cannot be established from trusted provenance" and is NEVER treated as equal to
-anything, so an unidentifiable observation can neither create nor suppress a
-conflict.
+``None`` means "identity cannot be established from verified provenance" and is
+NEVER equal to anything, so an unidentifiable observation can neither create nor
+suppress a conflict.
 
-The default implementation, :class:`TrustedProvenanceIdentity`, derives identity
-only from SERVER-CONTROLLED provenance:
+Server-controlled identity (Task 6.4)
+-------------------------------------
+:class:`TrustedProvenanceIdentity` derives identity ONLY from a provenance tag
+that a repository-held verifier validates (HMAC under a server key; see
+:mod:`hauntgraph.store.repository`). The tag is written solely by the
+independent checker's trusted path, and the checker computes ``snapshot_id``
+from the committed state it actually read. The resolver never reads
+``observation.source`` for authority, never reads ``payload``, and never uses
+``capture_ts``. Missing, partial, forged or tampered tags yield ``None``.
 
-* source-of-truth = ``(execution_id, condition_id, source)``, and only when
-  ``source`` is one of the server-configured ``trusted_sources`` (the label the
-  independent checker stamps; default ``{"independent_checker"}``). A free-text source
-  label from anywhere else yields ``None``.
-* snapshot = a server-stamped snapshot token when a ``snapshot_token`` provider
-  supplies one, else the LOGICAL ``capture_ts`` boundary.
-
-``Observation.payload`` (client-influenced, free text) is never read. Equal
-``capture_ts`` alone is not enough for "same snapshot": the source-of-truth must
-match as well, and a server-stamped token, when present, overrides the timestamp.
-
-Strengthening in Task 6.4
--------------------------
-Task 6.4 can supply a stronger ``snapshot_token`` provider (for example the
-run-scoped report DB identity plus a server-stamped version token), or a whole
-replacement :data:`SnapshotIdentity` callable, and pass it as the ``identity``
-argument. No engine code changes: the resolver is a parameter with a safe default.
+``default_identity`` is fail-closed (always ``None``) because no verifier exists
+without a store. Callers wanting conflict detection pass
+``TrustedProvenanceIdentity(repo.provenance_verifier())``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from hauntgraph.models.contract import ContractCondition
 from hauntgraph.models.evidence import Observation
 
-#: Canonical source label stamped by the independent checker (Task 9.3). The
-#: single source of truth: ``faultlab.checker`` re-exports it.
+#: Canonical label of the independent checker. Single shared constant: it is the
+#: checker's (informational) ``source`` label AND the ``producer_id`` value the
+#: trusted write path stamps. ``faultlab.checker`` re-exports it.
 INDEPENDENT_CHECKER_SOURCE = "independent_checker"
 
-#: Source labels trusted by default. Server configuration, not client input.
-DEFAULT_TRUSTED_SOURCES: frozenset[str] = frozenset({INDEPENDENT_CHECKER_SOURCE})
+#: Producers whose verified tags are accepted. Server configuration, not input.
+DEFAULT_TRUSTED_PRODUCERS: frozenset[str] = frozenset({INDEPENDENT_CHECKER_SOURCE})
+
+
+class ProvenanceChecker(Protocol):
+    """Anything that can verify an Observation's server-issued provenance tag."""
+
+    def verify(self, observation: Observation) -> bool: ...
 
 
 @dataclass(frozen=True)
 class IdentityKey:
     """Comparable identity of an observation's source-of-truth and snapshot."""
 
-    #: Identifies the authoritative source the reading came from.
+    #: (execution_id, condition_id, source_of_truth_id from the verified tag).
     source_of_truth: tuple[str, ...]
-    #: Identifies the logical snapshot/moment the reading describes.
+    #: The verified, server-computed snapshot id.
     snapshot: str
 
 
@@ -68,34 +67,41 @@ class IdentityKey:
 #: when trusted identity cannot be established.
 SnapshotIdentity = Callable[[Observation], "IdentityKey | None"]
 
-#: Provider of a server-stamped snapshot token for an Observation (or ``None``).
-SnapshotTokenProvider = Callable[[Observation], "str | None"]
+
+def _no_identity(_observation: Observation) -> IdentityKey | None:
+    """Fail-closed resolver: no verifier available, so no identity."""
+    return None
 
 
 @dataclass(frozen=True)
 class TrustedProvenanceIdentity:
-    """Default :data:`SnapshotIdentity` built from server-controlled provenance."""
+    """:data:`SnapshotIdentity` built only from verified server-issued provenance."""
 
-    trusted_sources: Collection[str] = field(default=DEFAULT_TRUSTED_SOURCES)
-    snapshot_token: SnapshotTokenProvider | None = None
+    verifier: ProvenanceChecker
+    trusted_producers: Collection[str] = field(default=DEFAULT_TRUSTED_PRODUCERS)
 
     def __call__(self, observation: Observation) -> IdentityKey | None:
-        if observation.source not in self.trusted_sources:
+        producer_id = observation.producer_id
+        source_of_truth_id = observation.source_of_truth_id
+        snapshot_id = observation.snapshot_id
+        if not (producer_id and source_of_truth_id and snapshot_id):
             return None
-        token = self.snapshot_token(observation) if self.snapshot_token else None
-        snapshot = token if token is not None else observation.capture_ts.isoformat()
+        if producer_id not in self.trusted_producers:
+            return None
+        if not self.verifier.verify(observation):
+            return None
         return IdentityKey(
             source_of_truth=(
                 observation.execution_id,
                 observation.condition_id or "",
-                observation.source,
+                source_of_truth_id,
             ),
-            snapshot=snapshot,
+            snapshot=snapshot_id,
         )
 
 
-#: Safe default resolver used when the caller supplies none.
-default_identity: SnapshotIdentity = TrustedProvenanceIdentity()
+#: Safe default resolver used when the caller supplies none (fail-closed).
+default_identity: SnapshotIdentity = _no_identity
 
 
 def is_irreconcilable(
@@ -123,11 +129,11 @@ def is_irreconcilable(
 
 
 __all__ = [
-    "DEFAULT_TRUSTED_SOURCES",
+    "DEFAULT_TRUSTED_PRODUCERS",
     "INDEPENDENT_CHECKER_SOURCE",
     "IdentityKey",
+    "ProvenanceChecker",
     "SnapshotIdentity",
-    "SnapshotTokenProvider",
     "TrustedProvenanceIdentity",
     "default_identity",
     "is_irreconcilable",

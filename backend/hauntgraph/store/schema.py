@@ -123,7 +123,23 @@ CREATE TABLE IF NOT EXISTS observation (
     -- cutoff C sees the status that was in effect at C: the row is effectively
     -- 'active' when superseded_at_seq IS NULL OR superseded_at_seq > C.
     superseded_at_seq INTEGER,
-    payload_json TEXT NOT NULL               -- allowlisted + redacted
+    payload_json TEXT NOT NULL,              -- allowlisted + redacted
+    -- Task 6.4: server-controlled provenance tag. Written ONLY by the
+    -- repository's trusted checker path (write-once at insert, never updated);
+    -- NULL for everything inserted through the generic path. All four are set
+    -- together or all NULL. provenance_mac is an HMAC-SHA256 over the other
+    -- columns (see store.repository); the key is NOT in this table.
+    producer_id TEXT,
+    source_of_truth_id TEXT,
+    snapshot_id TEXT,
+    provenance_mac TEXT,
+    CHECK(
+        (producer_id IS NULL AND source_of_truth_id IS NULL
+            AND snapshot_id IS NULL AND provenance_mac IS NULL)
+        OR
+        (producer_id IS NOT NULL AND source_of_truth_id IS NOT NULL
+            AND snapshot_id IS NOT NULL AND provenance_mac IS NOT NULL)
+    )
 );
 CREATE INDEX IF NOT EXISTS idx_obs_exec ON observation(execution_id);
 CREATE INDEX IF NOT EXISTS idx_obs_condition ON observation(condition_id);

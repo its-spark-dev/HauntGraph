@@ -47,6 +47,18 @@ update/delete/mutating manifest method is exposed anywhere on the repository.
 ``ToolInvocation`` have *separate* insert methods writing to *separate* tables;
 no method converts one record type into another.
 
+**Server-controlled provenance (Task 6.4).** Observations may carry a nullable
+provenance tag (``producer_id``, ``source_of_truth_id``, ``snapshot_id``,
+``provenance_mac``). The generic :meth:`EvidenceRepository.insert_observation`
+always stores it NULL; only the capability from
+:meth:`EvidenceRepository.trusted_observation_writer` can write a valid tag. The
+MAC is HMAC-SHA256 under a 32-byte server key kept in the repository-internal
+``provenance_key`` table and exposed only through
+:meth:`EvidenceRepository.provenance_verifier`. Honest limit: this is an
+in-process/DB integrity boundary; someone with raw write access to the database
+file can read the key and forge tags. Existing dev databases predating the new
+``observation`` columns must be reset (initial development, no production data).
+
 Scope note: this is Task 3.2 only. Superseded/absent retention and
 evidence-gap findings (Task 3.3) and any verdict/alignment evaluation logic are
 intentionally NOT implemented here.
@@ -54,11 +66,15 @@ intentionally NOT implemented here.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import secrets
 import sqlite3
 from datetime import datetime
 
 from hauntgraph.engine.clock import RealTimeClock, VirtualClock
+from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE
 from hauntgraph.models.enums import ObservationStatus
 from hauntgraph.models.evidence import (
     ExecutionClaim,
@@ -85,6 +101,56 @@ CREATE TABLE IF NOT EXISTS ingestion_counter (
     seq INTEGER NOT NULL
 );
 """
+
+#: Repository-internal single-row table holding the server HMAC key used to tag
+#: trusted Observations (Task 6.4). Like ``ingestion_counter`` it is a repository
+#: concern, not an evidence table. The key is never returned by any read API,
+#: never placed in a payload, never logged.
+_PROVENANCE_KEY_DDL = """
+CREATE TABLE IF NOT EXISTS provenance_key (
+    id INTEGER PRIMARY KEY CHECK(id = 1),
+    key BLOB NOT NULL
+);
+"""
+
+_MAC_VERSION = "hg-provenance-v2"
+
+
+def _provenance_mac(
+    key: bytes,
+    *,
+    observation_id: str,
+    execution_id: str,
+    condition_id: str | None,
+    producer_id: str,
+    source_of_truth_id: str,
+    snapshot_id: str,
+    observation_type: str,
+    capture_ts: datetime,
+    timestamp_trusted: bool,
+) -> str:
+    """HMAC-SHA256 hex over a canonical, unambiguous encoding of the tag fields.
+
+    The encoding is a JSON array (so field boundaries cannot be shifted by
+    delimiter characters inside a value) prefixed with a version label.
+    """
+    canonical = json.dumps(
+        [
+            _MAC_VERSION,
+            observation_id,
+            execution_id,
+            condition_id,
+            producer_id,
+            source_of_truth_id,
+            snapshot_id,
+            observation_type,
+            _iso(capture_ts),
+            bool(timestamp_trusted),
+        ],
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    return hmac.new(key, canonical.encode("ascii"), hashlib.sha256).hexdigest()
 
 
 class ManifestAlreadyExistsError(Exception):
@@ -161,6 +227,7 @@ class EvidenceRepository:
         # then seed the counter from the persisted max so restarts continue.
         create_schema(self._conn)
         self._ensure_counter()
+        self._provenance_key = self._ensure_provenance_key()
 
     # -- construction helpers ------------------------------------------------
 
@@ -209,6 +276,22 @@ class EvidenceRepository:
             )
         self._conn.commit()
 
+    def _ensure_provenance_key(self) -> bytes:
+        """Create (once) and load the server HMAC key for provenance tags.
+
+        ``INSERT OR IGNORE`` makes first-writer-wins safe if two connections open
+        the same database concurrently; both then read the single stored key.
+        The key is held only on this repository instance (and the verifier /
+        writer capabilities derived from it); no read API returns it.
+        """
+        self._conn.execute(_PROVENANCE_KEY_DDL)
+        self._conn.execute(
+            "INSERT OR IGNORE INTO provenance_key (id, key) VALUES (1, ?)",
+            (secrets.token_bytes(32),),
+        )
+        (key,) = self._conn.execute("SELECT key FROM provenance_key WHERE id = 1").fetchone()
+        return bytes(key)
+
     def _persisted_max_seq(self) -> int:
         """Return the greatest ``ingestion_seq`` persisted across all tables."""
         best = 0
@@ -241,8 +324,25 @@ class EvidenceRepository:
     def insert_observation(self, obs: Observation) -> Observation:
         """Persist an :class:`Observation`, stamping seq + logical ingestion_ts.
 
+        This is the generic path any caller may use. Task 6.4: it NEVER stores
+        trusted provenance. Any caller-supplied ``producer_id`` /
+        ``source_of_truth_id`` / ``snapshot_id`` / ``provenance_mac`` is
+        discarded (stored NULL), so a client cannot mint a trusted tag. Only
+        :meth:`trusted_observation_writer` can.
+
         Returns a copy carrying the assigned ``ingestion_seq`` and
         ``ingestion_ts`` (logical, from the injected clock).
+        """
+        return self._insert_observation_row(obs, snapshot=None)
+
+    def _insert_observation_row(
+        self, obs: Observation, *, snapshot: tuple[str, str, str] | None
+    ) -> Observation:
+        """Insert one observation; ``snapshot`` = (producer, source_of_truth, snapshot).
+
+        ``snapshot`` is supplied only by :class:`TrustedObservationWriter`. When
+        ``None`` the provenance columns are forced to NULL regardless of what
+        ``obs`` carries.
         """
         ingestion_ts = self._clock.now()
         payload = redact_payload(obs.payload, obs.observation_type)
@@ -253,19 +353,46 @@ class EvidenceRepository:
         self._conn.execute("BEGIN IMMEDIATE")
         try:
             seq = self._allocate_seq_in_tx()
+            tag: dict[str, str | None] = {
+                "producer_id": None,
+                "source_of_truth_id": None,
+                "snapshot_id": None,
+                "provenance_mac": None,
+            }
+            if snapshot is not None:
+                producer_id, source_of_truth_id, snapshot_id = snapshot
+                tag = {
+                    "producer_id": producer_id,
+                    "source_of_truth_id": source_of_truth_id,
+                    "snapshot_id": snapshot_id,
+                    "provenance_mac": _provenance_mac(
+                        self._provenance_key,
+                        observation_id=obs.id,
+                        execution_id=obs.execution_id,
+                        condition_id=obs.condition_id,
+                        producer_id=producer_id,
+                        source_of_truth_id=source_of_truth_id,
+                        snapshot_id=snapshot_id,
+                        observation_type=obs.observation_type,
+                        capture_ts=obs.capture_ts,
+                        timestamp_trusted=obs.timestamp_trusted,
+                    ),
+                }
             stored = obs.model_copy(
                 update={
                     "ingestion_seq": seq,
                     "ingestion_ts": ingestion_ts,
                     "payload": payload,
+                    **tag,
                 }
             )
             self._conn.execute(
                 "INSERT INTO observation "
                 "(id, execution_id, condition_id, source, observation_type, "
                 " capture_ts, ingestion_seq, ingestion_ts, audit_ts, is_fixture, "
-                " timestamp_trusted, classification, status, superseded_at_seq, payload_json) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " timestamp_trusted, classification, status, superseded_at_seq, payload_json, "
+                " producer_id, source_of_truth_id, snapshot_id, provenance_mac) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     stored.id,
                     stored.execution_id,
@@ -282,6 +409,10 @@ class EvidenceRepository:
                     stored.status,
                     None,
                     json.dumps(stored.payload),
+                    stored.producer_id,
+                    stored.source_of_truth_id,
+                    stored.snapshot_id,
+                    stored.provenance_mac,
                 ),
             )
             self._conn.commit()
@@ -289,6 +420,18 @@ class EvidenceRepository:
             self._conn.rollback()
             raise
         return stored
+
+    def trusted_observation_writer(self) -> TrustedObservationWriter:
+        """Return the narrow capability that can write a valid provenance tag.
+
+        Held by the :class:`~hauntgraph.faultlab.checker.IndependentChecker`. It
+        is the only path that stamps ``producer_id`` and computes the MAC.
+        """
+        return TrustedObservationWriter(self)
+
+    def provenance_verifier(self) -> ProvenanceVerifier:
+        """Return a verifier bound to this store's server key (key stays inside)."""
+        return ProvenanceVerifier(self._provenance_key)
 
     def get_observation(self, observation_id: str) -> Observation | None:
         """Read back one Observation by id, or ``None`` if absent."""
@@ -312,6 +455,10 @@ class EvidenceRepository:
             classification=row["classification"],
             status=row["status"],
             payload=json.loads(row["payload_json"]),
+            producer_id=row["producer_id"],
+            source_of_truth_id=row["source_of_truth_id"],
+            snapshot_id=row["snapshot_id"],
+            provenance_mac=row["provenance_mac"],
         )
 
     # -- Task 3.3: supersession with historical as-of integrity --------------
@@ -691,8 +838,76 @@ class EvidenceRepository:
         )
 
 
+class TrustedObservationWriter:
+    """Capability to insert checker Observations carrying a valid provenance tag.
+
+    Obtained from :meth:`EvidenceRepository.trusted_observation_writer`. It
+    stamps ``producer_id`` itself (callers cannot choose it) and computes the
+    MAC with the repository's server key. This is a server-side integrity
+    boundary inside the process: code that can call this method is trusted code.
+    It does not defend against someone with raw write access to the database
+    (who can read the key table) or arbitrary code execution in the process.
+    """
+
+    def __init__(self, repo: EvidenceRepository) -> None:
+        self._repo = repo
+
+    def insert_checker_observation(
+        self, obs: Observation, *, source_of_truth_id: str, snapshot_id: str
+    ) -> Observation:
+        """Insert ``obs`` as the independent checker, tagged with the given identity.
+
+        ``source_of_truth_id`` is the run-scoped report DB identity and
+        ``snapshot_id`` the digest of the committed state the checker read.
+        Any provenance fields already on ``obs`` are ignored. ``source`` is
+        re-stamped to the shared checker constant.
+        """
+        if not source_of_truth_id or not snapshot_id:
+            raise ValueError("source_of_truth_id and snapshot_id are required")
+        stamped = obs.model_copy(update={"source": INDEPENDENT_CHECKER_SOURCE})
+        return self._repo._insert_observation_row(
+            stamped,
+            snapshot=(INDEPENDENT_CHECKER_SOURCE, source_of_truth_id, snapshot_id),
+        )
+
+
+class ProvenanceVerifier:
+    """Verifies an Observation's provenance MAC against the server key.
+
+    The key is held privately; there is no accessor. ``verify`` is False for
+    missing/partial tags, a wrong key, or any change to a MAC-covered field.
+    """
+
+    def __init__(self, key: bytes) -> None:
+        self._key = key
+
+    def verify(self, observation: Observation) -> bool:
+        """Return True iff the observation carries a valid, complete tag."""
+        producer_id = observation.producer_id
+        source_of_truth_id = observation.source_of_truth_id
+        snapshot_id = observation.snapshot_id
+        mac = observation.provenance_mac
+        if not (producer_id and source_of_truth_id and snapshot_id and mac):
+            return False
+        expected = _provenance_mac(
+            self._key,
+            observation_id=observation.id,
+            execution_id=observation.execution_id,
+            condition_id=observation.condition_id,
+            producer_id=producer_id,
+            source_of_truth_id=source_of_truth_id,
+            snapshot_id=snapshot_id,
+            observation_type=observation.observation_type,
+            capture_ts=observation.capture_ts,
+            timestamp_trusted=observation.timestamp_trusted,
+        )
+        return hmac.compare_digest(expected.encode(), mac.encode())
+
+
 __all__ = [
     "EvidenceRepository",
     "ManifestAlreadyExistsError",
+    "ProvenanceVerifier",
     "TimestamplessImportError",
+    "TrustedObservationWriter",
 ]

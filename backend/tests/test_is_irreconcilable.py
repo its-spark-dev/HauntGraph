@@ -1,15 +1,22 @@
-"""Task 6.2 — is_irreconcilable(): same-snapshot conflict vs temporal transition."""
+"""Task 6.2 / 6.4 — is_irreconcilable(): same-snapshot conflict vs temporal transition.
+
+Trusted observations are written through the repository's trusted writer (the
+only path that can mint a provenance tag); identity is resolved by the
+verifier-backed ``TrustedProvenanceIdentity``.
+"""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from hauntgraph.engine.admissibility import repository_status_as_of
 from hauntgraph.engine.clock import ManualClock
 from hauntgraph.engine.identity import (
     INDEPENDENT_CHECKER_SOURCE,
     IdentityKey,
     TrustedProvenanceIdentity,
+    default_identity,
     is_irreconcilable,
 )
 from hauntgraph.engine.stage1 import evaluate_condition
@@ -24,6 +31,7 @@ T2 = NOW - timedelta(seconds=5)
 CUTOFF = 1000
 OPEN = NOW + timedelta(seconds=5)
 EXPIRED = NOW - timedelta(seconds=1)
+SOT = "run-db-1"
 
 
 def _cond() -> ContractCondition:
@@ -32,30 +40,59 @@ def _cond() -> ContractCondition:
     )
 
 
-def _obs(**overrides) -> Observation:
-    base = dict(
-        execution_id="exc_1",
-        condition_id="cnd_target",
-        source=INDEPENDENT_CHECKER_SOURCE,
-        observation_type="positive",
-        capture_ts=T1,
-        ingestion_seq=1,
-        ingestion_ts=T1,
-        classification="Recorded_Fact",
-    )
-    base.update(overrides)
-    return Observation(**base)
+class _Env:
+    """A seeded repository plus helpers to store trusted / untrusted observations."""
+
+    def __init__(self) -> None:
+        self.repo = EvidenceRepository.open_memory(clock=ManualClock(start=NOW))
+        self.exec_id = _seed(self.repo.connection)
+        self.identity = TrustedProvenanceIdentity(self.repo.provenance_verifier())
+        self.writer = self.repo.trusted_observation_writer()
+
+    def trusted(self, otype="positive", *, snapshot="snap-A", sot=SOT, **kw) -> Observation:
+        return self.writer.insert_checker_observation(
+            self.plain(otype, **kw), source_of_truth_id=sot, snapshot_id=snapshot
+        )
+
+    def plain(self, otype="positive", **kw) -> Observation:
+        base = dict(
+            execution_id=self.exec_id,
+            condition_id="cnd_target",
+            source=INDEPENDENT_CHECKER_SOURCE,
+            observation_type=otype,
+            capture_ts=T1,
+            ingestion_seq=0,
+            ingestion_ts=T1,
+            classification="Recorded_Fact",
+        )
+        base.update(kw)
+        return Observation(**base)
+
+    def eval(self, observations, window=OPEN):
+        return evaluate_condition(
+            _cond(), observations, NOW, CUTOFF, window, identity=self.identity
+        )
 
 
-def _eval(observations, window=OPEN, **kw):
-    return evaluate_condition(_cond(), observations, NOW, CUTOFF, window, **kw)
+@pytest.fixture
+def env():
+    e = _Env()
+    yield e
+    e.repo.close()
 
 
-def test_same_snapshot_positive_and_authoritative_negative_is_conflict() -> None:
-    p = _obs(observation_type="positive")
-    n = _obs(observation_type="authoritative_negative", ingestion_seq=2)
+def test_default_identity_is_fail_closed(env) -> None:
+    p, n = env.trusted("positive"), env.trusted("authoritative_negative")
+    assert default_identity(p) is None
+    assert not is_irreconcilable(p, n, _cond())  # no resolver => no conflict
+    assert is_irreconcilable(p, n, _cond(), env.identity)
+
+
+def test_same_snapshot_positive_and_authoritative_negative_is_conflict(env) -> None:
+    p = env.trusted("positive")
+    n = env.trusted("authoritative_negative")
     for window in (OPEN, EXPIRED):
-        result = _eval([p, n], window)
+        result = env.eval([p, n], window)
         assert result.result == "INCONCLUSIVE"
         finding = result.conflict_finding
         assert finding is not None and finding.kind == "conflict"
@@ -63,88 +100,79 @@ def test_same_snapshot_positive_and_authoritative_negative_is_conflict() -> None
         assert finding.condition_id == "cnd_target"
 
 
-def test_different_logical_time_transition_is_satisfied_not_conflict() -> None:
-    n = _obs(observation_type="authoritative_negative", capture_ts=T1)
-    p = _obs(observation_type="positive", capture_ts=T2, ingestion_seq=2)
-    result = _eval([n, p])
+def test_different_snapshot_transition_is_satisfied_not_conflict(env) -> None:
+    n = env.trusted("authoritative_negative", snapshot="snap-A", capture_ts=T1)
+    p = env.trusted("positive", snapshot="snap-B", capture_ts=T2)
+    result = env.eval([n, p])
     assert result.result == "SATISFIED"
     assert result.conflict_finding is None
-    assert not is_irreconcilable(p, n, _cond())
+    assert not is_irreconcilable(p, n, _cond(), env.identity)
 
 
-def test_provisional_negative_then_positive_is_satisfied() -> None:
-    prov = _obs(observation_type="provisional_negative", capture_ts=T1)
-    p = _obs(observation_type="positive", capture_ts=T2, ingestion_seq=2)
-    result = _eval([prov, p])
-    assert result.result == "SATISFIED"
-    assert result.conflict_finding is None
-
-
-def test_equal_timestamp_but_different_snapshot_is_not_conflict() -> None:
-    """Equal capture_ts is not sufficient: a server-stamped snapshot token differs."""
-    p = _obs(observation_type="positive")
-    n = _obs(observation_type="authoritative_negative", ingestion_seq=2)
-    tokens = {p.id: "snap-A", n.id: "snap-B"}
-    identity = TrustedProvenanceIdentity(snapshot_token=lambda o: tokens.get(o.id))
-    result = _eval([p, n], identity=identity)
+def test_provisional_negative_then_positive_is_satisfied(env) -> None:
+    prov = env.trusted("provisional_negative", snapshot="snap-A", capture_ts=T1)
+    p = env.trusted("positive", snapshot="snap-B", capture_ts=T2)
+    result = env.eval([prov, p])
     assert result.result == "SATISFIED"
     assert result.conflict_finding is None
 
 
-def test_equal_timestamp_different_source_of_truth_is_not_conflict() -> None:
-    identity = TrustedProvenanceIdentity(trusted_sources={INDEPENDENT_CHECKER_SOURCE, "replica"})
-    p = _obs(observation_type="positive")
-    n = _obs(observation_type="authoritative_negative", source="replica", ingestion_seq=2)
+def test_equal_timestamp_but_different_snapshot_is_not_conflict(env) -> None:
+    """Equal capture_ts is not sufficient: the server snapshot ids differ."""
+    p = env.trusted("positive", snapshot="snap-A")
+    n = env.trusted("authoritative_negative", snapshot="snap-B")
     assert p.capture_ts == n.capture_ts
-    assert not is_irreconcilable(p, n, _cond(), identity)
+    result = env.eval([p, n])
+    assert result.result == "SATISFIED"
+    assert result.conflict_finding is None
 
 
-def test_server_token_can_make_different_timestamps_same_snapshot() -> None:
-    """The seam is strengthenable: a shared server token wins over timestamps."""
-    p = _obs(observation_type="positive", capture_ts=T2)
-    n = _obs(observation_type="authoritative_negative", capture_ts=T1, ingestion_seq=2)
-    identity = TrustedProvenanceIdentity(snapshot_token=lambda o: "snap-X")
-    assert is_irreconcilable(p, n, _cond(), identity)
+def test_equal_timestamp_different_source_of_truth_is_not_conflict(env) -> None:
+    p = env.trusted("positive", sot="run-db-1")
+    n = env.trusted("authoritative_negative", sot="run-db-2")
+    assert p.capture_ts == n.capture_ts and p.snapshot_id == n.snapshot_id
+    assert not is_irreconcilable(p, n, _cond(), env.identity)
 
 
-def test_untrusted_timestamp_observation_cannot_create_or_suppress_conflict() -> None:
-    p = _obs(observation_type="positive")
-    bad_n = _obs(observation_type="authoritative_negative", timestamp_trusted=False)
-    # Cannot create a conflict: excluded by admissibility, positive stands alone.
-    assert _eval([p, bad_n]).result == "SATISFIED"
-    assert not is_irreconcilable(p, bad_n, _cond())
-    # Cannot suppress one: an untrusted extra observation does not hide a real clash.
-    n = _obs(observation_type="authoritative_negative", ingestion_seq=2)
-    bad_p = _obs(observation_type="positive", timestamp_trusted=False, ingestion_seq=3)
-    assert _eval([p, n, bad_p]).result == "INCONCLUSIVE"
+def test_server_snapshot_id_can_make_different_timestamps_same_snapshot(env) -> None:
+    """The server snapshot id, not capture_ts, decides sameness."""
+    p = env.trusted("positive", capture_ts=T2)
+    n = env.trusted("authoritative_negative", capture_ts=T1)
+    assert is_irreconcilable(p, n, _cond(), env.identity)
 
 
-def test_client_free_text_labels_cannot_manufacture_or_suppress_conflict() -> None:
-    # Manufacture: different snapshots, but payloads claim identical snapshot labels.
-    p = _obs(observation_type="positive", capture_ts=T2, payload={"snapshot": "S", "source": "db"})
-    n = _obs(
-        observation_type="authoritative_negative",
-        capture_ts=T1,
-        ingestion_seq=2,
-        payload={"snapshot": "S", "source": "db"},
+def test_untrusted_timestamp_observation_cannot_create_or_suppress_conflict(env) -> None:
+    p = env.trusted("positive")
+    bad_n = env.trusted("authoritative_negative", timestamp_trusted=False)
+    assert env.eval([p, bad_n]).result == "SATISFIED"
+    assert not is_irreconcilable(p, bad_n, _cond(), env.identity)
+    n = env.trusted("authoritative_negative")
+    bad_p = env.trusted("positive", timestamp_trusted=False)
+    assert env.eval([p, n, bad_p]).result == "INCONCLUSIVE"
+
+
+def test_client_free_text_labels_cannot_manufacture_or_suppress_conflict(env) -> None:
+    # Manufacture: different server snapshots, payloads claim an identical snapshot label.
+    p = env.trusted("positive", snapshot="snap-A", payload={"snapshot": "S", "source": "db"})
+    n = env.trusted(
+        "authoritative_negative", snapshot="snap-B", payload={"snapshot": "S", "source": "db"}
     )
-    assert _eval([p, n]).result == "SATISFIED"
-    # Suppress: same snapshot, but payloads claim different snapshot labels.
-    p2 = _obs(observation_type="positive", payload={"snapshot": "A"})
-    n2 = _obs(observation_type="authoritative_negative", ingestion_seq=2, payload={"snapshot": "B"})
-    assert _eval([p2, n2]).result == "INCONCLUSIVE"
-    # An untrusted free-text source label yields no identity: no conflict manufactured.
-    n3 = _obs(observation_type="authoritative_negative", source="attacker-label", ingestion_seq=3)
-    assert TrustedProvenanceIdentity()(n3) is None
-    assert not is_irreconcilable(p2, n3, _cond())
+    assert env.eval([p, n]).result == "SATISFIED"
+    # Suppress: same server snapshot, payloads claim different snapshot labels.
+    p2 = env.trusted("positive", payload={"snapshot": "A"})
+    n2 = env.trusted("authoritative_negative", payload={"snapshot": "B"})
+    assert env.eval([p2, n2]).result == "INCONCLUSIVE"
+    # A client-built observation (checker label, no tag) has no identity.
+    n3 = env.plain("authoritative_negative")
+    assert env.identity(n3) is None
+    assert not is_irreconcilable(p2, n3, _cond(), env.identity)
 
 
-def test_identity_key_is_independent_of_payload() -> None:
-    a = _obs(payload={"snapshot": "1"})
-    b = _obs(payload={"snapshot": "2"})
-    ident = TrustedProvenanceIdentity()
-    assert ident(a) == ident(b)
-    assert isinstance(ident(a), IdentityKey)
+def test_identity_key_is_independent_of_payload(env) -> None:
+    a = env.trusted(payload={"snapshot": "1"})
+    b = env.trusted(payload={"snapshot": "2"})
+    assert env.identity(a) == env.identity(b)
+    assert isinstance(env.identity(a), IdentityKey)
 
 
 def _seed(conn) -> str:
@@ -169,29 +197,25 @@ def _seed(conn) -> str:
     return execution_id
 
 
-def test_superseding_later_does_not_change_earlier_asof_conflict_decision() -> None:
-    repo = EvidenceRepository.open_memory(clock=ManualClock(start=NOW))
-    exec_id = _seed(repo.connection)
-
-    def _store(otype: str) -> Observation:
-        return repo.insert_observation(
-            _obs(execution_id=exec_id, observation_type=otype, ingestion_seq=0)
-        )
-
-    p = _store("positive")
-    n = _store("authoritative_negative")
+def test_superseding_later_does_not_change_earlier_asof_conflict_decision(env) -> None:
+    repo = env.repo
+    p = env.trusted("positive")
+    n = env.trusted("authoritative_negative")
     c1 = repo.committed_seq_cutoff()
     resolver = repository_status_as_of(repo)
 
     c2 = repo.supersede_observation(n.id, new_status="superseded")
     assert c2 > c1
     obs = [repo.get_observation(p.id), repo.get_observation(n.id)]
+    assert all(env.identity(o) is not None for o in obs)  # read-back keeps the tag
 
-    before = evaluate_condition(_cond(), obs, NOW, c1, OPEN, status_as_of=resolver)
+    def run(cutoff):
+        return evaluate_condition(
+            _cond(), obs, NOW, cutoff, OPEN, status_as_of=resolver, identity=env.identity
+        )
+
+    before = run(c1)
     assert before.result == "INCONCLUSIVE" and before.conflict_finding is not None
-    after = evaluate_condition(_cond(), obs, NOW, c2, OPEN, status_as_of=resolver)
+    after = run(c2)
     assert after.result == "SATISFIED" and after.conflict_finding is None
-    # Re-evaluating as-of the earlier cutoff is unchanged by the later supersession.
-    again = evaluate_condition(_cond(), obs, NOW, c1, OPEN, status_as_of=resolver)
-    assert again.result == before.result
-    repo.close()
+    assert run(c1).result == before.result

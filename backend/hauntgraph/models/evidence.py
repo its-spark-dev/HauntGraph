@@ -132,6 +132,14 @@ class Observation(BaseModel):
     status: ObservationStatus = "active"
     #: Allowlisted/redacted payload. A plain dict placeholder for now.
     payload: dict = Field(default_factory=dict)
+    #: Task 6.4 server-controlled provenance tag. ``None`` unless the repository's
+    #: trusted checker path stamped it. NEVER trusted from the model alone: the
+    #: generic insert discards these, and identity is derived only after the
+    #: repository's verifier validates ``provenance_mac``.
+    producer_id: str | None = None
+    source_of_truth_id: str | None = None
+    snapshot_id: str | None = None
+    provenance_mac: str | None = None
 
 
 class ToolInvocation(BaseModel):
