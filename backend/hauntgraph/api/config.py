@@ -8,6 +8,9 @@ or from ``create_app(...)`` arguments. Nothing in a request can choose a path.
   import time).
 * ``HAUNTGRAPH_GIT_REPO``: a server-readable Git repository used to verify fix
   claims. Default: none, so every fix claim stays ``unverified``.
+* ``HAUNTGRAPH_LIMITS``: ``public_demo`` (default, limits ON) or ``unlimited`` (local
+  development only). ``HAUNTGRAPH_TRUSTED_PROXIES``: comma-separated peer IPs whose
+  ``X-Forwarded-For`` is honoured (default none: the header is ignored).
 """
 
 from __future__ import annotations
@@ -15,9 +18,14 @@ from __future__ import annotations
 import os
 import tempfile
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from hauntgraph.api.capacity import RunSlots
+from hauntgraph.api.limits import ApiLimits
+from hauntgraph.api.sweep import sweep_stale_report_dbs
 
 ENV_EVIDENCE_DB = "HAUNTGRAPH_EVIDENCE_DB"
 ENV_GIT_REPO = "HAUNTGRAPH_GIT_REPO"
@@ -38,7 +46,10 @@ class ApiSettings:
 
     db_path: Path | None = None
     git_repo_path: Path | None = None
+    limits: ApiLimits = field(default_factory=ApiLimits)
+    slots: RunSlots = field(default_factory=lambda: RunSlots(None), repr=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    _last_sweep: float = field(default=float("-inf"), repr=False)
     #: Serialises the get-or-create of the shared scenario contract in this process.
     contract_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
@@ -50,15 +61,31 @@ class ApiSettings:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
             return self.db_path
 
+    def maybe_sweep(self) -> int:
+        """Sweep stale report DBs at most once per interval (no-op when disabled)."""
+        limits = self.limits
+        if not limits.sweep_enabled:
+            return 0
+        with self._lock:
+            now = time.monotonic()
+            if now - self._last_sweep < limits.sweep_interval_seconds:
+                return 0
+            self._last_sweep = now
+        return sweep_stale_report_dbs(limits.stale_report_seconds)
+
 
 def settings_from_env(
     db_path: str | os.PathLike[str] | None = None,
     git_repo_path: str | os.PathLike[str] | None = None,
+    limits: ApiLimits | None = None,
 ) -> ApiSettings:
     """Build settings from explicit arguments, falling back to the environment."""
     raw_db = db_path if db_path is not None else os.environ.get(ENV_EVIDENCE_DB)
     raw_git = git_repo_path if git_repo_path is not None else os.environ.get(ENV_GIT_REPO)
+    resolved = limits if limits is not None else ApiLimits.from_env()
     return ApiSettings(
         db_path=Path(raw_db) if raw_db else None,
         git_repo_path=Path(raw_git) if raw_git else None,
+        limits=resolved,
+        slots=RunSlots(resolved.max_concurrent_runs),
     )

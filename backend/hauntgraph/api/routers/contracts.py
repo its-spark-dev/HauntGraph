@@ -50,6 +50,10 @@ def _build_unvalidated(body: OutcomeContractCreate) -> OutcomeContract:
 
 @router.post("/contracts", response_model=OutcomeContract)
 def create_contract(body: OutcomeContractCreate, settings: SettingsDep) -> OutcomeContract:
+    if settings.limits.fixture_only:
+        raise ApiError(
+            403, "fixture_only", "this deployment accepts only the built-in fixture scenario"
+        )
     contract = _build_unvalidated(body)
     with open_repo(settings) as repo:
         try:

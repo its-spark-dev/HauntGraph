@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 from hauntgraph.api.app import create_app
+from hauntgraph.api.limits import ENV_LIMITS, PROFILE_UNLIMITED, ApiLimits
 from hauntgraph.engine.clock import ManualClock
 from hauntgraph.orchestration.phantom_success_slice import LOGICAL_START
 from hauntgraph.store.repository import EvidenceRepository
+
+# Public-demo limits are ON by default. The pre-existing API tests exercise behaviour, not
+# limits, so they opt out explicitly: this module is imported by every one of them, and
+# the profile makes their direct ``create_app(...)`` calls unlimited. Tests of the limits
+# themselves (test_public_demo_*.py) always pass explicit ``ApiLimits``.
+os.environ[ENV_LIMITS] = PROFILE_UNLIMITED
 
 SCENARIO_URL = "/scenarios/phantom_success/run"
 
@@ -29,7 +37,7 @@ FORBIDDEN_KEYS = {
 
 
 def make_client(db: Path) -> TestClient:
-    return TestClient(create_app(db_path=db))
+    return TestClient(create_app(db_path=db, limits=ApiLimits.unlimited()))
 
 
 def run(client: TestClient, impl: str, *, fault: str = "on", seed: int = 1234) -> dict[str, Any]:
