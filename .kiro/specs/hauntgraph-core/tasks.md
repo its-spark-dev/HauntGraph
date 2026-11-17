@@ -159,7 +159,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R2, R3_
 
 - [ ] 7. Verdict engine Stage 2 — aggregation, and Claim_Alignment
-  - [ ] 7.1 Aggregation precedence
+  - [x] 7.1 Aggregation precedence
     - Implement `aggregate` over required conditions with precedence VIOLATION > INCONCLUSIVE > PENDING > VERIFIED; a satisfied condition with an open window still yields VERIFIED
     - **Completion check:** `test_aggregation_precedence` passes reproducing all worked examples (VIOLATION+INCONCLUSIVE→VIOLATION; INCONCLUSIVE+PENDING→INCONCLUSIVE; PENDING+rest SATISFIED→PENDING; all SATISFIED w/ open window→VERIFIED)
     - **Priority:** P0

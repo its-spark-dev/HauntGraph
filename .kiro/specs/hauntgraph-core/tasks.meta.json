@@ -353,6 +353,16 @@
         "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794892905503
+      },
+      {
+        "executionId": "3efed27f-af85-4c9a-a5b0-f53ca2805332",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794893374069
+      },
+      {
+        "executionId": "3efed27f-af85-4c9a-a5b0-f53ca2805332",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794894558394
       }
     ],
     "6.3 Flagship provisional/authoritative negative + delayed consistency": [
@@ -365,6 +375,16 @@
         "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794892905554
+      },
+      {
+        "executionId": "3efed27f-af85-4c9a-a5b0-f53ca2805332",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794893993268
+      },
+      {
+        "executionId": "3efed27f-af85-4c9a-a5b0-f53ca2805332",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794894557837
       }
     ],
     "6. Verdict engine Stage 1 — per-condition evaluation": [
@@ -372,6 +392,18 @@
         "executionId": "52eaa557-eb76-4fd6-aa38-e9ee551caf4d",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794892905584
+      }
+    ],
+    "7.1 Aggregation precedence": [
+      {
+        "executionId": "3efed27f-af85-4c9a-a5b0-f53ca2805332",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794894561328
+      },
+      {
+        "executionId": "3efed27f-af85-4c9a-a5b0-f53ca2805332",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794895010887
       }
     ]
   }
