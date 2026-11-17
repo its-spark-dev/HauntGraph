@@ -215,3 +215,22 @@ def test_observation_payload_survives_redaction_allowlist(db):
     )
     assert err.observation_type == "checker_error"
     assert set(err.payload) == {"error", "note", "source", "checked_at"}
+
+
+def test_is_fixture_round_trips_and_defaults_false(db):
+    clock = ManualClock(start=datetime(2025, 1, 1, 12, 0, 0, tzinfo=UTC))
+    repo = EvidenceRepository.open_memory(clock=clock)
+    try:
+        execution_id = _seed_execution(repo)
+        for flag in (False, True):
+            kwargs = {} if flag is False else {"is_fixture": True}
+            checker = IndependentChecker(
+                db=db, repo=repo, clock=clock, condition=_COND, contract_version="1", **kwargs
+            )
+            obs = checker.check(
+                execution_id=execution_id, window_start=clock.now(), window_ms=_WINDOW_MS
+            )
+            assert obs.is_fixture is flag
+            assert repo.get_observation(obs.id).is_fixture is flag
+    finally:
+        repo.close()

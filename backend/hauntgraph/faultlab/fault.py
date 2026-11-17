@@ -91,6 +91,10 @@ class SeededFaultPolicy:
     enabled: bool = True
     #: Which 1-based attempt the transient fault lands on when enabled.
     fault_on_attempt: int = 1
+    #: When ``True`` (and enabled) EVERY attempt faults, modelling a persistent
+    #: failure that no bounded retry can recover from (Task 9.4). Defaults to
+    #: ``False`` so the original single-attempt behaviour is unchanged.
+    fault_every_attempt: bool = False
 
     def faults(self, attempt_number: int) -> bool:
         """Return whether ``attempt_number`` (1-based) should be faulted.
@@ -104,6 +108,8 @@ class SeededFaultPolicy:
         """
         if not self.enabled:
             return False
+        if self.fault_every_attempt:
+            return True
         return attempt_number == self.fault_on_attempt
 
 

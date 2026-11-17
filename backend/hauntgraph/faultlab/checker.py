@@ -86,8 +86,17 @@ class IndependentChecker:
         clock: VirtualClock,
         condition: ContractCondition,
         contract_version: str,
+        is_fixture: bool = False,
     ) -> None:
-        """Bind the report DB, repository, clock and ONE (condition, version)."""
+        """Bind the report DB, repository, clock and ONE (condition, version).
+
+        ``is_fixture`` is stamped on EVERY Observation this checker writes
+        (including ``checker_error``). It defaults to False on purpose: a future
+        checker over a real artifact must not be mislabeled as a fixture. Scenario
+        code passes True (see ``phantom_success.make_scenario_checker``). The flag
+        is a labeling flag only; it is not covered by the provenance MAC.
+        """
+        self._is_fixture = is_fixture
         self._condition = condition.model_copy(deep=True)
         self._contract_version = contract_version
         self._binding = condition_binding_digest(self._condition, contract_version)
@@ -189,6 +198,7 @@ class IndependentChecker:
             ingestion_ts=capture_ts,
             audit_ts=datetime.now(UTC),
             classification="Recorded_Fact",
+            is_fixture=self._is_fixture,
             payload=payload,
         )
         if snapshot_id is None:
