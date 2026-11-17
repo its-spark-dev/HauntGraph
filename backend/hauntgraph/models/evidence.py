@@ -139,6 +139,9 @@ class Observation(BaseModel):
     producer_id: str | None = None
     source_of_truth_id: str | None = None
     snapshot_id: str | None = None
+    #: sha256 digest binding this observation to ONE (condition, contract
+    #: version, predicate) proposition; see ``engine.identity.condition_binding_digest``.
+    condition_binding: str | None = None
     provenance_mac: str | None = None
 
 

@@ -49,6 +49,8 @@ no method converts one record type into another.
 
 **Server-controlled provenance (Task 6.4).** Observations may carry a nullable
 provenance tag (``producer_id``, ``source_of_truth_id``, ``snapshot_id``,
+``condition_binding`` (Preflight 2; MAC label ``hg-provenance-v3``; existing dev
+DBs need a clean reset),
 ``provenance_mac``). The generic :meth:`EvidenceRepository.insert_observation`
 always stores it NULL; only the capability from
 :meth:`EvidenceRepository.trusted_observation_writer` can write a valid tag. The
@@ -113,7 +115,7 @@ CREATE TABLE IF NOT EXISTS provenance_key (
 );
 """
 
-_MAC_VERSION = "hg-provenance-v2"
+_MAC_VERSION = "hg-provenance-v3"
 
 
 def _provenance_mac(
@@ -125,6 +127,7 @@ def _provenance_mac(
     producer_id: str,
     source_of_truth_id: str,
     snapshot_id: str,
+    condition_binding: str,
     observation_type: str,
     capture_ts: datetime,
     timestamp_trusted: bool,
@@ -143,6 +146,7 @@ def _provenance_mac(
             producer_id,
             source_of_truth_id,
             snapshot_id,
+            condition_binding,
             observation_type,
             _iso(capture_ts),
             bool(timestamp_trusted),
@@ -336,9 +340,9 @@ class EvidenceRepository:
         return self._insert_observation_row(obs, snapshot=None)
 
     def _insert_observation_row(
-        self, obs: Observation, *, snapshot: tuple[str, str, str] | None
+        self, obs: Observation, *, snapshot: tuple[str, str, str, str] | None
     ) -> Observation:
-        """Insert one observation; ``snapshot`` = (producer, source_of_truth, snapshot).
+        """Insert one observation; ``snapshot`` = (producer, source_of_truth, snapshot, binding).
 
         ``snapshot`` is supplied only by :class:`TrustedObservationWriter`. When
         ``None`` the provenance columns are forced to NULL regardless of what
@@ -357,14 +361,16 @@ class EvidenceRepository:
                 "producer_id": None,
                 "source_of_truth_id": None,
                 "snapshot_id": None,
+                "condition_binding": None,
                 "provenance_mac": None,
             }
             if snapshot is not None:
-                producer_id, source_of_truth_id, snapshot_id = snapshot
+                producer_id, source_of_truth_id, snapshot_id, condition_binding = snapshot
                 tag = {
                     "producer_id": producer_id,
                     "source_of_truth_id": source_of_truth_id,
                     "snapshot_id": snapshot_id,
+                    "condition_binding": condition_binding,
                     "provenance_mac": _provenance_mac(
                         self._provenance_key,
                         observation_id=obs.id,
@@ -373,6 +379,7 @@ class EvidenceRepository:
                         producer_id=producer_id,
                         source_of_truth_id=source_of_truth_id,
                         snapshot_id=snapshot_id,
+                        condition_binding=condition_binding,
                         observation_type=obs.observation_type,
                         capture_ts=obs.capture_ts,
                         timestamp_trusted=obs.timestamp_trusted,
@@ -391,8 +398,8 @@ class EvidenceRepository:
                 "(id, execution_id, condition_id, source, observation_type, "
                 " capture_ts, ingestion_seq, ingestion_ts, audit_ts, is_fixture, "
                 " timestamp_trusted, classification, status, superseded_at_seq, payload_json, "
-                " producer_id, source_of_truth_id, snapshot_id, provenance_mac) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " producer_id, source_of_truth_id, snapshot_id, condition_binding, provenance_mac) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     stored.id,
                     stored.execution_id,
@@ -412,6 +419,7 @@ class EvidenceRepository:
                     stored.producer_id,
                     stored.source_of_truth_id,
                     stored.snapshot_id,
+                    stored.condition_binding,
                     stored.provenance_mac,
                 ),
             )
@@ -458,6 +466,7 @@ class EvidenceRepository:
             producer_id=row["producer_id"],
             source_of_truth_id=row["source_of_truth_id"],
             snapshot_id=row["snapshot_id"],
+            condition_binding=row["condition_binding"],
             provenance_mac=row["provenance_mac"],
         )
 
@@ -858,7 +867,12 @@ class TrustedObservationWriter:
         self._repo = repo
 
     def insert_checker_observation(
-        self, obs: Observation, *, source_of_truth_id: str, snapshot_id: str
+        self,
+        obs: Observation,
+        *,
+        source_of_truth_id: str,
+        snapshot_id: str,
+        condition_binding: str,
     ) -> Observation:
         """Insert ``obs`` as the independent checker, tagged with the given identity.
 
@@ -867,12 +881,17 @@ class TrustedObservationWriter:
         Any provenance fields already on ``obs`` are ignored. ``source`` is
         re-stamped to the shared checker constant.
         """
-        if not source_of_truth_id or not snapshot_id:
-            raise ValueError("source_of_truth_id and snapshot_id are required")
+        if not source_of_truth_id or not snapshot_id or not condition_binding:
+            raise ValueError("source_of_truth_id, snapshot_id and condition_binding are required")
         stamped = obs.model_copy(update={"source": INDEPENDENT_CHECKER_SOURCE})
         return self._repo._insert_observation_row(
             stamped,
-            snapshot=(INDEPENDENT_CHECKER_SOURCE, source_of_truth_id, snapshot_id),
+            snapshot=(
+                INDEPENDENT_CHECKER_SOURCE,
+                source_of_truth_id,
+                snapshot_id,
+                condition_binding,
+            ),
         )
 
 
@@ -891,8 +910,9 @@ class ProvenanceVerifier:
         producer_id = observation.producer_id
         source_of_truth_id = observation.source_of_truth_id
         snapshot_id = observation.snapshot_id
+        condition_binding = observation.condition_binding
         mac = observation.provenance_mac
-        if not (producer_id and source_of_truth_id and snapshot_id and mac):
+        if not (producer_id and source_of_truth_id and snapshot_id and condition_binding and mac):
             return False
         expected = _provenance_mac(
             self._key,
@@ -902,6 +922,7 @@ class ProvenanceVerifier:
             producer_id=producer_id,
             source_of_truth_id=source_of_truth_id,
             snapshot_id=snapshot_id,
+            condition_binding=condition_binding,
             observation_type=observation.observation_type,
             capture_ts=observation.capture_ts,
             timestamp_trusted=observation.timestamp_trusted,

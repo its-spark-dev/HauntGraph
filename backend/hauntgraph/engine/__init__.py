@@ -34,11 +34,13 @@ from hauntgraph.engine.identity import (
     IdentityKey,
     SnapshotIdentity,
     TrustedProvenanceIdentity,
+    condition_binding_digest,
     is_irreconcilable,
 )
 from hauntgraph.engine.stage1 import ConditionEvaluation, evaluate_condition
 
 __all__ = [
+    "condition_binding_digest",
     "AcceleratedClock",
     "AmbiguousVersionBindingError",
     "ConditionEvaluation",

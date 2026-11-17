@@ -150,6 +150,7 @@ def test_end_to_end_evaluation_before_and_after_supersession() -> None:
         _obs(exe, source=INDEPENDENT_CHECKER_SOURCE).model_copy(update={"capture_ts": now}),
         source_of_truth_id="db_1",
         snapshot_id="snap_1",
+        condition_binding="binding_1",
     )
 
     def evaluate(cutoff: int):

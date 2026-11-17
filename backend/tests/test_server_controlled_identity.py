@@ -18,6 +18,7 @@ from hauntgraph.engine.clock import ManualClock
 from hauntgraph.engine.identity import (
     INDEPENDENT_CHECKER_SOURCE,
     TrustedProvenanceIdentity,
+    condition_binding_digest,
     is_irreconcilable,
 )
 from hauntgraph.engine.stage1 import evaluate_condition
@@ -32,6 +33,7 @@ from hypothesis import strategies as st
 WINDOW_MS = 5000
 COND_ID = "cnd_target"
 T0 = datetime(2025, 1, 1, 12, 0, 0, tzinfo=UTC)
+CONTRACT_VERSION = "1"
 
 
 def _cond() -> ContractCondition:
@@ -97,19 +99,28 @@ def lab() -> Iterator[tuple[RunReportDB, ManualClock, EvidenceRepository, str, I
     with RunReportDB.create() as db:
         repo = EvidenceRepository.open_memory(clock=clock)
         exe = _seed(repo)
-        yield db, clock, repo, exe, IndependentChecker(db=db, repo=repo, clock=clock)
+        yield db, clock, repo, exe, _checker(db, repo, clock)
         repo.close()
 
 
-def _check(checker, exe, start, **kw) -> Observation:
-    return checker.check(
-        execution_id=exe, window_start=start, window_ms=WINDOW_MS, condition_id=COND_ID, **kw
+def _checker(db, repo, clock) -> IndependentChecker:
+    return IndependentChecker(
+        db=db, repo=repo, clock=clock, condition=_cond(), contract_version=CONTRACT_VERSION
     )
 
 
-def _trusted(repo, exe, otype="positive", snapshot="snap-A", sot="run-1", **kw) -> Observation:
+def _check(checker, exe, start, **kw) -> Observation:
+    return checker.check(execution_id=exe, window_start=start, window_ms=WINDOW_MS, **kw)
+
+
+def _trusted(
+    repo, exe, otype="positive", snapshot="snap-A", sot="run-1", binding=None, **kw
+) -> Observation:
     return repo.trusted_observation_writer().insert_checker_observation(
-        _obs(exe, otype, **kw), source_of_truth_id=sot, snapshot_id=snapshot
+        _obs(exe, otype, **kw),
+        source_of_truth_id=sot,
+        snapshot_id=snapshot,
+        condition_binding=binding or condition_binding_digest(_cond(), CONTRACT_VERSION),
     )
 
 
@@ -137,17 +148,19 @@ def test_generic_insert_discards_forged_provenance(env) -> None:
         producer_id=INDEPENDENT_CHECKER_SOURCE,
         source_of_truth_id="run-1",
         snapshot_id="snap-A",
+        condition_binding=genuine.condition_binding,
         provenance_mac=genuine.provenance_mac,
     )
     stored = repo.insert_observation(forged)
     assert (stored.producer_id, stored.source_of_truth_id) == (None, None)
     assert (stored.snapshot_id, stored.provenance_mac) == (None, None)
+    assert stored.condition_binding is None  # the generic path cannot supply a binding
     row = repo.connection.execute(
-        "SELECT producer_id, source_of_truth_id, snapshot_id, provenance_mac "
+        "SELECT producer_id, source_of_truth_id, snapshot_id, condition_binding, provenance_mac "
         "FROM observation WHERE id = ?",
         (stored.id,),
     ).fetchone()
-    assert tuple(row) == (None, None, None, None)
+    assert tuple(row) == (None, None, None, None, None)
     assert ident(repo.get_observation(stored.id)) is None
     # The same applies to the import path, which delegates to the generic insert.
     imported = repo.ingest_imported_observation(forged.model_copy(update={"id": new_id("obs_")}))
@@ -211,7 +224,7 @@ def test_different_committed_states_of_same_db_are_distinct_snapshots(lab) -> No
     assert {o.source_of_truth_id for o in (empty_1, one, two)} == {db.report_db_identity}
     # Different run DB, same (empty) state => different snapshot identity.
     with RunReportDB.create() as other:
-        other_checker = IndependentChecker(db=other, repo=repo, clock=clock)
+        other_checker = _checker(other, repo, clock)
         other_obs = _check(other_checker, exe, start)
     assert other_obs.snapshot_id != empty_1.snapshot_id
 
@@ -230,6 +243,7 @@ def test_missing_tampered_or_wrong_key_tags_yield_no_identity(env) -> None:
         good.model_copy(update={"provenance_mac": "not-hex-é"}),
         good.model_copy(update={"provenance_mac": None}),
         good.model_copy(update={"snapshot_id": None}),
+        good.model_copy(update={"condition_binding": None}),
         good.model_copy(update={"source_of_truth_id": None}),
         good.model_copy(update={"producer_id": None}),
         good.model_copy(update={"producer_id": "other_producer"}),
@@ -256,6 +270,7 @@ _COVERED = {
     "producer_id": "someone_else",
     "source_of_truth_id": "run-other",
     "snapshot_id": "snap-other",
+    "condition_binding": "b" * 64,
     "observation_type": "authoritative_negative",
     "capture_ts": datetime(2030, 1, 1, tzinfo=UTC),
     "timestamp_trusted": False,
@@ -276,6 +291,7 @@ def test_tampering_after_storage_invalidates_verification(env) -> None:
     for column, value in (
         ("observation_type", "authoritative_negative"),
         ("snapshot_id", "snap-tampered"),
+        ("condition_binding", "c" * 64),
     ):
         good = _trusted(repo, exe, "positive")
         assert ident(repo.get_observation(good.id)) is not None
@@ -324,7 +340,15 @@ def test_trusted_observation_round_trips_and_verifies(env) -> None:
 
 @settings(max_examples=40, deadline=None)
 @given(
-    field=st.sampled_from(["producer_id", "source_of_truth_id", "snapshot_id", "provenance_mac"]),
+    field=st.sampled_from(
+        [
+            "producer_id",
+            "source_of_truth_id",
+            "snapshot_id",
+            "condition_binding",
+            "provenance_mac",
+        ]
+    ),
     value=st.text(min_size=1, max_size=20),
 )
 def test_property_any_replaced_tag_field_fails_verification(field, value) -> None:

@@ -10,7 +10,8 @@ checker cannot produce the case; each such test says so in its docstring.
 
 What the real checker cannot produce: an ``authoritative_negative`` before the
 deadline (it emits only ``provisional_negative`` while ``now < expiry``), two
-contradictory observations over one committed state without a second predicate,
+opposing observations with the SAME binding over one committed state (one honest
+checker has one answer per predicate),
 an untrusted-timestamp observation, and observations with forged / missing
 provenance.
 
@@ -33,6 +34,7 @@ from hauntgraph.engine.clock import AcceleratedClock, ManualClock, VirtualClock
 from hauntgraph.engine.identity import (
     INDEPENDENT_CHECKER_SOURCE,
     TrustedProvenanceIdentity,
+    condition_binding_digest,
     is_irreconcilable,
 )
 from hauntgraph.engine.stage1 import ConditionEvaluation, evaluate_condition
@@ -50,11 +52,21 @@ from hauntgraph.store.repository import EvidenceRepository
 WINDOW_MS = 5000
 COND_ID = "cnd_target"
 SOURCE = "report_db.rows"
+CONTRACT_VERSION = "1"
 
 
 def _cond() -> ContractCondition:
     return ContractCondition(
         id=COND_ID, observable_source=SOURCE, predicate=Predicate(operator="exists")
+    )
+
+
+def _equals_cond(expected: str) -> ContractCondition:
+    """Same condition id as ``_cond()``, different predicate (a different proposition)."""
+    return ContractCondition(
+        id=COND_ID,
+        observable_source=SOURCE,
+        predicate=Predicate(operator="equals", expected=expected),
     )
 
 
@@ -93,13 +105,18 @@ class Env:
         return self.clock.window_expiry(self.start, WINDOW_MS)
 
     # -- real-checker helpers -------------------------------------------
-    def check(self, expected_content: str | None = None) -> Observation:
-        return self.checker.check(
-            execution_id=self.exe,
-            window_start=self.start,
-            window_ms=WINDOW_MS,
-            condition_id=COND_ID,
-            expected_content=expected_content,
+    def check(self, checker: IndependentChecker | None = None) -> Observation:
+        return (checker or self.checker).check(
+            execution_id=self.exe, window_start=self.start, window_ms=WINDOW_MS
+        )
+
+    def checker_for(self, cond: ContractCondition) -> IndependentChecker:
+        return IndependentChecker(
+            db=self.db,
+            repo=self.repo,
+            clock=self.clock,
+            condition=cond,
+            contract_version=CONTRACT_VERSION,
         )
 
     def commit_row(self) -> None:
@@ -131,7 +148,13 @@ class Env:
         self.clock.advance(WINDOW_MS)
 
     # -- constructed (trusted-writer) observation -----------------------
-    def trusted(self, otype: str, snapshot: str, capture_ts: datetime | None = None) -> Observation:
+    def trusted(
+        self,
+        otype: str,
+        snapshot: str,
+        capture_ts: datetime | None = None,
+        binding: str | None = None,
+    ) -> Observation:
         ts = capture_ts or self.clock.now()
         return self.repo.trusted_observation_writer().insert_checker_observation(
             Observation(
@@ -146,6 +169,7 @@ class Env:
             ),
             source_of_truth_id=self.db.report_db_identity,
             snapshot_id=snapshot,
+            condition_binding=binding or condition_binding_digest(_cond(), CONTRACT_VERSION),
         )
 
     def untagged(self, otype: str, **extra) -> Observation:
@@ -195,9 +219,10 @@ def _make_env(clock: VirtualClock) -> Iterator[Env]:
     with RunReportDB.create() as db:
         repo = EvidenceRepository.open_memory(clock=clock)
         exe = _seed(repo)
-        yield Env(
-            db, clock, repo, exe, IndependentChecker(db=db, repo=repo, clock=clock), clock.now()
+        checker = IndependentChecker(
+            db=db, repo=repo, clock=clock, condition=_cond(), contract_version=CONTRACT_VERSION
         )
+        yield Env(db, clock, repo, exe, checker, clock.now())
         repo.close()
 
 
@@ -264,23 +289,26 @@ def test_row_checker_error_alongside_authoritative_negative_never_violation(env:
 # ===========================================================================
 
 
-def test_row_same_snapshot_conflict_real_checker_expired(env: Env) -> None:
-    """One committed state, two predicates, both read at the deadline (real checker)."""
+def test_row_different_predicates_same_state_real_checker_not_a_conflict(env: Env) -> None:
+    """One committed state, two predicates (real checker): different bindings,
+    so different propositions. NOT a conflict; the positive decides."""
     env.to_deadline()
     env.add_row("alpha")
-    p, n = env.check("alpha"), env.check("beta")
+    p = env.check(env.checker_for(_equals_cond("alpha")))
+    n = env.check(env.checker_for(_equals_cond("beta")))
     assert (p.observation_type, n.observation_type) == ("positive", "authoritative_negative")
     assert p.snapshot_id == n.snapshot_id
+    assert p.condition_binding != n.condition_binding
     r = env.evaluate([p, n])
-    assert r.result == "INCONCLUSIVE"
-    assert r.conflict_finding is not None and r.conflict_finding.kind == "conflict"
-    assert set(r.conflict_finding.observation_ids) == {p.id, n.id}
+    assert r.conflict_finding is None
+    assert r.result == "SATISFIED"
 
 
 def test_row_same_snapshot_conflict_open_window_constructed(env: Env) -> None:
-    """CONSTRUCTED via the trusted writer: the real checker emits no
-    authoritative_negative while the window is open, so an open-window conflict
-    cannot come from it."""
+    """CONSTRUCTED via the trusted writer (same condition, same binding, same
+    snapshot, opposing types). A single honest checker cannot produce this: it
+    models an inconsistent-checker / corrupted-evidence scenario. The real
+    checker also emits no authoritative_negative while the window is open."""
     p, n = env.trusted("positive", "snap-x"), env.trusted("authoritative_negative", "snap-x")
     assert env.clock.now() < env.expiry
     r = env.evaluate([p, n])
@@ -607,14 +635,14 @@ def test_forged_provenance_cannot_create_conflict_but_still_is_evidence(env: Env
 
 
 def test_tampered_tag_cannot_suppress_a_genuine_conflict_into_violation(env: Env) -> None:
-    """A genuine same-snapshot conflict whose negative loses its valid tag is no
+    """A same-binding, same-snapshot conflict (CONSTRUCTED via the trusted writer;
+    a real checker cannot produce one) whose negative loses its valid tag is no
     longer detected as a conflict. Observed result: SATISFIED (the in-window
     positive decides); it never becomes VIOLATION because positives are checked
     before authoritative negatives."""
     env.to_deadline()
-    env.add_row("alpha")
-    p, n = env.check("alpha"), env.check("beta")
-    assert env.evaluate([p, n]).result == "INCONCLUSIVE"  # genuine: conflict
+    p, n = env.trusted("positive", "snap-t"), env.trusted("authoritative_negative", "snap-t")
+    assert env.evaluate([p, n]).result == "INCONCLUSIVE"  # same binding+snapshot: conflict
     n_tampered = n.model_copy(update={"provenance_mac": "0" * 64})
     r = env.evaluate([p, n_tampered])
     assert r.result == "SATISFIED" and r.conflict_finding is None
@@ -672,10 +700,18 @@ def _b_error_plus_positive(e: Env, state: str) -> Built:
     return [p, e.check()], None, None, None
 
 
-def _b_conflict_real(e: Env, state: str) -> Built:
+def _b_different_predicates_real(e: Env, state: str) -> Built:
     e.to_deadline()
     e.add_row("alpha")
-    return [e.check("alpha"), e.check("beta")], None, None, None
+    return (
+        [
+            e.check(e.checker_for(_equals_cond("alpha"))),
+            e.check(e.checker_for(_equals_cond("beta"))),
+        ],
+        None,
+        None,
+        None,
+    )
 
 
 def _b_conflict_constructed(e: Env, state: str) -> Built:
@@ -762,7 +798,7 @@ TABLE: list[tuple[str, Callable[[Env, str], Built], str, str]] = [
     ("checker_error", _b_error, "expired", "INCONCLUSIVE"),
     ("error+positive", _b_error_plus_positive, "open", "INCONCLUSIVE"),
     ("error+positive", _b_error_plus_positive, "expired", "INCONCLUSIVE"),
-    ("same_snapshot_conflict_real", _b_conflict_real, "expired", "INCONCLUSIVE"),
+    ("different_predicates_same_state", _b_different_predicates_real, "expired", "SATISFIED"),
     ("same_snapshot_conflict_built", _b_conflict_constructed, "open", "INCONCLUSIVE"),
     ("same_snapshot_conflict_built", _b_conflict_constructed, "expired", "INCONCLUSIVE"),
     ("provisional_then_positive", _b_prov_then_positive, "open", "SATISFIED"),

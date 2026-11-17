@@ -22,11 +22,15 @@ from hauntgraph.faultlab import (
     SeededFaultPolicy,
     execute_persistence_attempt,
 )
+from hauntgraph.models.contract import ContractCondition, Predicate
 from hauntgraph.models.ids import new_contract_id, new_id
 from hauntgraph.store.repository import EvidenceRepository
 
 _PARENT_TS = datetime(2025, 1, 1, 12, 0, 0, tzinfo=UTC).isoformat()
 _WINDOW_MS = 5000
+_COND = ContractCondition(
+    id="cnd_exists", observable_source="report_db.rows", predicate=Predicate(operator="exists")
+)
 
 
 def _seed_execution(repo: EvidenceRepository) -> str:
@@ -36,6 +40,11 @@ def _seed_execution(repo: EvidenceRepository) -> str:
     conn.execute(
         "INSERT INTO outcome_contract (id, name, version, created_at) VALUES (?, ?, ?, ?)",
         (contract_id, "phantom-success", "1", _PARENT_TS),
+    )
+    conn.execute(
+        "INSERT INTO contract_condition (id, contract_id, observable_source, predicate_json, "
+        "observation_window_ms, required) VALUES (?, ?, ?, ?, ?, ?)",
+        (_COND.id, contract_id, _COND.observable_source, '{"operator": "exists"}', _WINDOW_MS, 1),
     )
     conn.execute(
         "INSERT INTO execution "
@@ -56,7 +65,9 @@ def db() -> Iterator[RunReportDB]:
 def _setup(db: RunReportDB, clock):
     repo = EvidenceRepository.open_memory(clock=clock)
     execution_id = _seed_execution(repo)
-    checker = IndependentChecker(db=db, repo=repo, clock=clock)
+    checker = IndependentChecker(
+        db=db, repo=repo, clock=clock, condition=_COND, contract_version="1"
+    )
     return repo, execution_id, checker
 
 

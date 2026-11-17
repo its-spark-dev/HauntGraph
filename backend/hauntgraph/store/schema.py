@@ -129,16 +129,24 @@ CREATE TABLE IF NOT EXISTS observation (
     -- NULL for everything inserted through the generic path. All four are set
     -- together or all NULL. provenance_mac is an HMAC-SHA256 over the other
     -- columns (see store.repository); the key is NOT in this table.
+    -- Preflight 2: condition_binding is a sha256 digest of the (condition id,
+    -- contract version, observable source, predicate operator, expected) the
+    -- checker evaluated. It is part of the all-or-none tag and the MAC.
+    -- NOTE: this changes the observation table; existing dev databases must be
+    -- deleted and recreated (there is no migration).
     producer_id TEXT,
     source_of_truth_id TEXT,
     snapshot_id TEXT,
+    condition_binding TEXT,
     provenance_mac TEXT,
     CHECK(
         (producer_id IS NULL AND source_of_truth_id IS NULL
-            AND snapshot_id IS NULL AND provenance_mac IS NULL)
+            AND snapshot_id IS NULL AND condition_binding IS NULL
+            AND provenance_mac IS NULL)
         OR
         (producer_id IS NOT NULL AND source_of_truth_id IS NOT NULL
-            AND snapshot_id IS NOT NULL AND provenance_mac IS NOT NULL)
+            AND snapshot_id IS NOT NULL AND condition_binding IS NOT NULL
+            AND provenance_mac IS NOT NULL)
     )
 );
 CREATE INDEX IF NOT EXISTS idx_obs_exec ON observation(execution_id);

@@ -31,6 +31,8 @@ without a store. Callers wanting conflict detection pass
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -47,6 +49,33 @@ INDEPENDENT_CHECKER_SOURCE = "independent_checker"
 DEFAULT_TRUSTED_PRODUCERS: frozenset[str] = frozenset({INDEPENDENT_CHECKER_SOURCE})
 
 
+_BINDING_VERSION = "hg-binding-v1"
+
+
+def condition_binding_digest(condition: ContractCondition, contract_version: str) -> str:
+    """Deterministic sha256 hex naming ONE proposition (Preflight 2).
+
+    Digests a versioned JSON array (positional, so independent of any dict
+    ordering) of: condition id, contract version, observable source, predicate
+    operator, predicate expected. ``description`` is deliberately excluded
+    (display text). Changing any digested field changes the digest, so two
+    observations with different bindings answer different questions.
+    """
+    canonical = json.dumps(
+        [
+            _BINDING_VERSION,
+            condition.id,
+            contract_version,
+            condition.observable_source,
+            condition.predicate.operator,
+            condition.predicate.expected,
+        ],
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    return hashlib.sha256(canonical.encode("ascii")).hexdigest()
+
+
 class ProvenanceChecker(Protocol):
     """Anything that can verify an Observation's server-issued provenance tag."""
 
@@ -61,6 +90,9 @@ class IdentityKey:
     source_of_truth: tuple[str, ...]
     #: The verified, server-computed snapshot id.
     snapshot: str
+    #: The verified condition binding (the proposition evaluated). Different
+    #: bindings are different propositions and never the same identity.
+    binding: str
 
 
 #: Resolver deriving an :class:`IdentityKey` from an Observation, or ``None``
@@ -84,7 +116,8 @@ class TrustedProvenanceIdentity:
         producer_id = observation.producer_id
         source_of_truth_id = observation.source_of_truth_id
         snapshot_id = observation.snapshot_id
-        if not (producer_id and source_of_truth_id and snapshot_id):
+        binding = observation.condition_binding
+        if not (producer_id and source_of_truth_id and snapshot_id and binding):
             return None
         if producer_id not in self.trusted_producers:
             return None
@@ -97,6 +130,7 @@ class TrustedProvenanceIdentity:
                 source_of_truth_id,
             ),
             snapshot=snapshot_id,
+            binding=binding,
         )
 
 
@@ -114,8 +148,9 @@ def is_irreconcilable(
 
     They clash only when both timestamps are trusted, both belong to ``cond``,
     and ``identity`` places them on the same source-of-truth AND the same
-    logical snapshot. Different snapshots are a temporal transition, not a
-    conflict.
+    logical snapshot AND the same condition binding (the same proposition).
+    Different snapshots are a temporal transition, not a conflict; different
+    bindings are different questions, not a contradiction.
     """
     if not (p.timestamp_trusted and n.timestamp_trusted):
         return False
@@ -135,6 +170,7 @@ __all__ = [
     "ProvenanceChecker",
     "SnapshotIdentity",
     "TrustedProvenanceIdentity",
+    "condition_binding_digest",
     "default_identity",
     "is_irreconcilable",
 ]

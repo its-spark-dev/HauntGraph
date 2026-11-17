@@ -16,6 +16,7 @@ from hauntgraph.engine.identity import (
     INDEPENDENT_CHECKER_SOURCE,
     IdentityKey,
     TrustedProvenanceIdentity,
+    condition_binding_digest,
     default_identity,
     is_irreconcilable,
 )
@@ -32,6 +33,12 @@ CUTOFF = 1000
 OPEN = NOW + timedelta(seconds=5)
 EXPIRED = NOW - timedelta(seconds=1)
 SOT = "run-db-1"
+BINDING = condition_binding_digest(
+    ContractCondition(
+        id="cnd_target", observable_source="report_db.rows", predicate=Predicate(operator="exists")
+    ),
+    "1",
+)
 
 
 def _cond() -> ContractCondition:
@@ -49,9 +56,14 @@ class _Env:
         self.identity = TrustedProvenanceIdentity(self.repo.provenance_verifier())
         self.writer = self.repo.trusted_observation_writer()
 
-    def trusted(self, otype="positive", *, snapshot="snap-A", sot=SOT, **kw) -> Observation:
+    def trusted(
+        self, otype="positive", *, snapshot="snap-A", sot=SOT, binding=BINDING, **kw
+    ) -> Observation:
         return self.writer.insert_checker_observation(
-            self.plain(otype, **kw), source_of_truth_id=sot, snapshot_id=snapshot
+            self.plain(otype, **kw),
+            source_of_truth_id=sot,
+            snapshot_id=snapshot,
+            condition_binding=binding,
         )
 
     def plain(self, otype="positive", **kw) -> Observation:

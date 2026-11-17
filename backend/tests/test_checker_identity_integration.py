@@ -16,6 +16,7 @@ from hauntgraph.engine.clock import ManualClock
 from hauntgraph.engine.identity import (
     INDEPENDENT_CHECKER_SOURCE,
     TrustedProvenanceIdentity,
+    condition_binding_digest,
     default_identity,
     is_irreconcilable,
 )
@@ -34,11 +35,27 @@ from hauntgraph.store.repository import EvidenceRepository
 
 WINDOW_MS = 5000
 COND_ID = "cnd_target"
+CONTRACT_VERSION = "1"
 
 
 def _cond() -> ContractCondition:
     return ContractCondition(
         id=COND_ID, observable_source="report_db.rows", predicate=Predicate(operator="exists")
+    )
+
+
+def _equals_cond(expected: str) -> ContractCondition:
+    """Same condition id as ``_cond()`` but a different predicate (a different proposition)."""
+    return ContractCondition(
+        id=COND_ID,
+        observable_source="report_db.rows",
+        predicate=Predicate(operator="equals", expected=expected),
+    )
+
+
+def _checker_for(db, repo, clock, cond: ContractCondition) -> IndependentChecker:
+    return IndependentChecker(
+        db=db, repo=repo, clock=clock, condition=cond, contract_version=CONTRACT_VERSION
     )
 
 
@@ -69,7 +86,7 @@ def env() -> Iterator[tuple[RunReportDB, ManualClock, EvidenceRepository, str, I
     with RunReportDB.create() as db:
         repo = EvidenceRepository.open_memory(clock=clock)
         exe = _seed(repo)
-        yield db, clock, repo, exe, IndependentChecker(db=db, repo=repo, clock=clock)
+        yield db, clock, repo, exe, _checker_for(db, repo, clock, _cond())
         repo.close()
 
 
@@ -91,9 +108,7 @@ def _drop_rows(db: RunReportDB) -> None:
 
 
 def _check(checker, exe, start) -> Observation:
-    return checker.check(
-        execution_id=exe, window_start=start, window_ms=WINDOW_MS, condition_id=COND_ID
-    )
+    return checker.check(execution_id=exe, window_start=start, window_ms=WINDOW_MS)
 
 
 def _identity(repo) -> TrustedProvenanceIdentity:
@@ -148,55 +163,49 @@ def test_genuine_checker_observation_flows_through_evaluate_condition(env) -> No
     assert result.result == "SATISFIED" and result.conflict_finding is None
 
 
-def test_same_committed_state_contradiction_is_conflict(env) -> None:
-    """Honest contradiction: ONE committed state, two checker predicates.
+def test_different_predicates_over_same_state_are_not_a_conflict(env) -> None:
+    """Two predicates over ONE committed state are two propositions, not a contradiction.
 
-    The report table holds a single row ``alpha``. At the deadline one checker
-    run asks for ``alpha`` (positive) and another for ``beta`` (absent, so
-    authoritative_negative). Both read the same committed state, so the server
-    computes the same snapshot_id, and the two readings are irreconcilable. This
-    is produced by the real checker, not by the generic client insert path.
+    The report table holds a single row ``alpha``. A checker bound to
+    ``equals alpha`` reads positive; a checker bound to ``equals beta`` reads
+    authoritative_negative. Both see the same snapshot, but their
+    condition_binding differs, so they answer different questions and must
+    never be an irreconcilable conflict. Real checker output throughout.
     """
-    db, clock, repo, exe, checker = env
+    db, clock, repo, exe, _checker = env
     start = clock.now()
     clock.advance(WINDOW_MS)  # at the deadline: absence is authoritative
     _add_row(db, "alpha")
-    p = checker.check(
-        execution_id=exe,
-        window_start=start,
-        window_ms=WINDOW_MS,
-        condition_id=COND_ID,
-        expected_content="alpha",
-    )
-    n = checker.check(
-        execution_id=exe,
-        window_start=start,
-        window_ms=WINDOW_MS,
-        condition_id=COND_ID,
-        expected_content="beta",
-    )
+    cond_a, cond_b = _equals_cond("alpha"), _equals_cond("beta")
+    p = _check(_checker_for(db, repo, clock, cond_a), exe, start)
+    n = _check(_checker_for(db, repo, clock, cond_b), exe, start)
     assert (p.observation_type, n.observation_type) == ("positive", "authoritative_negative")
-    assert p.snapshot_id == n.snapshot_id
+    assert p.snapshot_id == n.snapshot_id  # same committed state
+    assert p.condition_binding == condition_binding_digest(cond_a, CONTRACT_VERSION)
+    assert n.condition_binding == condition_binding_digest(cond_b, CONTRACT_VERSION)
+    assert p.condition_binding != n.condition_binding
     ident = _identity(repo)
-    assert is_irreconcilable(p, n, _cond(), ident)
-    expiry = clock.window_expiry(start, WINDOW_MS)
-    result = _eval(repo, clock, [p, n], expiry)
-    assert result.result == "INCONCLUSIVE"
-    finding = result.conflict_finding
-    assert finding is not None and finding.kind == "conflict"
-    assert set(finding.observation_ids) == {p.id, n.id}
+    assert ident(p) is not None and ident(n) is not None
+    assert not is_irreconcilable(p, n, cond_a, ident)
+    assert not is_irreconcilable(n, p, cond_a, ident)
+    result = _eval(repo, clock, [p, n], clock.window_expiry(start, WINDOW_MS))
+    assert result.conflict_finding is None
 
 
-def test_same_snapshot_contradiction_via_trusted_capability_is_conflict(env) -> None:
-    """Contradiction built through the trusted writer capability (not the client path).
+def test_same_binding_same_snapshot_contradiction_via_trusted_writer_is_conflict(env) -> None:
+    """CONTROLLED MODEL of corrupted evidence, not something a checker produces.
 
-    Two trusted writes share one snapshot_id but carry opposing types. A single
-    honest checker cannot do this over one state; this proves the resolver and
-    Stage 1 handle it when the server-side writer does.
+    Two TRUSTED observations (written through the trusted writer capability)
+    share condition, binding AND snapshot_id but carry opposing types. A single
+    honest checker over one committed state cannot produce this (the same
+    predicate over the same rows has one answer), so it models an
+    inconsistent-checker or corrupted-evidence scenario. It proves the resolver
+    and Stage 1 flag such a pair as a conflict.
     """
     db, clock, repo, exe, _checker = env
     writer = repo.trusted_observation_writer()
     start = clock.now()
+    binding = condition_binding_digest(_cond(), CONTRACT_VERSION)
 
     def _w(otype: str) -> Observation:
         return writer.insert_checker_observation(
@@ -212,13 +221,43 @@ def test_same_snapshot_contradiction_via_trusted_capability_is_conflict(env) -> 
             ),
             source_of_truth_id=db.report_db_identity,
             snapshot_id="snap-shared",
+            condition_binding=binding,
         )
 
     p, n = _w("positive"), _w("authoritative_negative")
+    assert is_irreconcilable(p, n, _cond(), _identity(repo))
     result = _eval(repo, clock, [p, n], clock.window_expiry(start, WINDOW_MS))
     assert result.result == "INCONCLUSIVE"
     assert result.conflict_finding is not None
     assert set(result.conflict_finding.observation_ids) == {p.id, n.id}
+
+
+def test_same_snapshot_different_binding_via_trusted_writer_is_not_conflict(env) -> None:
+    """Even on an identical snapshot_id, different bindings never conflict."""
+    db, clock, repo, exe, _checker = env
+    writer = repo.trusted_observation_writer()
+    start = clock.now()
+
+    def _w(otype: str, cond: ContractCondition) -> Observation:
+        return writer.insert_checker_observation(
+            Observation(
+                execution_id=exe,
+                condition_id=COND_ID,
+                source=INDEPENDENT_CHECKER_SOURCE,
+                observation_type=otype,
+                capture_ts=start,
+                ingestion_seq=0,
+                ingestion_ts=start,
+                classification="Recorded_Fact",
+            ),
+            source_of_truth_id=db.report_db_identity,
+            snapshot_id="snap-shared",
+            condition_binding=condition_binding_digest(cond, CONTRACT_VERSION),
+        )
+
+    p = _w("positive", _equals_cond("alpha"))
+    n = _w("authoritative_negative", _equals_cond("beta"))
+    assert not is_irreconcilable(p, n, _cond(), _identity(repo))
 
 
 def test_negative_then_later_committed_positive_is_transition_not_conflict(env) -> None:

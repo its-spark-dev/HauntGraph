@@ -35,6 +35,17 @@ and different committed state gives a different id, independent of
 ``capture_ts`` or any caller label. A ``checker_error`` read observed no state,
 so it has no snapshot identity and goes through the generic (untagged) path.
 
+**Bound proposition (Preflight 2).** A checker instance is bound to ONE
+``(ContractCondition, contract_version)``. The query is DERIVED from
+``condition.predicate``: ``exists`` (any committed row) and ``equals`` (a row
+whose ``content`` equals the string ``expected``). Any other operator, or a
+non-string ``equals`` expected value, yields ``checker_error`` (unsupported
+predicate); it is never guessed. ``condition_binding`` is
+:func:`hauntgraph.engine.identity.condition_binding_digest` of the bound pair
+and is stamped (MAC-covered) on every completed-read Observation, so two
+observations answering different predicates can never be one proposition.
+``check`` accepts no per-call predicate, expected value or condition id.
+
 **Logical time.** ``capture_ts`` is the injected ``VirtualClock.now()`` taken at
 the read. The checker never sleeps; callers reach the deadline by calling
 ``clock.advance(...)``. ``audit_ts`` is wall-clock, display-only.
@@ -48,8 +59,9 @@ import sqlite3
 from datetime import UTC, datetime
 
 from hauntgraph.engine.clock import VirtualClock
-from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE
+from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE, condition_binding_digest
 from hauntgraph.faultlab.report_db import RunReportDB
+from hauntgraph.models.contract import ContractCondition
 from hauntgraph.models.enums import ObservationType
 from hauntgraph.models.evidence import Observation
 from hauntgraph.store.repository import EvidenceRepository
@@ -57,6 +69,10 @@ from hauntgraph.store.repository import EvidenceRepository
 # ``INDEPENDENT_CHECKER_SOURCE`` (the trusted, server-controlled Observation
 # source; not a parameter anywhere) is defined once in ``engine.identity`` and
 # re-exported here.
+
+
+class _UnsupportedPredicateError(Exception):
+    """The bound predicate cannot be evaluated by this checker."""
 
 
 class IndependentChecker:
@@ -68,21 +84,40 @@ class IndependentChecker:
         db: RunReportDB,
         repo: EvidenceRepository,
         clock: VirtualClock,
+        condition: ContractCondition,
+        contract_version: str,
     ) -> None:
-        """Bind the run-scoped report DB, the evidence repository and the clock."""
+        """Bind the report DB, repository, clock and ONE (condition, version)."""
+        self._condition = condition.model_copy(deep=True)
+        self._contract_version = contract_version
+        self._binding = condition_binding_digest(self._condition, contract_version)
         self._db = db
         self._repo = repo
         self._clock = clock
         self._writer = repo.trusted_observation_writer()
 
-    def _read_committed_state(self, expected_content: str | None) -> tuple[int, str]:
+    @property
+    def condition_binding(self) -> str:
+        """Digest of the bound (condition, contract_version, predicate)."""
+        return self._binding
+
+    def _match_predicate(self, rows: list[tuple]) -> int:
+        """Count rows satisfying the bound predicate; raise on unsupported ones."""
+        pred = self._condition.predicate
+        if pred.operator == "exists":
+            return len(rows)
+        if pred.operator == "equals" and isinstance(pred.expected, str):
+            return sum(1 for r in rows if r[1] == pred.expected)
+        raise _UnsupportedPredicateError(pred.operator)
+
+    def _read_committed_state(self) -> tuple[int, str]:
         """Read committed report rows in ONE read transaction.
 
         Returns ``(matching_row_count, snapshot_id)``. The count and the digest
         come from the same rows in the same transaction, so the digest describes
         exactly what the verdict observed. The digest covers the whole table (not
-        the ``expected_content`` filter), so different predicates over one
-        committed state share a snapshot id.
+        the predicate filter), so different predicates over one committed state
+        share a snapshot id (and differ in ``condition_binding``).
         """
         uri = f"{self._db.path.as_uri()}?mode=ro"
         conn = sqlite3.connect(uri, uri=True, isolation_level=None)
@@ -98,8 +133,7 @@ class IndependentChecker:
             ensure_ascii=True,
         )
         snapshot_id = hashlib.sha256(canonical.encode("ascii")).hexdigest()
-        count = sum(1 for r in rows if expected_content is None or r[1] == expected_content)
-        return count, snapshot_id
+        return self._match_predicate(rows), snapshot_id
 
     def check(
         self,
@@ -107,8 +141,6 @@ class IndependentChecker:
         execution_id: str,
         window_start: datetime,
         window_ms: int,
-        condition_id: str | None = None,
-        expected_content: str | None = None,
     ) -> Observation:
         """Take one committed read, persist and return the resulting Observation."""
         expiry = self._clock.window_expiry(window_start, window_ms)
@@ -118,12 +150,17 @@ class IndependentChecker:
         obs_type: ObservationType
         snapshot_id: str | None = None
         try:
-            count, snapshot_id = self._read_committed_state(expected_content)
-        except (sqlite3.Error, OSError) as exc:
+            count, snapshot_id = self._read_committed_state()
+        except (sqlite3.Error, OSError, _UnsupportedPredicateError) as exc:
+            snapshot_id = None
             obs_type = "checker_error"
             payload: dict = {
                 "error": type(exc).__name__,
-                "note": "committed read could not complete",
+                "note": (
+                    "unsupported predicate"
+                    if isinstance(exc, _UnsupportedPredicateError)
+                    else "committed read could not complete"
+                ),
                 "source": INDEPENDENT_CHECKER_SOURCE,
                 "checked_at": checked_at,
             }
@@ -143,7 +180,7 @@ class IndependentChecker:
 
         obs = Observation(
             execution_id=execution_id,
-            condition_id=condition_id,
+            condition_id=self._condition.id,
             source=INDEPENDENT_CHECKER_SOURCE,
             observation_type=obs_type,
             capture_ts=capture_ts,
@@ -160,6 +197,7 @@ class IndependentChecker:
             obs,
             source_of_truth_id=self._db.report_db_identity,
             snapshot_id=snapshot_id,
+            condition_binding=self._binding,
         )
 
 
