@@ -232,6 +232,61 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794883882597
       }
+    ],
+    "5.2 Deterministic current-verdict selection": [
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890242125
+      },
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890897889
+      }
+    ],
+    "6.1 Observation partitioning and core branches on observation_type": [
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890243383
+      },
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890899270
+      }
+    ],
+    "13.1 Manifest-based equivalence check": [
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890244342
+      },
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890901389
+      }
+    ],
+    "9.2 Seeded transient-fault tool execution with ToolInvocation records": [
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890245253
+      },
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890900679
+      }
+    ],
+    "5. Correction #3 — Verdict finality: immutable append-only history + current selection": [
+      {
+        "executionId": "ba86ae92-d820-4454-a4ea-873eed13bac1",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1794890897978
+      }
     ]
   }
 }

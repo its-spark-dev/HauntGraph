@@ -117,7 +117,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 4.1, 3.2
     - _Requirements: R3, R6, R11_
 
-- [ ] 5. Correction #3 — Verdict finality: immutable append-only history + current selection
+- [x] 5. Correction #3 — Verdict finality: immutable append-only history + current selection
   - [x] 5.1 Append-only verdict/alignment history writer
     - Implement appending one immutable `outcome_verdict` row (and derived `claim_alignment` row) per evaluation, stamped with logical `evaluation_time` and `seq_cutoff`; no update/delete path
     - **Acceptance criterion (verification contract 7c support):** the independent checker's Observation `source` is set by the CHECKER, never by the agent/claim; the writer records the checker-authored source verbatim and no claim-side input can set an Observation source
@@ -125,7 +125,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 3.2, 4.1
     - _Requirements: R3, R5_
-  - [ ] 5.2 Deterministic current-verdict selection
+  - [x] 5.2 Deterministic current-verdict selection
     - Implement current-verdict selection: greatest logical `evaluation_time`, tie-broken by greatest `seq_cutoff`, then greatest row ULID; return `{current, history}`
     - **Completion check:** `test_current_verdict_selection_and_immutable_history` passes (a late in-window reassessment appends a new VERIFIED row over an earlier INCONCLUSIVE row; the earlier row is unchanged; current = appended row)
     - **Priority:** P0
@@ -133,7 +133,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R3_
 
 - [ ] 6. Verdict engine Stage 1 — per-condition evaluation
-  - [ ] 6.1 Observation partitioning and core branches on observation_type
+  - [x] 6.1 Observation partitioning and core branches on observation_type
     - Implement `evaluate_condition` branching on `observation_type` (never on `Finding.kind`): absent/unobservable source → Unknown (PENDING open / INCONCLUSIVE expired); checker_error → INCONCLUSIVE + Finding; positives filtered to `capture_ts <= window_expiry`; authoritative negatives collected; provisional negatives not decisive
     - **Completion check:** unit tests for edge cases (c) checker_error → INCONCLUSIVE, (d) claim-only → PENDING/INCONCLUSIVE, (e) late-capture positive not counted pass
     - **Priority:** P0
@@ -193,7 +193,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 3.2, 4.1
     - _Requirements: R6_
-  - [ ] 9.2 Seeded transient-fault tool execution with ToolInvocation records
+  - [x] 9.2 Seeded transient-fault tool execution with ToolInvocation records
     - Implement the persistence tool with an explicit `BEGIN…COMMIT`, a seeded transient first-write fault forcing ROLLBACK, and one `ToolInvocation` per attempt (outcome committed|failed|rolled_back); fault toggle off produces the non-faulty outcome
     - **Completion check:** `test_seeded_fault_deterministic` passes (same seed → identical fault effects, claim status, condition results across repeated runs); `test_fault_toggle_off` passes
     - **Priority:** P0
@@ -264,7 +264,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R7, R8_
 
 - [ ] 13. Correction #2 + #4 — Fix & Retest (manifest equivalence + Git verification guard)
-  - [ ] 13.1 Manifest-based equivalence check
+  - [x] 13.1 Manifest-based equivalence check
     - Implement `check_equivalence` reading two RunManifests, comparing task_identity, contract_id, contract_version, logical_input_digest, fault_config_digest, fault_seed (excluding implementation/source digests), returning per-field matches; fix canonicalization + hash method for the digests
     - **Completion check:** `test_equivalence_only_impl_may_differ` passes (equivalent iff only Implementation_Version/source differs)
     - **Priority:** P0
