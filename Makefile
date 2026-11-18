@@ -24,7 +24,7 @@ PYTHON ?= $(shell command -v python3.11 2>/dev/null || command -v python3.12 2>/
 
 .DEFAULT_GOAL := help
 .PHONY: openapi help setup setup-backend setup-frontend test test-backend test-frontend \
-        backend-dev frontend-dev e2e demo clean \
+        backend-dev frontend-dev e2e demo mcp-demo-db clean \
         ci ci-backend ci-frontend ci-gates ci-hygiene ci-no-paid-llm ci-determinism ci-demo-smoke
 
 help: ## Show available targets
@@ -35,6 +35,7 @@ help: ## Show available targets
 	@echo "  make frontend-dev  Run the Vite dev server (:5173)"
 	@echo "  make e2e           Run the Playwright E2E suite (list until app server exists)"
 	@echo "  make demo          Run the Phantom_Success Before/After vertical slice (backend only)"
+	@echo "  make mcp-demo-db   Create the local evidence DB for the MCP server demo (OVERWRITE=1 to replace)"
 	@echo "  make clean         Remove backend venv and frontend build output"
 	@echo "  make ci            Run what CI runs: backend lint+tests, frontend checks, release gates"
 	@echo "  make ci-gates      Run all release gates (hygiene, no-paid-LLM, determinism, demo smoke)"
@@ -107,6 +108,13 @@ e2e: ## Run the Playwright E2E check (lists tests until the app server exists)
 demo: ## Run the Phantom_Success Before/After vertical slice (prints summary; keeps evidence DB)
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
 	@cd "$(BACKEND)" && "$(VENV_PY)" -m hauntgraph.orchestration.phantom_success_slice $(DEMO_ARGS)
+# ---- MCP demo evidence DB (Task 17.2) --------------------------------------
+# Real buggy + corrected runs and one /fix-retest, into a gitignored repo-relative DB.
+# Refuses to overwrite; use `make mcp-demo-db OVERWRITE=1` to replace it.
+MCP_DEMO_DB ?= $(BACKEND)/.hauntgraph-local/evidence.sqlite3
+mcp-demo-db: ## Create backend/.hauntgraph-local/evidence.sqlite3 from real runs (OVERWRITE=1 to replace)
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@"$(VENV_PY)" "$(ROOT)/scripts/mcp_demo_db.py" --db "$(MCP_DEMO_DB)" $(if $(OVERWRITE),--overwrite,)
 # ---- OpenAPI contract snapshot (Task 12.2) -------------------------------
 openapi: ## Regenerate backend/openapi.snapshot.json from the FastAPI app
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }

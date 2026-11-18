@@ -276,7 +276,9 @@ def no_leaks() -> Iterator[None]:
 def repo_tree_database_files() -> list[str]:
     """``.sqlite3`` / ``.db`` / ``.sqlite`` files anywhere in the repo tree (excluding tooling)."""
     root = Path(__file__).resolve().parents[2]
+    # `.hauntgraph-local` holds the gitignored, operator-created MCP demo DB (make mcp-demo-db)
     skip = {".git", ".venv", "node_modules", ".hypothesis", ".pytest_cache", ".ruff_cache"}
+    skip.add(".hauntgraph-local")
     found: list[str] = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in skip]

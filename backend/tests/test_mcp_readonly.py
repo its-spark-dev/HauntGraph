@@ -222,7 +222,7 @@ def test_mcp_stdio_server_roundtrip(env) -> None:
             "jsonrpc": "2.0",
             "id": 1,
             "method": "initialize",
-            "params": {"protocolVersion": "2025-03-26"},
+            "params": {"protocolVersion": "2025-06-18"},
         },
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
@@ -250,14 +250,13 @@ def test_mcp_stdio_server_roundtrip(env) -> None:
     )
     replies = {r["id"]: r for r in map(json.loads, proc.stdout.splitlines())}
     assert set(replies) == {1, 2, 3, 4}  # the notification got no reply
-    assert replies[1]["result"]["protocolVersion"] == "2025-03-26"
+    assert replies[1]["result"]["protocolVersion"] == "2025-06-18"
     assert [t["name"] for t in replies[2]["result"]["tools"]] == list(TOOL_NAMES)
     assert replies[3]["result"]["isError"] is False
     assert replies[3]["result"]["structuredContent"]["current"]["outcome_verdict"]["verdict"] == (
         "VIOLATION"
     )
-    assert replies[4]["result"]["isError"] is True
-    assert replies[4]["result"]["structuredContent"]["error"]["code"] == "read_only"
+    assert replies[4]["error"]["code"] == -32602  # unknown tool: protocol error, nothing ran
     assert _snapshot(db) == snap
 
 

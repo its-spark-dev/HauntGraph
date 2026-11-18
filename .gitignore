@@ -16,6 +16,9 @@ backend/.venv/
 build/
 dist/
 
+# Local MCP demo evidence DB (make mcp-demo-db)
+backend/.hauntgraph-local/
+
 # Node / frontend
 node_modules/
 frontend/dist/

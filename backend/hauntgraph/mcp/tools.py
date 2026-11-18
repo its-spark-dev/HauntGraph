@@ -16,6 +16,7 @@ from __future__ import annotations
 import inspect
 import os
 import re
+import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -107,6 +108,17 @@ class EvidenceTools:
             return {"error": {"code": exc.code, "message": exc.message}}
         except StoreUnavailableError as exc:
             return {"error": {"code": "store_unavailable", "message": str(exc)}}
+        except sqlite3.Error:  # e.g. the file was replaced or damaged mid-session
+            return {
+                "error": {
+                    "code": "store_unavailable",
+                    "message": "the evidence store could not be read",
+                }
+            }
+
+    def check_available(self) -> None:
+        """Raise :class:`StoreUnavailableError` unless the DB opens as a store (startup check)."""
+        self._open().close()
 
     def _open(self) -> ReadOnlyRepository:
         return ReadOnlyRepository.open_readonly(self._db_path)

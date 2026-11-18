@@ -236,7 +236,7 @@ def test_accelerated_clock_gives_same_outcomes(tmp_path):
 def test_no_leftover_report_dbs_or_repo_artifacts(slice_run):
     _db, _result, before_reports = slice_run
     assert _reports() == before_reports
-    skip = {".venv", ".git", "node_modules", ".hypothesis"}
+    skip = {".venv", ".git", "node_modules", ".hypothesis", ".hauntgraph-local"}  # demo DB
     stray = [
         p
         for ext in ("*.sqlite3", "*.sqlite", "*.db")

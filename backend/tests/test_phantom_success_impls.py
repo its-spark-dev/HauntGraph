@@ -569,7 +569,7 @@ def test_run_databases_isolated(make_run) -> None:
     b.close()
     c.close()
     assert not any(p.exists() for p in paths)
-    skip = {".venv", ".git", "node_modules", ".hypothesis", "__pycache__"}
+    skip = {".venv", ".git", "node_modules", ".hypothesis", "__pycache__", ".hauntgraph-local"}
     leftovers = []
     for _root, dirs, files in os.walk(REPO_ROOT):
         dirs[:] = [d for d in dirs if d not in skip]
