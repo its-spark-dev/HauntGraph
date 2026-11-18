@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import DesignSpecimen from './design/DesignSpecimen';
 import CompareStored from './investigation/CompareStored';
 import { compareIdFromHash } from './investigation/compareRoute';
 import Investigation from './investigation/Investigation';
+import { LiveAnnouncer } from './investigation/LiveAnnouncer';
+import { announce } from './investigation/announcer';
 
 /** Hash route that renders the design-system specimen. */
 export const DESIGN_SYSTEM_ROUTE = '#/design-system';
@@ -24,14 +26,40 @@ function useHash(): string {
  */
 function App() {
   const hash = useHash();
-  if (hash === DESIGN_SYSTEM_ROUTE) {
-    return <DesignSpecimen />;
-  }
   const compareId = compareIdFromHash(hash);
-  if (compareId) {
-    return <CompareStored key={compareId} fixRetestId={compareId} />;
-  }
-  return <Investigation />;
+  const isSpecimen = hash === DESIGN_SYSTEM_ROUTE;
+  const title = isSpecimen
+    ? 'HauntGraph: design system'
+    : compareId
+      ? 'HauntGraph: stored comparison'
+      : 'HauntGraph: investigation';
+  // Route change (not the first load): a hash navigation does not reload the
+  // page, so move focus to the new page's heading, name the page in the
+  // document title and announce it.
+  const first = useRef(true);
+  useEffect(() => {
+    document.title = title;
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const heading = document.querySelector<HTMLElement>('main h1');
+    heading?.focus({ preventScroll: false });
+    window.scrollTo(0, 0);
+    announce(`${title.replace('HauntGraph: ', '')} page`);
+  }, [hash, title]);
+  return (
+    <>
+      <LiveAnnouncer />
+      {isSpecimen ? (
+        <DesignSpecimen />
+      ) : compareId ? (
+        <CompareStored key={compareId} fixRetestId={compareId} />
+      ) : (
+        <Investigation />
+      )}
+    </>
+  );
 }
 
 export default App;

@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useRunScenario } from '../api/hooks';
 import { LabNotice } from '../design';
+import { describeError } from '../api/describeError';
+import { announce } from './announcer';
 import { COMPARE_ROUTE_PREFIX } from './compareRoute';
 import { Difference } from './Difference';
 import { ExecutionReport } from './ExecutionReport';
@@ -85,18 +87,34 @@ export default function Investigation() {
 
   const run = (impl: 'buggy' | 'corrected') => {
     const m = impl === 'buggy' ? buggy : corrected;
+    // The buttons use aria-disabled (not disabled) while a run is pending, so
+    // keyboard focus stays on the button; a second press is ignored here.
+    if (m.isPending) return;
     const set = impl === 'buggy' ? setBuggyId : setCorrectedId;
+    const name = impl === 'buggy' ? 'Buggy' : 'Corrected';
+    announce(`Running ${name} scenario.`);
     m.mutate(
       { impl, fault: 'on', seed: 1234 },
-      { onSuccess: (ref) => set(ref.execution_id) },
+      {
+        onSuccess: (ref) => {
+          set(ref.execution_id);
+          announce(`${name} scenario finished. Loading its evidence.`);
+        },
+        onError: (error) => {
+          const d = describeError(error);
+          announce(`${name} scenario failed. ${d.title}. ${d.detail}`);
+        },
+      },
     );
   };
 
   return (
     <main className="inv-shell">
       <header>
-        <h1>HauntGraph</h1>
-        <p className="inv-lede">
+        <h1 tabIndex={-1} aria-describedby="inv-lede">
+          HauntGraph
+        </h1>
+        <p className="inv-lede" id="inv-lede">
           Reported success versus independently verified outcome.
         </p>
       </header>
@@ -119,7 +137,7 @@ export default function Investigation() {
             type="button"
             className={`inv-button${buggyId ? '' : ' inv-button--primary'}`}
             onClick={() => run('buggy')}
-            disabled={buggy.isPending}
+            aria-disabled={buggy.isPending}
             data-testid="run-buggy"
           >
             {buggy.isPending ? 'Running buggy scenario…' : 'Run Buggy scenario'}
@@ -128,7 +146,7 @@ export default function Investigation() {
             type="button"
             className={`inv-button${buggyId && !correctedId ? ' inv-button--primary' : ''}`}
             onClick={() => run('corrected')}
-            disabled={corrected.isPending}
+            aria-disabled={corrected.isPending}
             data-testid="run-corrected"
           >
             {corrected.isPending

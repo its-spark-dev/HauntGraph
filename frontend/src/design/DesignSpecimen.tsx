@@ -70,7 +70,7 @@ export default function DesignSpecimen() {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   return (
-    <div
+    <main
       className="hg-specimen"
       data-motion={reduced ? 'reduced' : 'full'}
       data-halloween={themeOff ? 'off' : 'on'}
@@ -78,7 +78,7 @@ export default function DesignSpecimen() {
       <p className="hg-specimen__banner" role="note">
         Design system specimen — not product data
       </p>
-      <h1>HauntGraph design system</h1>
+      <h1 tabIndex={-1}>HauntGraph design system</h1>
       <p className="hg-specimen__lede">
         Every state below is generated from the closed vocabularies. Each themed
         effect is bound to a verification state and always paired with a text
@@ -306,6 +306,6 @@ export default function DesignSpecimen() {
           </table>
         </div>
       </Section>
-    </div>
+    </main>
   );
 }

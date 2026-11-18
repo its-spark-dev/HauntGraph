@@ -91,6 +91,8 @@ test('real 429: the UI shows the delay from the server Retry-After header', asyn
   expect(retryAfter).toBeGreaterThan(0);
   expect(retryAfter).toBeLessThanOrEqual(60);
   const notice = page.getByTestId('error-notice');
+  // Announced to assistive technology: it is an alert with plain text.
+  await expect(notice).toHaveAttribute('role', 'alert');
   await expect(notice).toContainText('Too many requests');
   await expect(notice).toContainText(
     `Try again in about ${retryAfter} second${retryAfter === 1 ? '' : 's'}`,
@@ -138,6 +140,7 @@ test('real 503 at_capacity: both run slots held, the UI is refused, then recover
     expect((await response.json()).error.code).toBe('at_capacity');
     expect(response.headers()['retry-after']).toBe('2');
     const notice = page.getByTestId('error-notice');
+    await expect(notice).toHaveAttribute('role', 'alert');
     await expect(notice).toContainText('Demo is at capacity');
     await expect(notice).toContainText('Try again in about 2 seconds');
     await expect(page.getByTestId('report-buggy')).toHaveCount(0);

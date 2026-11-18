@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   useCreateFixRetest,
   useEvidence,
@@ -6,6 +7,7 @@ import {
   useVerdict,
 } from '../api/hooks';
 import { ApiError } from '../api/client';
+import { describeError } from '../api/describeError';
 import { asAlignment, asVerdict } from '../api/guards';
 import type {
   ClockBacking,
@@ -24,6 +26,7 @@ import {
   VerdictBadge,
   trustFromFixEvidence,
 } from '../design';
+import { announce } from './announcer';
 import { presentFix, type Origin } from './fixLabeling';
 import { LabTimeBadge, OriginBadge } from './RunBadges';
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
@@ -406,18 +409,47 @@ function FixRetestSection({
   const stored = useFixRetest(fixRetestId);
   const beforeExecution = useExecution(buggyId);
   const afterExecution = useExecution(correctedId);
-  const submit = () =>
+  // Pressing Compare replaces the button with the result, so focus would fall
+  // to the page. Remember that this view created the comparison and move focus
+  // to the result heading once it is loaded.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusResult = useRef(false);
+  const loadedId = stored.data?.fix_retest_id ?? null;
+  const loadedHeading = stored.data ? presentFix(stored.data).heading : null;
+  useEffect(() => {
+    if (!loadedId) return;
+    announce(`Fix re-test comparison loaded. ${loadedHeading ?? ''}`.trim());
+    if (focusResult.current) {
+      focusResult.current = false;
+      headingRef.current?.focus();
+    }
+  }, [loadedId, loadedHeading]);
+  const submit = () => {
+    if (create.isPending) return;
+    announce('Comparing runs.');
     create.mutate(
       { before_execution_id: buggyId, after_execution_id: correctedId },
-      { onSuccess: (r) => onCreated(r.fix_retest_id) },
+      {
+        onSuccess: (r) => {
+          focusResult.current = true;
+          onCreated(r.fix_retest_id);
+        },
+        onError: (error) => {
+          const d = describeError(error);
+          announce(`Comparison failed. ${d.title}. ${d.detail}`);
+        },
+      },
     );
+  };
   const mismatch =
     create.error instanceof ApiError && create.error.kind === 'not_equivalent'
       ? create.error
       : null;
   return (
     <>
-      <h3>Fix re-test comparison</h3>
+      <h3 ref={headingRef} tabIndex={-1}>
+        Fix re-test comparison
+      </h3>
       {fixRetestId === null ? (
         <>
           <p className="inv-meta">
@@ -427,7 +459,7 @@ function FixRetestSection({
             type="button"
             className="inv-button inv-button--primary"
             onClick={submit}
-            disabled={create.isPending}
+            aria-disabled={create.isPending}
             data-testid="compare-runs"
           >
             {create.isPending

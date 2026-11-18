@@ -361,6 +361,7 @@ export function SpectralView({
   selectedId,
   onInspect,
   isInspectable,
+  runLabel,
 }: {
   model: SpectralModel;
   graph?: GraphView;
@@ -369,8 +370,13 @@ export function SpectralView({
   selectedId: string | null;
   onInspect: (id: string) => void;
   isInspectable: (id: string) => boolean;
+  /** Names the run (e.g. Buggy), so two views on one page have distinct region names. */
+  runLabel?: string;
 }) {
   const headingId = useId();
+  const regionName = runLabel
+    ? `Spectral_View, ${runLabel} run`
+    : 'Spectral_View';
   const nodeById = new Map((graph?.nodes ?? []).map((n) => [n.id, n]));
   const labelOf = (id: string) => {
     const n = nodeById.get(id);
@@ -384,7 +390,7 @@ export function SpectralView({
         data-testid="spectral-reveal"
         data-alignment="none"
         data-presentation="none"
-        aria-labelledby={headingId}
+        aria-label={regionName}
       >
         <h3 id={headingId}>Spectral_View</h3>
         <EmptyNotice>
@@ -416,7 +422,7 @@ export function SpectralView({
       data-alignment={alignment}
       data-presentation={presentation}
       data-active={active ? 'true' : 'false'}
-      aria-labelledby={headingId}
+      aria-label={regionName}
       style={style}
     >
       <header className="spx__head">

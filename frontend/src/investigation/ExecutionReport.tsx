@@ -38,6 +38,7 @@ import {
   StateBadge,
   VerdictBadge,
 } from '../design';
+import { announce } from './announcer';
 import { ComparisonPanels } from './ComparisonPanels';
 import type { Origin } from './fixLabeling';
 import { LabTimeBadge, OriginBadge } from './RunBadges';
@@ -45,7 +46,7 @@ import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
 import { indexEvidence } from './evidenceIndex';
 import { EvidenceInspector } from './EvidenceInspector';
 import { EventTimeline } from './EventTimeline';
-import { deriveSpectral } from './spectral/deriveSpectral';
+import { deriveSpectral, reportedText } from './spectral/deriveSpectral';
 import { SpectralView } from './spectral/SpectralView';
 
 const EvidenceGraph = lazy(() => import('./EvidenceGraph'));
@@ -362,6 +363,7 @@ function AsOfControl({
   onChange: (seq: number | null) => void;
 }) {
   const errId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
   const submit = (e: FormEvent) => {
@@ -380,6 +382,7 @@ function AsOfControl({
         Show timeline as of ingestion_seq (0 to {maxSeq}){' '}
         <input
           className="inv-input inv-input--short"
+          ref={inputRef}
           type="text"
           inputMode="numeric"
           value={text}
@@ -398,6 +401,8 @@ function AsOfControl({
           onClick={() => {
             setText('');
             onChange(null);
+            // This button is removed by the change; keep focus in the form.
+            inputRef.current?.focus();
           }}
         >
           Back to current timeline
@@ -496,7 +501,18 @@ export function ExecutionReport({
           `[data-id="${CSS.escape(o.key)}"]`,
         ) ?? null;
     }
-    el?.focus();
+    if (!el) return;
+    // A node can briefly refuse focus while React Flow re-measures after a
+    // selection change (it is not focusable until laid out). Retry on the next
+    // frames until the element really has focus, then stop.
+    let frames = 0;
+    const attempt = () => {
+      el.focus();
+      if (document.activeElement === el || !el.isConnected || frames++ > 20)
+        return;
+      requestAnimationFrame(attempt);
+    };
+    attempt();
   }, []);
   // After a selection, bring the inspector into view and move focus to it.
   // The scroll is instant, so it is the same with or without reduced motion.
@@ -507,6 +523,15 @@ export function ExecutionReport({
     panel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     panel.focus({ preventScroll: true });
   }, [focusTick]);
+  // Tell assistive technology the result when a run made in this session
+  // finishes loading. Worded from the stored verdict, alignment and claim.
+  const resultText =
+    origin === 'live' && verdict.data && evidence.data
+      ? `${label} result loaded. Verdict ${verdict.data.current_verdict?.verdict ?? 'none'}. Claim alignment ${verdict.data.current_alignment?.alignment ?? 'none'}. The agent reported ${evidence.data.claims[0] ? reportedText(evidence.data.claims[0].reported_status) : 'no claim'}.`
+      : null;
+  useEffect(() => {
+    if (resultText) announce(resultText);
+  }, [resultText]);
   const failed = [detail, verdict, evidence].find((q) => q.isError);
   if (failed) {
     return (
@@ -552,7 +577,14 @@ export function ExecutionReport({
           <>
             version <code>{d.implementation_version_label}</code>
           </>
-        ) : null}
+        ) : null}{' '}
+        <button
+          type="button"
+          className="inv-button inv-button--quiet"
+          onClick={() => select(executionId)}
+        >
+          Inspect execution {executionId.slice(-6)}
+        </button>
       </p>
       <p className="inv-badges" data-testid={`badges-${label.toLowerCase()}`}>
         <OriginBadge origin={origin} />
@@ -585,6 +617,7 @@ export function ExecutionReport({
 
       {spectral ? (
         <SpectralView
+          runLabel={label}
           model={spectral}
           graph={graph.data}
           active={spectralOn}
@@ -649,8 +682,8 @@ export function ExecutionReport({
         )}
       </section>
 
-      <section className="inv-section" aria-labelledby={`tl-${executionId}`}>
-        <h3 id={`tl-${executionId}`}>Timeline</h3>
+      <section className="inv-section" aria-label={`Timeline, ${label} run`}>
+        <h3>Timeline</h3>
         <AsOfControl
           maxSeq={maxIngestionSeq(evidence.data)}
           asOfSeq={asOfSeq}

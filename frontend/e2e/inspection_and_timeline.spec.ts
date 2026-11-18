@@ -321,8 +321,14 @@ test.describe('inspection', () => {
     const other = ev.observations[0].id;
     expect(other).not.toBe(obsId);
     const node = report().locator(`.react-flow__node[data-id="${other}"]`);
+    // Focus the node only once it is laid out (React Flow hides a node until it
+    // is measured, and a hidden element cannot take focus), and confirm focus
+    // really arrived before pressing Enter.
+    await expect(node).toBeVisible();
     await node.focus();
+    await expect(node).toBeFocused();
     await page.keyboard.press('Enter');
+    await expect(report().getByTestId('inspector')).toBeFocused();
     await expect(report().getByTestId('inspector-record')).toHaveAttribute(
       'data-record-id',
       other,

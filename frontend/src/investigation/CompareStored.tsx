@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { useFixRetest } from '../api/hooks';
 import { ApiError } from '../api/client';
 import { LabNotice } from '../design';
+import { announce } from './announcer';
 import { Difference } from './Difference';
 import { ExecutionReport } from './ExecutionReport';
 import { ErrorNotice, LoadingNotice } from './StatusViews';
@@ -18,11 +20,18 @@ export default function CompareStored({
   const stored = useFixRetest(fixRetestId);
   const notFound =
     stored.error instanceof ApiError && stored.error.status === 404;
+  const loaded = stored.data !== undefined;
+  useEffect(() => {
+    if (loaded) announce('Stored comparison loaded.');
+    else if (notFound) announce('No stored comparison with this id.');
+  }, [loaded, notFound]);
   return (
     <main className="inv-shell" data-testid="compare-stored">
       <header>
-        <h1>HauntGraph</h1>
-        <p className="inv-lede">
+        <h1 tabIndex={-1} aria-describedby="cmp-lede">
+          HauntGraph
+        </h1>
+        <p className="inv-lede" id="cmp-lede">
           A stored before and after comparison, opened by id.
         </p>
       </header>
