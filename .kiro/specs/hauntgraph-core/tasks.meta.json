@@ -789,6 +789,49 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1795039557477
       }
+    ],
+    "18.2 Three-minute demo arc E2E": [
+      {
+        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795040908957
+      },
+      {
+        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795042311840
+      }
+    ],
+    "20.3 Visual polish pass (Design dimension)": [
+      {
+        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795042313889
+      },
+      {
+        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795043684559
+      }
+    ],
+    "18.1 Accessibility: labels, keyboard nav, reduced motion": [
+      {
+        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795043686828
+      },
+      {
+        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795044821520
+      }
+    ],
+    "18. Accessibility and browser E2E release coverage": [
+      {
+        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795044821619
+      }
     ]
   }
 }

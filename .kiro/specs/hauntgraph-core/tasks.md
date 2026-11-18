@@ -363,14 +363,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 17.1, 13.3
     - _Requirements: R10_
 
-- [ ] 18. Accessibility and browser E2E release coverage
-  - [ ] 18.1 Accessibility: labels, keyboard nav, reduced motion
+- [x] 18. Accessibility and browser E2E release coverage
+  - [x] 18.1 Accessibility: labels, keyboard nav, reduced motion
     - Add text labels for interactive elements; keyboard navigation to select Executions, Findings, and graph nodes; reduced-motion handling that preserves conveyed meaning; color paired with text + shape
     - **Completion check:** E2E `accessibility_smoke.spec` asserts labels, keyboard selection of the three target types, and reduced-motion behavior; supplemented by a documented manual pass
     - **Priority:** P1
     - **Depends on:** 16.3, 16.4
     - _Requirements: R7_
-  - [ ] 18.2 Three-minute demo arc E2E
+  - [x] 18.2 Three-minute demo arc E2E
     - E2E covering Reported Success → Contradictory Verified Outcome → Spectral investigation → inspectable proof → Fix & Retest VIOLATION→VERIFIED → MCP retrieval
     - **Completion check:** `three_minute_arc.spec` passes end-to-end in a browser run
     - **Priority:** P0
@@ -410,7 +410,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 1.3, 18.2
     - _Requirements: R11_
-  - [ ] 20.3 Visual polish pass (Design dimension)
+  - [x] 20.3 Visual polish pass (Design dimension)
     - Apply the full Visual Design Specification on top of the Task 10.3 design system: dark muted base, verdict-severity accent palette, humanist sans + monospace for identifiers, metaphor-bound visuals (phantom overlay, haunting intensity, flicker for rolled-back ToolInvocation, seance pulse for provisional reads); enforce the anti-pattern guard
     - **Completion check:** a design review checklist confirms every Halloween element binds to a real verification state and changes with it; removing the theme leaves verification meaning fully present
     - **Priority:** P1
