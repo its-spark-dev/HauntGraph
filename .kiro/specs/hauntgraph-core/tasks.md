@@ -349,14 +349,14 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 16.2, 13.3
     - _Requirements: R8_
 
-- [ ] 17. Read-only Kiro MCP server + Kiro-assisted demonstration
+- [x] 17. Read-only Kiro MCP server + Kiro-assisted demonstration
   - [x] 17.1 Read-only MCP tools over the Evidence_Store
     - Implement `list_executions`, `get_execution_evidence`, `get_verdict` ({current, history}), `get_findings`, `get_fix_retest_comparison`; explicit empty result for unknown ids; returned ids match stored ids; no write-capable tool exists
     - **Completion check:** `test_mcp_readonly_no_mutation` passes (any attempted mutation rejected, store unchanged), `test_mcp_unknown_id_empty`, and `test_mcp_identifier_match` pass
     - **Priority:** P1
     - **Depends on:** 12.2
     - _Requirements: R10_
-  - [-] 17.2 Read-only MCP evidence retrieval + Kiro-assisted repair demonstration
+  - [x] 17.2 Read-only MCP evidence retrieval + Kiro-assisted repair demonstration
     - AFTER the backend exists, demonstrate Kiro genuinely querying execution evidence via the read-only MCP server (Phantom_Success evidence + verdict with matching stable identifiers); then document a Kiro-ASSISTED investigation and source fix tied to the Fix/Retest flow (Task 13.3) with ACTUAL test evidence — i.e. a recorded before VIOLATION, a Kiro-assisted corrected implementation, and an after VERIFIED retest. Append the episode to `KIRO_USAGE.md`
     - **Completion check:** a recorded MCP retrieval shows matching stable identifiers; `KIRO_USAGE.md` records the Kiro-assisted repair with the before/after execution ids and the passing retest evidence; the `.kiro/` steering/hooks committed earlier (Task 1.4) are referenced
     - **Priority:** P1

@@ -711,6 +711,18 @@
         "executionId": "6fecf16b-9f96-4271-8b4f-626b505221ef",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1795019582279
+      },
+      {
+        "executionId": "477d5e0f-4230-4afc-b4b3-d49b00f3e893",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795021734160
+      }
+    ],
+    "17. Read-only Kiro MCP server + Kiro-assisted demonstration": [
+      {
+        "executionId": "477d5e0f-4230-4afc-b4b3-d49b00f3e893",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795021734203
       }
     ]
   }
