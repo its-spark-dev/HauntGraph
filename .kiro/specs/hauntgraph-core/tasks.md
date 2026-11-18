@@ -305,7 +305,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 3.2
     - _Requirements: R11_
   - [x] 15.2 Public-demo sandbox bounds and request rejection
-    - Enforce fixed-scenario-set-only input; reject/bound arbitrary paths, arbitrary code, unbounded runtime, unrestricted fault injection; per-run temp DB + process resource limits; per-run runtime (~3s wall-clock via accelerated clock), concurrency pool, per-IP rate limit, storage cap + FIFO eviction
+    - Enforce fixed-scenario-set-only input; reject/bound arbitrary paths, arbitrary code, unbounded runtime, unrestricted fault injection; per-run temp DB + process resource limits; per-run runtime (~3s wall-clock via accelerated clock), concurrency pool, per-IP rate limit, storage cap (200 executions, 503 `demo_storage_full`, no eviction; operator-only offline reset)
     - **Completion check:** `test_public_demo_rejects_unsafe_requests` passes for each unsafe input class; bounded-run script stays within caps
     - **Priority:** P1
     - **Depends on:** 9.1, 12.1
@@ -318,7 +318,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 12.2, 10.2
     - _Requirements: R7_
-  - [ ] 16.2 Comparison panels + evidence graph (React Flow)
+  - [-] 16.2 Comparison panels + evidence graph (React Flow)
     - Render Reported_State vs Verified_Outcome in two labeled panels; render the execution+evidence graph with distinct nodes (Execution, Claim, Observation, ToolInvocation, Finding) and labeled edges, every node/edge mapping to a stored record; empty-state and PENDING-open-window states handled
     - **Completion check:** E2E `comparison_and_graph.spec` asserts two labeled panels, ToolInvocation nodes present, empty-state message, PENDING not shown as passed/failed
     - **Priority:** P0
@@ -411,7 +411,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 16.3, 16.4, 10.3
     - _Requirements: R7_
   - [ ] 20.4 Deployment reliability hardening + availability through judging
-    - Add process timeouts, health checks, cold-start mitigation, FIFO eviction job, and per-run temp DB cleanup; document the offline clean-clone fallback path; add an explicit plan to keep the public app freely accessible THROUGH the judging period ending January 29, 2027
+    - Add process timeouts, health checks, cold-start mitigation, operator-only offline reset procedure (no eviction job, no public destructive endpoint), and per-run temp DB cleanup; document the offline clean-clone fallback path; add an explicit plan to keep the public app freely accessible THROUGH the judging period ending January 29, 2027
     - **Completion check:** a soak script issues bounded concurrent runs without exceeding caps or leaking temp DB files; health endpoint green; a committed availability plan covers the app's uptime through Jan 29, 2027
     - **Priority:** P1
     - **Depends on:** 19.1
