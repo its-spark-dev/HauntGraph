@@ -89,3 +89,15 @@ store. Unknown ids return `{"found": false, ...}` with empty collections; malfor
 `{"error": {"code": "invalid_identifier", ...}}`. Responses reuse the REST API's projections
 (no MAC tags, keys or paths). The transport is a small built-in JSON-RPC stdio server, so no
 MCP SDK is needed. Registering it in Kiro is task 17.2.
+
+## Fix-retest completion gate (Task 13.3)
+
+`retest_outcome` is VERIFIED only when the retest's current verdict (greatest
+`evaluation_time`) is VERIFIED and the run has a start, an end and at least one observation
+visible to that verdict (active, trusted timestamp, `capture_ts <= evaluation_time`,
+`ingestion_seq <= seq_cutoff`); otherwise a VERIFIED verdict is downgraded to INCONCLUSIVE
+and other verdicts pass through. Scenario runs do not set `execution.end_ts`, so the end
+marker is the current verdict's `evaluation_time`. If `end_ts` is set it is used instead, and
+the verdict must not predate it. An end before the start is invalid. This is evidence of
+evaluation, not of observed process completion. Having orchestration record a real `end_ts`
+is a follow-up. Tests: `tests/test_fix_retest_completion_evidence.py`.

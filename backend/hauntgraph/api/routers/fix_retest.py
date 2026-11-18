@@ -32,6 +32,7 @@ from hauntgraph.api.schemas import (
 from hauntgraph.api.views import current_state
 from hauntgraph.engine.equivalence import EquivalenceResult, check_equivalence
 from hauntgraph.engine.git_verify import FixEvidence, verify_fix_evidence
+from hauntgraph.engine.history import VerdictHistoryWriter, select_current
 from hauntgraph.models.evidence import RunManifest
 from hauntgraph.store.repository import EvidenceRepository, StoredFixRetest
 
@@ -74,17 +75,31 @@ def _retest_gate(repo: EvidenceRepository, after: FixRetestSide) -> tuple[str, s
     and a stored VERIFIED verdict (which requires every required condition satisfied);
     a VERIFIED verdict without the evidence gate, or no verdict at all, is INCONCLUSIVE."""
     row = repo.get_execution(after.execution_id)
-    verdict = after.current_verdict.verdict if after.current_verdict else None
-    if verdict is None:
+    current = select_current(VerdictHistoryWriter(repo.connection).history(after.execution_id))
+    verdict = current.verdict if current else None
+    if current is None or verdict is None:
         return "INCONCLUSIVE", "the retest execution has no evaluated verdict"
     if verdict != "VERIFIED":
         return verdict, "the retest verdict is not VERIFIED"
     missing = []
-    if row is None or row.start_ts is None:
+    start = row.start_ts if row is not None else None
+    if start is None:
         missing.append("start timestamp")
-    # runs are closed by their evaluation: the verdict's evaluation_time (always present
-    # here) is the end marker when the execution row carries no explicit end_ts
-    if not after.observation_ids:
+    # runs are closed by their evaluation: the current verdict's evaluation_time is the end
+    # marker when the execution row carries no explicit end_ts. An explicit end_ts wins, and
+    # the verdict must not predate it. The end must not precede the start.
+    end = row.end_ts if row is not None and row.end_ts is not None else current.evaluation_time
+    if start is not None and (end < start or current.evaluation_time < end):
+        missing.append("valid end timestamp")
+    # only observations visible to the verdict (as-of its evaluation_time and seq_cutoff),
+    # active and with a trusted timestamp count as the run's recorded observations
+    if not any(
+        o.status == "active"
+        and o.timestamp_trusted
+        and o.capture_ts <= current.evaluation_time
+        and o.ingestion_seq <= current.seq_cutoff
+        for o in repo.list_observations(after.execution_id)
+    ):
         missing.append("observation")
     if missing:
         return "INCONCLUSIVE", "retest lacks " + ", ".join(missing)
