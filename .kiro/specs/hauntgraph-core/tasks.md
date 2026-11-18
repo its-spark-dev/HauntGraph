@@ -282,6 +282,12 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 13.2, 12.2
     - _Requirements: R8_
+  - [ ] 13.4 Record genuine `execution.end_ts` at run completion
+    - Capture the ACTUAL logical execution completion time as `execution.end_ts` when the run completes (the scenario/agent run has finished, before or independently of any verdict evaluation); handle successful, failed and deadline-expired executions; preserve `start_ts <= end_ts` ordering; NEVER substitute the independent evaluation/checker time for completion; preserve append-only evidence (no rewriting of previously stored rows other than the single completion write of a still-open execution)
+    - **Completion check:** a test asserts `end_ts` is set from run completion for successful, failed and deadline-expired executions with `start_ts <= end_ts`, that it never equals an independently later evaluation time by construction, and that Fix/Retest (13.3) cannot mistake an incomplete execution (no genuine `end_ts`) for a completed one; evidence rows stay append-only
+    - **Priority:** P1
+    - **Depends on:** 13.3, 10.1
+    - _Requirements: R8_
 
 - [x] 14. Developer CLI
   - [x] 14.1 Sample evaluation command
@@ -350,7 +356,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P1
     - **Depends on:** 12.2
     - _Requirements: R10_
-  - [ ] 17.2 Read-only MCP evidence retrieval + Kiro-assisted repair demonstration
+  - [-] 17.2 Read-only MCP evidence retrieval + Kiro-assisted repair demonstration
     - AFTER the backend exists, demonstrate Kiro genuinely querying execution evidence via the read-only MCP server (Phantom_Success evidence + verdict with matching stable identifiers); then document a Kiro-ASSISTED investigation and source fix tied to the Fix/Retest flow (Task 13.3) with ACTUAL test evidence — i.e. a recorded before VIOLATION, a Kiro-assisted corrected implementation, and an after VERIFIED retest. Append the episode to `KIRO_USAGE.md`
     - **Completion check:** a recorded MCP retrieval shows matching stable identifiers; `KIRO_USAGE.md` records the Kiro-assisted repair with the before/after execution ids and the passing retest evidence; the `.kiro/` steering/hooks committed earlier (Task 1.4) are referenced
     - **Priority:** P1
@@ -477,6 +483,7 @@ A programmatic DAG validation was run against the leaf sub-task graph after appl
 - **Video/submission decoupled from hosting** — 19.3 (local-build video) depends on 18.2 (wave 18), not on 19.1; 20.5 depends on 19.3 (not on the hosting-only 19.2). No mandatory task depends on a cut optional task, and video (19.3) + submission (20.5) remain independently executable when hosting (19.1/19.2) slips.
 - **Design-before-PoC** — 10.3 (design tokens) is in wave 13 and 10.2 (UI PoC consuming the tokens) is in wave 14 (strictly later).
 - **New-task placement:** 1.6 joins wave 1 (depends only on 1.1, 1.2); 19.3 joins wave 19 (depends on 18.2 in wave 18).
+- **13.4 (added later)** joins wave 17 alongside 16.3/16.4/16.5 (depends on 13.3 in wave 15 and 10.1 in wave 12; no other task depends on it, so it does not block wave 17's frontend tasks). The counts above (64 leaf tasks) predate it and are now 65.
 
 ---
 
@@ -560,7 +567,7 @@ Execution waves for parallel scheduling (leaf sub-tasks only; tasks within a wav
     { "id": 14, "tasks": ["10.2", "12.2", "14.2", "15.2"] },
     { "id": 15, "tasks": ["13.3", "16.1", "17.1", "21.2"] },
     { "id": 16, "tasks": ["16.2", "17.2"] },
-    { "id": 17, "tasks": ["16.3", "16.4", "16.5"] },
+    { "id": 17, "tasks": ["13.4", "16.3", "16.4", "16.5"] },
     { "id": 18, "tasks": ["18.1", "18.2", "20.3", "21.1"] },
     { "id": 19, "tasks": ["19.1", "19.3", "20.2"] },
     { "id": 20, "tasks": ["19.2", "20.4", "20.5"] },
