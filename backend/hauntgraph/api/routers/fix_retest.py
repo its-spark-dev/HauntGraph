@@ -33,6 +33,7 @@ from hauntgraph.api.views import current_state
 from hauntgraph.engine.equivalence import EquivalenceResult, check_equivalence
 from hauntgraph.engine.git_verify import FixEvidence, verify_fix_evidence
 from hauntgraph.engine.history import VerdictHistoryWriter, select_current
+from hauntgraph.faultlab.phantom_success import repo_relative_source_path
 from hauntgraph.models.evidence import RunManifest
 from hauntgraph.store.repository import EvidenceRepository, StoredFixRetest
 
@@ -116,7 +117,11 @@ def _comparison(
 ) -> FixRetestComparison:
     claimed = stored.change_reference if stored.change_reference_kind == "git_sha" else None
     fix: FixEvidence = verify_fix_evidence(
-        before_m, after_m, claimed, repo_path=settings.git_repo_path
+        before_m,
+        after_m,
+        claimed,
+        repo_path=settings.git_repo_path,
+        source_path_for_label=repo_relative_source_path,
     )
     # the stored (server-verified at POST time) status can only lower, never raise, the result
     status = fix.status if stored.fix_evidence_status == "verified_git" else "unverified"
@@ -179,6 +184,7 @@ def fix_retest(body: FixRetestRequest, settings: SettingsDep) -> FixRetestCompar
             after_m,
             body.claimed_change_reference,
             repo_path=settings.git_repo_path,
+            source_path_for_label=repo_relative_source_path,
         )
         reference, kind = _reference(fix, before_m, after_m)
         stored = repo.insert_fix_retest(

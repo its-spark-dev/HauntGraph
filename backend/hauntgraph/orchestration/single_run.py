@@ -17,6 +17,7 @@ The slice module is left untouched; this is an additive sibling.
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from dataclasses import dataclass
 
@@ -33,6 +34,7 @@ from hauntgraph.faultlab import (
     record_claim,
 )
 from hauntgraph.faultlab.fault import SeededFaultPolicy
+from hauntgraph.faultlab.impl_kiro_repair_target import KiroRepairTargetAgent
 from hauntgraph.faultlab.phantom_success import DEFAULT_FAULT_SEED, Implementation
 from hauntgraph.models.contract import ContractCondition, OutcomeContract, Predicate
 from hauntgraph.orchestration.evaluation import evaluate_and_persist
@@ -45,7 +47,11 @@ from hauntgraph.orchestration.phantom_success_slice import (
 )
 from hauntgraph.store.repository import EvidenceRepository
 
-IMPLEMENTATION_LABELS: dict[str, str] = {"buggy": "buggy-v1", "corrected": "corrected-v1"}
+IMPLEMENTATION_LABELS: dict[str, str] = {
+    "buggy": "buggy-v1",
+    "corrected": "corrected-v1",
+    "kiro_repair_target": "kiro-repair-target-v1",
+}
 
 
 class IsolatedEnvironmentUnavailableError(RuntimeError):
@@ -139,6 +145,7 @@ def run_single_implementation(
     *,
     seed: int = DEFAULT_FAULT_SEED,
     fault_enabled: bool = True,
+    git_repo_path: str | os.PathLike[str] | None = None,
 ) -> SingleRunResult:
     """Execute one implementation under ``(seed, fault_enabled)`` and persist everything.
 
@@ -177,14 +184,17 @@ def run_single_implementation(
                 policy=policy,
                 db=db,
                 created_at=clock.now(),
+                git_repo_path=git_repo_path,
             )
         )
         tools = build_persistence_tools(
             db=db, repo=repo, execution_id=execution_id, policy=policy, clock=clock
         )
-        agent: BuggyPersistAgent | CorrectedPersistAgent
+        agent: BuggyPersistAgent | CorrectedPersistAgent | KiroRepairTargetAgent
         if implementation == "buggy":
             agent = BuggyPersistAgent()
+        elif implementation == "kiro_repair_target":
+            agent = KiroRepairTargetAgent()
         else:
             agent = CorrectedPersistAgent(
                 db=db, clock=clock, window_start=window_start, window_ms=window_ms

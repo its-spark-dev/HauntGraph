@@ -25,6 +25,7 @@ PYTHON ?= $(shell command -v python3.11 2>/dev/null || command -v python3.12 2>/
 .DEFAULT_GOAL := help
 .PHONY: openapi help setup setup-backend setup-frontend test test-backend test-frontend \
         backend-dev frontend-dev e2e demo mcp-demo-db clean \
+        kiro-repair-before kiro-repair-after kiro-repair-compare \
         ci ci-backend ci-frontend ci-gates ci-hygiene ci-no-paid-llm ci-determinism ci-demo-smoke
 
 help: ## Show available targets
@@ -115,6 +116,18 @@ MCP_DEMO_DB ?= $(BACKEND)/.hauntgraph-local/evidence.sqlite3
 mcp-demo-db: ## Create backend/.hauntgraph-local/evidence.sqlite3 from real runs (OVERWRITE=1 to replace)
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
 	@"$(VENV_PY)" "$(ROOT)/scripts/mcp_demo_db.py" --db "$(MCP_DEMO_DB)" $(if $(OVERWRITE),--overwrite,)
+# ---- Kiro repair demonstration (Task 17.2; local only) ------------------------
+# Run ONLY with the implementation file committed and clean, so change_reference is recorded.
+kiro-repair-before: ## Run kiro_repair_target (phase: before) into the local evidence DB
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@"$(VENV_PY)" "$(ROOT)/scripts/kiro_repair_demo.py" run --phase before
+kiro-repair-after: ## Run kiro_repair_target (phase: after) into the local evidence DB
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@"$(VENV_PY)" "$(ROOT)/scripts/kiro_repair_demo.py" run --phase after
+kiro-repair-compare: ## POST /fix-retest for BEFORE=<execution id> AFTER=<execution id> (PROVE=1 to request proof)
+	@test -n "$(BEFORE)" -a -n "$(AFTER)" || { echo "usage: make kiro-repair-compare BEFORE=exe_... AFTER=exe_..."; exit 1; }
+	@"$(VENV_PY)" "$(ROOT)/scripts/kiro_repair_demo.py" compare --before "$(BEFORE)" --after "$(AFTER)" $(if $(PROVE),--prove-fix,)
+
 # ---- OpenAPI contract snapshot (Task 12.2) -------------------------------
 openapi: ## Regenerate backend/openapi.snapshot.json from the FastAPI app
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }

@@ -20,7 +20,8 @@ It contains no scenario runner and no verdict logic; wiring is Task 10.1.
 **Source digest.** ``source_digest`` is computed on the server as the sha256 of
 the bytes of the implementation's source file (``impl_buggy.py`` or
 ``impl_corrected.py``) read from disk here. No caller-supplied value is used.
-``change_reference`` stays ``None``: no Git evidence is manufactured.
+``change_reference`` is ``None`` unless the server observes that the source file is
+tracked and byte-identical at HEAD of its own configured repository (Correction #4).
 
 **Claim detail.** Only keys on ``ALLOWLIST['claim']`` survive redaction. This
 module writes ``status``, ``reported`` and ``detail``.
@@ -47,11 +48,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from hauntgraph.engine.clock import VirtualClock
+from hauntgraph.engine.git_verify import head_commit_if_file_matches
 from hauntgraph.faultlab.agent import AgentResult, TaskDefinition, ToolRegistry
 from hauntgraph.faultlab.checker import IndependentChecker
 from hauntgraph.faultlab.fault import (
@@ -64,7 +67,10 @@ from hauntgraph.models.contract import ContractCondition
 from hauntgraph.models.evidence import ExecutionClaim, RunManifest
 from hauntgraph.store.repository import EvidenceRepository
 
-Implementation = Literal["buggy", "corrected"]
+Implementation = Literal["buggy", "corrected", "kiro_repair_target"]
+#: Implementations the public REST API accepts. ``kiro_repair_target`` is LOCAL only
+#: (CLI and scripts); the API request schema keeps its own ``buggy|corrected`` enum.
+PUBLIC_IMPLEMENTATIONS: tuple[str, ...] = ("buggy", "corrected")
 
 #: Stable id of the one logical task both implementations run.
 TASK_IDENTITY = "phantom_success.persist_report.v1"
@@ -77,7 +83,10 @@ DEFAULT_FAULT_SEED = 1234
 _IMPLEMENTATIONS: dict[str, tuple[str, str]] = {
     "buggy": ("buggy-v1", "impl_buggy.py"),
     "corrected": ("corrected-v1", "impl_corrected.py"),
+    "kiro_repair_target": ("kiro-repair-target-v1", "impl_kiro_repair_target.py"),
 }
+#: Where the implementation files live relative to the repository root.
+_SOURCE_DIR_IN_REPO = "backend/hauntgraph/faultlab"
 
 #: The ExecutionClaim detail keys this module writes (all on ALLOWLIST['claim']).
 CLAIM_DETAIL_KEYS: tuple[str, ...] = ("status", "reported", "detail")
@@ -220,6 +229,32 @@ def compute_source_digest(implementation: Implementation) -> str:
     return hashlib.sha256(implementation_source_path(implementation).read_bytes()).hexdigest()
 
 
+def repo_relative_source_path(label: str) -> str | None:
+    """Server-side repo-relative path of the implementation with version ``label``.
+
+    None for an unknown label. Derived only from the fixed registry, never from a client.
+    """
+    for _impl, (known_label, filename) in _IMPLEMENTATIONS.items():
+        if known_label == label:
+            return f"{_SOURCE_DIR_IN_REPO}/{filename}"
+    return None
+
+
+def observe_change_reference(
+    implementation: Implementation, source_digest: str, repo_path: str | os.PathLike[str] | None
+) -> tuple[str | None, str]:
+    """Server-observed ``change_reference`` for a run, with the reason when None.
+
+    The full HEAD sha of the server-controlled repository, only if the implementation
+    file is tracked and byte-identical at HEAD (so ``source_digest`` provably belongs to
+    that commit). No client value is involved.
+    """
+    if repo_path is None:
+        return None, "no server-controlled Git repository configured"
+    rel = repo_relative_source_path(_IMPLEMENTATIONS[implementation][0])
+    return head_commit_if_file_matches(repo_path, rel, source_digest)
+
+
 def build_manifest(
     *,
     implementation: Implementation,
@@ -230,14 +265,21 @@ def build_manifest(
     policy: SeededFaultPolicy,
     db: RunReportDB,
     created_at: datetime,
+    git_repo_path: str | os.PathLike[str] | None = None,
 ) -> RunManifest:
     """Build the RunManifest for one run (not persisted here).
 
     The six equivalence fields depend only on the shared task, contract and
     fault configuration, so they are identical across implementations. Only
     ``implementation_version_label`` and the server-computed ``source_digest``
-    differ. ``change_reference`` is ``None``.
+    differ. ``change_reference`` is the server-observed HEAD commit when
+    ``git_repo_path`` (server configuration) is given and the source file is tracked and
+    byte-identical at HEAD (see :func:`observe_change_reference`); otherwise ``None``.
     """
+    source_digest = compute_source_digest(implementation)
+    change_reference, _reason = observe_change_reference(
+        implementation, source_digest, git_repo_path
+    )
     return RunManifest(
         execution_id=execution_id,
         task_identity=task.task_identity,
@@ -247,8 +289,8 @@ def build_manifest(
         fault_config_digest=fault_config_digest(policy),
         fault_seed=policy.seed,
         implementation_version_label=_IMPLEMENTATIONS[implementation][0],
-        source_digest=compute_source_digest(implementation),
-        change_reference=None,
+        source_digest=source_digest,
+        change_reference=change_reference,
         report_db_identity=db.report_db_identity,
         created_at=created_at,
     )
@@ -264,12 +306,15 @@ __all__ = [
     "build_persistence_tools",
     "canonical_digest",
     "compute_source_digest",
+    "PUBLIC_IMPLEMENTATIONS",
     "default_fault_policy",
     "fault_config",
     "fault_config_digest",
     "implementation_source_path",
     "logical_input_digest",
     "make_scenario_checker",
+    "observe_change_reference",
+    "repo_relative_source_path",
     "phantom_task",
     "record_claim",
     "scenario_evidence_is_fixture",

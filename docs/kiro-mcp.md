@@ -68,3 +68,30 @@ Run from any other directory with the same relative paths it fails with the stde
 
 The server speaks MCP protocol version 2025-06-18 (also accepts 2025-03-26 and 2024-11-05) over
 newline-delimited stdio.
+
+## Repair demonstration flow (local only)
+
+A third Phantom_Success implementation, `kiro_repair_target`
+(`backend/hauntgraph/faultlab/impl_kiro_repair_target.py`), starts with the same bug as the
+buggy one. It is selectable only locally (`hauntgraph evaluate --sample
+phantom_success:kiro_repair_target`, `scripts/kiro_repair_demo.py`); the REST API rejects it.
+
+1. Commit the code with the file unchanged, then `make kiro-repair-before`. It prints the
+   execution id, verdict/alignment, `source_digest` and `change_reference`.
+2. Ask Kiro (through this MCP server) to inspect the evidence and repair that one file.
+3. Commit the repair, then `make kiro-repair-after`.
+4. `make kiro-repair-compare BEFORE=<id> AFTER=<id>` (add `PROVE=1` to request proof). It
+   posts the after run's recorded `change_reference` as the claimed commit.
+
+**When `verified_git` can appear.** Each run records `change_reference` (the full HEAD sha)
+only when `HAUNTGRAPH_GIT_REPO` is set by the server/driver and the implementation file is
+tracked and byte-identical to HEAD at run time. The comparison is `verified_git` only if, in
+addition, the before commit is a strict ancestor of the after commit, the trees differ, the
+source digests differ, and the implementation file at each commit hashes to that run's
+`source_digest`. The file path comes from the server's label registry, never from the client.
+
+**When it cannot.** It stays `unverified` when the file was dirty, untracked or uncommitted at
+run time (`change_reference` is `None`), when either run lacks a commit, when digests are
+equal (re-execution), when the after commit is not a descendant, when a digest does not match
+the file at its commit, or when the label is unknown. Git evidence shows a real code change;
+whether the behaviour was fixed comes from the retest verdict.

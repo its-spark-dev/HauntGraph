@@ -55,6 +55,7 @@ def _execute(name: str, body: ScenarioRunRequest, settings: ApiSettings) -> Sing
                 body.impl,
                 seed=body.seed,
                 fault_enabled=body.fault == "on",
+                git_repo_path=settings.git_repo_path,
             )
         except IsolatedEnvironmentUnavailableError as exc:
             raise ApiError(409, "isolated_environment_unavailable", str(exc)) from exc

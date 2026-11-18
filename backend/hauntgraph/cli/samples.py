@@ -41,6 +41,14 @@ SAMPLES: dict[str, Sample] = {
             CONTRACT_VERSION,
             "Agent retries and commits the write (VERIFIED/MATCH)",
         ),
+        Sample(
+            "phantom_success:kiro_repair_target",
+            SCENARIO,
+            "kiro_repair_target",
+            CONTRACT_NAME,
+            CONTRACT_VERSION,
+            "LOCAL Kiro repair target; starts identical to buggy (not in the REST API)",
+        ),
     )
 }
 
