@@ -65,6 +65,9 @@ test('buggy run shows reported SUCCESS beside independent VIOLATION/OVERCLAIM; c
   const diff = page.getByTestId('difference');
   await expect(diff.getByTestId('difference-text')).toContainText('VIOLATION');
   await expect(diff.getByTestId('difference-text')).toContainText('VERIFIED');
+  // The comparison is stored only when the user asks for it.
+  await expect(diff.getByTestId('fix-retest')).toHaveCount(0);
+  await diff.getByTestId('compare-runs').click();
   await expect(diff.getByTestId('fix-retest')).toBeVisible();
   // No Git evidence was supplied, so provenance must not read as verified.
   await expect(diff.getByTestId('fix-retest')).toContainText(

@@ -1,9 +1,4 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, type QueryClient } from '@tanstack/react-query';
 import { ApiError, api } from './client';
 import type { FixRetestRequest, ScenarioRunRequest } from './types';
 
@@ -32,20 +27,6 @@ export const queryKeys = {
   events: (id: string) => ['execution', id, 'events'] as const,
   /** A stored comparison, by its `rtt_…` id. */
   fixRetest: (fixRetestId: string) => ['fix-retest', fixRetestId] as const,
-  /** The comparison created for a pair of executions (one POST per pair/options). */
-  fixRetestPair: (
-    before: string,
-    after: string,
-    claimedChangeReference: string | null,
-    proveFix: boolean,
-  ) =>
-    [
-      'fix-retest-pair',
-      before,
-      after,
-      claimedChangeReference,
-      proveFix,
-    ] as const,
 };
 
 /** Mark every cached sub-resource of one execution stale. */
@@ -121,42 +102,13 @@ export function useFixRetest(fixRetestId: string | null) {
 
 /**
  * Create the comparison of two stored executions (POST /fix-retest).
- * The POST stores a row, so it must not repeat on remount or refocus: the
- * result never goes stale for the session, and the response seeds the
- * `useFixRetest(id)` cache entry.
+ * The POST stores a row, so it is a mutation that runs only when a user
+ * action calls `mutate`: never on mount, remount, refocus or refetch. The UI
+ * keeps the returned `fix_retest_id` and reads the comparison back with
+ * `useFixRetest(id)` (GET /fix-retest/{id}).
  */
-export function useFixRetestForPair(
-  before: string | null,
-  after: string | null,
-  options?: Pick<FixRetestRequest, 'claimed_change_reference' | 'prove_fix'>,
-) {
-  const client = useQueryClient();
-  const claimed = options?.claimed_change_reference ?? null;
-  const prove = options?.prove_fix ?? false;
-  return useQuery({
-    queryKey: queryKeys.fixRetestPair(
-      before ?? '',
-      after ?? '',
-      claimed,
-      prove,
-    ),
-    queryFn: async ({ signal }) => {
-      const result = await api.fixRetest(
-        {
-          before_execution_id: before as string,
-          after_execution_id: after as string,
-          claimed_change_reference: claimed,
-          prove_fix: prove,
-        },
-        signal,
-      );
-      client.setQueryData(queryKeys.fixRetest(result.fix_retest_id), result);
-      return result;
-    },
-    enabled: before !== null && after !== null,
-    retry: retryPolicy,
-    staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnReconnect: false,
+export function useCreateFixRetest() {
+  return useMutation({
+    mutationFn: (body: FixRetestRequest) => api.fixRetest(body),
   });
 }

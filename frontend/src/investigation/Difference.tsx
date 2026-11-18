@@ -1,15 +1,27 @@
-import { useEvidence, useFixRetestForPair, useVerdict } from '../api/hooks';
+import {
+  useCreateFixRetest,
+  useEvidence,
+  useFixRetest,
+  useVerdict,
+} from '../api/hooks';
+import { ApiError } from '../api/client';
 import { asAlignment, asVerdict } from '../api/guards';
-import type { EvidenceView, VerdictView } from '../api/types';
+import type {
+  EquivalenceView,
+  EvidenceView,
+  FixRetestComparison,
+  VerdictView,
+} from '../api/types';
 import {
   AlignmentBadge,
   IdChip,
+  LabNotice,
   ProvenanceSeal,
   VerdictBadge,
   trustFromFixEvidence,
 } from '../design';
 import { FIX_CASE_VALUES, FIX_EVIDENCE_STATUS_VALUES } from '../domain/types';
-import { ErrorNotice, LoadingNotice } from './StatusViews';
+import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
 
 interface Summary {
   reported: string;
@@ -52,18 +64,252 @@ function explainDifference(a: Summary, b: Summary): string {
   return parts.join(' ');
 }
 
-export function Difference({
+const show = (value: unknown): string =>
+  typeof value === 'string' ? value : JSON.stringify(value);
+
+/** Field-by-field manifest comparison exactly as the server returned it. */
+function EquivalenceTable({ equivalence }: { equivalence: EquivalenceView }) {
+  return (
+    <div className="inv-tablewrap">
+      <table className="inv-table" data-testid="equivalence-table">
+        <caption>
+          Run manifest fields compared (source and implementation fields are
+          excluded by the server)
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Field</th>
+            <th scope="col">Before</th>
+            <th scope="col">After</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {equivalence.field_details.map((f) => (
+            <tr key={f.field} data-match={f.matches ? 'true' : 'false'}>
+              <th scope="row">
+                <code>{f.field}</code>
+              </th>
+              <td>
+                <code>{show(f.before)}</code>
+              </td>
+              <td>
+                <code>{show(f.after)}</code>
+              </td>
+              <td>
+                <strong>{f.matches ? 'Match' : 'Mismatch'}</strong>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * The server refused the comparison (409 not_equivalent). Shows which
+ * manifest fields differ and nothing that looks like a result.
+ */
+export function NotEquivalentNotice({ error }: { error: ApiError }) {
+  return (
+    <div role="alert" className="inv-error" data-testid="not-equivalent">
+      <p className="inv-error__title">
+        <span aria-hidden="true">⚠ </span>
+        Runs are not comparable
+      </p>
+      <p>
+        {error.message}. No comparison was stored. A fix re-test needs the same
+        task, contract, inputs, fault configuration and seed.
+      </p>
+      {error.equivalence ? (
+        <EquivalenceTable equivalence={error.equivalence} />
+      ) : null}
+    </div>
+  );
+}
+
+/** A stored comparison (GET /fix-retest/{id}), displayed as stored. */
+export function FixRetestView({ r }: { r: FixRetestComparison }) {
+  const knownCase = FIX_CASE_VALUES.some((c) => c === r.fix_case);
+  // Only a server-confirmed Git change is shown as verified; anything else,
+  // including 'unverified' and unknown values, stays unverified.
+  const verifiedGit = r.fix_evidence_status === 'verified_git';
+  const knownStatus = FIX_EVIDENCE_STATUS_VALUES.some(
+    (s) => s === r.fix_evidence_status,
+  );
+  const side = (label: string, x: FixRetestComparison['before']) => (
+    <tr>
+      <th scope="row">{label}</th>
+      <td>
+        <IdChip value={x.execution_id} label={`${label} execution id`} />
+      </td>
+      <td>{x.implementation_version_label ?? 'unlabeled'}</td>
+      <td>{x.current_verdict?.verdict ?? 'none'}</td>
+      <td>{x.current_alignment?.alignment ?? 'none'}</td>
+    </tr>
+  );
+  return (
+    <div data-testid="fix-retest">
+      {r.before.is_fixture || r.after.is_fixture ? (
+        <LabNotice kind="laboratory-fixture">
+          {r.fixture_notice ??
+            'Both runs come from a fixed laboratory scenario, not production traffic.'}
+        </LabNotice>
+      ) : null}
+      <p className="inv-meta">
+        Stored comparison{' '}
+        <IdChip value={r.fix_retest_id} label="Fix retest id" />
+      </p>
+      <p>
+        <ProvenanceSeal
+          trust={trustFromFixEvidence(
+            knownStatus && verifiedGit ? 'verified_git' : 'unverified',
+          )}
+          detail={
+            verifiedGit
+              ? 'Change confirmed from Git by the server'
+              : 'No Git-verified change evidence. The comparison shows two stored runs, not proof of a code fix.'
+          }
+        />
+      </p>
+      <p data-testid="fix-reason">{r.reason}</p>
+      <div className="inv-tablewrap">
+        <table className="inv-table" data-testid="fix-retest-sides">
+          <caption>The two compared executions, as stored</caption>
+          <thead>
+            <tr>
+              <th scope="col">Side</th>
+              <th scope="col">Execution</th>
+              <th scope="col">Implementation</th>
+              <th scope="col">Verdict</th>
+              <th scope="col">Alignment</th>
+            </tr>
+          </thead>
+          <tbody>
+            {side('Before', r.before)}
+            {side('After', r.after)}
+          </tbody>
+        </table>
+      </div>
+      <dl className="inv-dl">
+        <dt>Fix case</dt>
+        <dd>{knownCase ? r.fix_case.replace(/_/g, ' ') : r.fix_case}</dd>
+        <dt>Fix evidence status</dt>
+        <dd data-testid="fix-evidence-status">{r.fix_evidence_status}</dd>
+        <dt>Source changed</dt>
+        <dd data-testid="source-changed">
+          {r.source_changed
+            ? 'Yes: the source digests differ'
+            : 'No: the source digests are identical'}
+        </dd>
+        <dt>Git confirmed</dt>
+        <dd>
+          {r.git_confirmed
+            ? 'Yes, confirmed by the server'
+            : 'No Git confirmation'}
+        </dd>
+        <dt>Claimed change reference</dt>
+        <dd>{r.claimed_change_reference ?? 'none supplied'}</dd>
+        <dt>Re-test outcome</dt>
+        <dd data-testid="retest-outcome">
+          {r.retest_outcome}{' '}
+          <span className="inv-meta">({r.retest_gate_reason})</span>
+        </dd>
+        <dt>Comparable runs</dt>
+        <dd>
+          {r.equivalence_ok
+            ? 'Yes: same task, contract, inputs, fault configuration and seed'
+            : 'No: inputs differ, so the comparison is not like for like'}
+        </dd>
+      </dl>
+      <EquivalenceTable equivalence={r.equivalence} />
+    </div>
+  );
+}
+
+/** The explicit action and the stored result for one pair of executions. */
+function FixRetestSection({
   buggyId,
   correctedId,
+  fixRetestId,
+  onCreated,
 }: {
   buggyId: string;
   correctedId: string;
+  fixRetestId: string | null;
+  onCreated: (fixRetestId: string) => void;
+}) {
+  // POSTs only from the button below; the stored comparison is then read by id.
+  const create = useCreateFixRetest();
+  const stored = useFixRetest(fixRetestId);
+  const submit = () =>
+    create.mutate(
+      { before_execution_id: buggyId, after_execution_id: correctedId },
+      { onSuccess: (r) => onCreated(r.fix_retest_id) },
+    );
+  const mismatch =
+    create.error instanceof ApiError && create.error.kind === 'not_equivalent'
+      ? create.error
+      : null;
+  return (
+    <>
+      <h3>Fix re-test comparison</h3>
+      {fixRetestId === null ? (
+        <>
+          <p className="inv-meta">
+            Comparing stores a record of this pair. It runs only when you ask.
+          </p>
+          <button
+            type="button"
+            className="inv-button"
+            onClick={submit}
+            disabled={create.isPending}
+            data-testid="compare-runs"
+          >
+            {create.isPending
+              ? 'Comparing runs…'
+              : 'Compare Buggy and Corrected runs'}
+          </button>
+          {mismatch ? (
+            <NotEquivalentNotice error={mismatch} />
+          ) : create.isError ? (
+            <ErrorNotice error={create.error} onRetry={submit} />
+          ) : (
+            <EmptyNotice>
+              No comparison has been stored for this pair.
+            </EmptyNotice>
+          )}
+        </>
+      ) : stored.isError ? (
+        <ErrorNotice
+          error={stored.error}
+          onRetry={() => void stored.refetch()}
+        />
+      ) : !stored.data ? (
+        <LoadingNotice what="stored fix re-test comparison" />
+      ) : (
+        <FixRetestView r={stored.data} />
+      )}
+    </>
+  );
+}
+
+export function Difference({
+  buggyId,
+  correctedId,
+  fixRetestId = null,
+  onFixRetestCreated = () => undefined,
+}: {
+  buggyId: string;
+  correctedId: string;
+  fixRetestId?: string | null;
+  onFixRetestCreated?: (fixRetestId: string) => void;
 }) {
   const bugE = useEvidence(buggyId);
   const bugV = useVerdict(buggyId);
   const corE = useEvidence(correctedId);
   const corV = useVerdict(correctedId);
-  const retest = useFixRetestForPair(buggyId, correctedId);
 
   const failed = [bugE, bugV, corE, corV].find((q) => q.isError);
   if (failed) return <ErrorNotice error={failed.error} />;
@@ -76,10 +322,6 @@ export function Difference({
   const bv = asVerdict(b.verdict);
   const aa = asAlignment(a.alignment);
   const ba = asAlignment(b.alignment);
-  const r = retest.data;
-  const knownCase = r && FIX_CASE_VALUES.some((c) => c === r.fix_case);
-  const knownStatus =
-    r && FIX_EVIDENCE_STATUS_VALUES.some((s) => s === r.fix_evidence_status);
 
   return (
     <section
@@ -139,59 +381,12 @@ export function Difference({
         </table>
       </div>
 
-      <h3>Fix re-test comparison</h3>
-      {retest.isError ? (
-        <ErrorNotice
-          error={retest.error}
-          onRetry={() => void retest.refetch()}
-        />
-      ) : !r ? (
-        <LoadingNotice what="fix re-test comparison" />
-      ) : (
-        <div data-testid="fix-retest">
-          <p>
-            <ProvenanceSeal
-              trust={trustFromFixEvidence(
-                knownStatus && r.fix_evidence_status === 'verified_git'
-                  ? 'verified_git'
-                  : 'unverified',
-              )}
-              detail={
-                r.fix_evidence_status === 'verified_git'
-                  ? 'Change confirmed from Git by the server'
-                  : 'No Git-verified change evidence. The comparison shows two stored runs, not proof of a code fix.'
-              }
-            />
-          </p>
-          <p data-testid="fix-reason">{r.reason}</p>
-          <dl className="inv-dl">
-            <dt>Fix case</dt>
-            <dd>{knownCase ? r.fix_case.replace(/_/g, ' ') : r.fix_case}</dd>
-            <dt>Re-test outcome</dt>
-            <dd data-testid="retest-outcome">
-              {r.retest_outcome}{' '}
-              <span className="inv-meta">({r.retest_gate_reason})</span>
-            </dd>
-            <dt>Comparable runs</dt>
-            <dd>
-              {r.equivalence_ok
-                ? 'Yes: same task, fault configuration and seed'
-                : 'No: inputs differ, so the comparison is not like for like'}
-            </dd>
-            <dt>Before</dt>
-            <dd>
-              <IdChip
-                value={r.before_execution_id}
-                label="Before execution id"
-              />
-            </dd>
-            <dt>After</dt>
-            <dd>
-              <IdChip value={r.after_execution_id} label="After execution id" />
-            </dd>
-          </dl>
-        </div>
-      )}
+      <FixRetestSection
+        buggyId={buggyId}
+        correctedId={correctedId}
+        fixRetestId={fixRetestId}
+        onCreated={onFixRetestCreated}
+      />
     </section>
   );
 }

@@ -16,9 +16,20 @@ import {
   asToolOutcome,
   asVerdict,
 } from '../api/guards';
-import type { GraphEvidenceRole, GraphNode, GraphView } from '../api/types';
-import { ReactFlowNodeFrame, type StateRef } from '../design';
-import { KIND_LABEL, type InspectableKind } from './evidenceIndex';
+import type {
+  GraphEvidenceRole,
+  GraphNode,
+  GraphNodeKind,
+  GraphView,
+} from '../api/types';
+import {
+  GlyphSvg,
+  IdChip,
+  ReactFlowNodeFrame,
+  type GlyphSpec,
+  type StateRef,
+} from '../design';
+import { EmptyNotice } from './StatusViews';
 
 /** Left-to-right order: what was recorded, then what was derived from it. */
 const ROLE_COLUMN: Record<GraphEvidenceRole, number> = {
@@ -39,6 +50,32 @@ const ROLE_LABEL: Record<GraphEvidenceRole, string> = {
   derived_finding: 'Derived finding',
   derived_verdict: 'Derived verdict',
   derived_alignment: 'Derived alignment',
+};
+
+/**
+ * Evidence-role glyph. Shape, mark and dash pattern differ per role, and the
+ * role name is always printed beside it, so no role depends on colour.
+ */
+const ROLE_GLYPH: Record<GraphEvidenceRole, GlyphSpec> = {
+  source: { shape: 'square', mark: 'dot' },
+  reported_claim: { shape: 'pentagon', mark: 'tilde', dashed: true },
+  agent_tool_event: { shape: 'diamond', mark: 'lines' },
+  independent_observation: { shape: 'circle', mark: 'crosshair' },
+  derived_finding: { shape: 'triangleUp', mark: 'bang' },
+  derived_verdict: { shape: 'octagon', mark: 'equals', filled: true },
+  derived_alignment: { shape: 'hexagon', mark: 'arrowUp' },
+};
+
+const KIND_LABEL: Record<GraphNodeKind, string> = {
+  execution: 'Execution',
+  manifest: 'Run manifest',
+  contract_condition: 'Contract condition',
+  claim: 'Claim',
+  tool_invocation: 'Tool invocation',
+  observation: 'Observation',
+  finding: 'Finding',
+  verdict: 'Verdict record',
+  alignment: 'Alignment record',
 };
 
 const COL_WIDTH = 270;
@@ -70,6 +107,23 @@ function stateOf(node: GraphNode): StateRef | null {
   }
 }
 
+/** Role glyph + role text, plus current/historical text for versioned records. */
+function RoleLine({ node }: { node: GraphNode }) {
+  const version =
+    node.is_current === true
+      ? ' · current'
+      : node.is_current === false
+        ? ' · historical (superseded)'
+        : '';
+  return (
+    <span className="inv-node__role" data-role={node.evidence_role}>
+      <GlyphSvg spec={ROLE_GLYPH[node.evidence_role]} size={14} decorative />{' '}
+      {ROLE_LABEL[node.evidence_role]}
+      {version}
+    </span>
+  );
+}
+
 interface EvidenceNodeData extends Record<string, unknown> {
   graphNode: GraphNode;
   selected: boolean;
@@ -78,8 +132,7 @@ interface EvidenceNodeData extends Record<string, unknown> {
 function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
   const { graphNode: n, selected } = data;
   const state = stateOf(n);
-  const kindLabel = KIND_LABEL[n.kind as InspectableKind] ?? n.kind;
-  const historical = n.is_current === false;
+  const kindLabel = KIND_LABEL[n.kind] ?? n.kind;
   return (
     <>
       <Handle type="target" position={Position.Left} isConnectable={false} />
@@ -91,14 +144,14 @@ function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
           recordId={n.id}
           selected={selected}
         >
-          <span className="inv-node__role">{ROLE_LABEL[n.evidence_role]}</span>
-          {historical ? ' · historical' : null}
+          <RoleLine node={n} />
         </ReactFlowNodeFrame>
       ) : (
         <div className="inv-node" data-selected={selected ? 'true' : 'false'}>
           <span className="inv-node__kind">{kindLabel}</span>
           <span className="inv-node__title">{n.label}</span>
-          <span className="inv-node__role">{ROLE_LABEL[n.evidence_role]}</span>
+          <RoleLine node={n} />
+          <IdChip value={n.id} label={`${kindLabel} id`} copyable={false} />
         </div>
       )}
       <Handle type="source" position={Position.Right} isConnectable={false} />
@@ -139,9 +192,7 @@ export default function EvidenceGraph({
     const byId = new Map(graph.nodes.map((n) => [n.id, n]));
     return (id: string) => {
       const n = byId.get(id);
-      return n
-        ? `${KIND_LABEL[n.kind as InspectableKind] ?? n.kind} ${n.label}`
-        : id;
+      return n ? `${KIND_LABEL[n.kind] ?? n.kind} ${n.label}` : id;
     };
   }, [graph.nodes]);
   const edges = useMemo<Edge[]>(
@@ -150,10 +201,10 @@ export default function EvidenceGraph({
         id: e.id,
         source: e.source,
         target: e.target,
-        label: e.relation.replace(/_/g, ' '),
+        label: e.relation,
         animated: false,
         focusable: true,
-        ariaLabel: `${labelOf(e.source)} ${e.relation.replace(/_/g, ' ')} ${labelOf(e.target)} (${e.basis_detail})`,
+        ariaLabel: `${labelOf(e.source)} ${e.relation} ${labelOf(e.target)} (${e.basis_detail})`,
       })),
     [graph.edges, labelOf],
   );
@@ -170,7 +221,14 @@ export default function EvidenceGraph({
   };
 
   if (graph.nodes.length === 0) {
-    return <p className="inv-status">The graph has no nodes.</p>;
+    return (
+      <div data-testid="graph-empty">
+        <EmptyNotice>
+          The evidence graph is empty: the API returned no nodes for this
+          execution.
+        </EmptyNotice>
+      </div>
+    );
   }
 
   return (
@@ -208,7 +266,16 @@ export default function EvidenceGraph({
         <ul className="inv-list" aria-label="Graph nodes">
           {graph.nodes.map((n) => (
             <li key={n.id}>
-              {labelOf(n.id)} <span>({ROLE_LABEL[n.evidence_role]})</span>
+              {labelOf(n.id)}{' '}
+              <span>
+                ({ROLE_LABEL[n.evidence_role]}
+                {n.is_current === true
+                  ? ', current'
+                  : n.is_current === false
+                    ? ', historical'
+                    : ''}
+                ; record <code>{n.id}</code>)
+              </span>
             </li>
           ))}
         </ul>
@@ -216,7 +283,7 @@ export default function EvidenceGraph({
         <ul className="inv-list" aria-label="Graph relationships">
           {graph.edges.map((e) => (
             <li key={e.id}>
-              {labelOf(e.source)} {e.relation.replace(/_/g, ' ')}{' '}
+              {labelOf(e.source)} <strong>{e.relation}</strong>{' '}
               {labelOf(e.target)} (<span>{e.basis_detail}</span>)
             </li>
           ))}

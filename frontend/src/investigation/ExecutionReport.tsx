@@ -23,7 +23,6 @@ import type {
 } from '../api/types';
 import {
   AlignmentBadge,
-  ClaimOutcomePanels,
   EvidenceClassTag,
   IdChip,
   LabNotice,
@@ -33,6 +32,7 @@ import {
   alignmentEffect,
   effectClass,
 } from '../design';
+import { ComparisonPanels } from './ComparisonPanels';
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
 import { KIND_LABEL, indexEvidence } from './evidenceIndex';
 import { EvidenceInspector } from './EvidenceInspector';
@@ -41,11 +41,6 @@ import { EventTimeline } from './EventTimeline';
 const EvidenceGraph = lazy(() => import('./EvidenceGraph'));
 
 export type RunLabel = 'Buggy' | 'Corrected';
-
-/** Explicit, text-only wording of a reported status; unknown values are shown verbatim. */
-function reportedText(status: string): string {
-  return status.replace(/_/g, ' ').toUpperCase();
-}
 
 function SpectralReveal({ verdict }: { verdict: VerdictView }) {
   const alignment = asAlignment(verdict.current_alignment?.alignment);
@@ -398,11 +393,12 @@ export function ExecutionReport({
     () =>
       indexEvidence(
         evidence.data,
-        verdict.data?.current_verdict,
-        verdict.data?.current_alignment,
+        verdict.data,
         manifest.data,
+        detail.data,
+        graph.data,
       ),
-    [evidence.data, verdict.data, manifest.data],
+    [evidence.data, verdict.data, manifest.data, detail.data, graph.data],
   );
 
   const failed = [detail, verdict, evidence].find((q) => q.isError);
@@ -425,7 +421,11 @@ export function ExecutionReport({
   const d = detail.data;
   const v = verdict.data;
   const claim = evidence.data.claims[0];
-  const verdictValue = asVerdict(v.current_verdict?.verdict);
+  const noEvidence =
+    evidence.data.claims.length === 0 &&
+    evidence.data.tool_invocations.length === 0 &&
+    evidence.data.observations.length === 0 &&
+    evidence.data.findings.length === 0;
   const selectedRecord = selected ? (index.get(selected) ?? null) : null;
 
   return (
@@ -452,58 +452,20 @@ export function ExecutionReport({
         <p className="inv-meta">Not marked as a laboratory fixture.</p>
       )}
 
-      <ClaimOutcomePanels
-        headingLevel={3}
-        reported={{
-          title: `${label}: agent reported`,
-          children: claim ? (
-            <>
-              <p className="inv-big" data-testid="reported-status">
-                {reportedText(claim.reported_status)}
-              </p>
-              <p className="inv-meta">
-                Untrusted self-report. Claim{' '}
-                <IdChip value={claim.id} label="Claim id" />
-              </p>
-              <button
-                type="button"
-                className="inv-button inv-button--quiet"
-                onClick={() => setSelected(claim.id)}
-              >
-                Inspect claim {claim.id.slice(-6)}
-              </button>
-            </>
-          ) : (
-            <EmptyNotice>No claim was recorded.</EmptyNotice>
-          ),
-        }}
-        verified={{
-          title: `${label}: independently verified`,
-          verdict: verdictValue ?? undefined,
-          children: v.current_verdict ? (
-            <>
-              <p className="inv-big" data-testid="current-verdict">
-                {v.current_verdict.verdict}
-              </p>
-              <p className="inv-meta">
-                Current verdict record{' '}
-                <IdChip
-                  value={v.current_verdict.id}
-                  label="Verdict record id"
-                />
-              </p>
-              <button
-                type="button"
-                className="inv-button inv-button--quiet"
-                onClick={() => setSelected(v.current_verdict?.id ?? null)}
-              >
-                Inspect verdict {v.current_verdict.id.slice(-6)}
-              </button>
-            </>
-          ) : (
-            <EmptyNotice>No verdict has been evaluated yet.</EmptyNotice>
-          ),
-        }}
+      {noEvidence ? (
+        <div data-testid="no-evidence">
+          <EmptyNotice>
+            No evidence was recorded for this execution: no claim, tool
+            invocation, observation or finding. Nothing can be verified from an
+            empty record.
+          </EmptyNotice>
+        </div>
+      ) : null}
+      <ComparisonPanels
+        label={label}
+        claim={claim}
+        verdict={v}
+        onInspect={setSelected}
       />
 
       <SpectralReveal verdict={v} />
@@ -528,7 +490,7 @@ export function ExecutionReport({
       </section>
 
       <section className="inv-section">
-        <h3>Evidence graph (proof of concept)</h3>
+        <h3>Evidence graph</h3>
         {graph.isError ? (
           <ErrorNotice
             error={graph.error}

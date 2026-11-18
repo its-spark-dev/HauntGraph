@@ -8,7 +8,7 @@
  */
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { api } from './client';
-import { useFixRetest, useFixRetestForPair, useGraph } from './hooks';
+import { useCreateFixRetest, useFixRetest, useGraph } from './hooks';
 import type {
   EventsView,
   EvidenceView,
@@ -87,7 +87,7 @@ describe('test_api_client_types', () => {
     expectTypeOf(useFixRetest)
       .returns.toHaveProperty('data')
       .toEqualTypeOf<FixRetestComparison | undefined>();
-    expectTypeOf(useFixRetestForPair)
+    expectTypeOf(useCreateFixRetest)
       .returns.toHaveProperty('data')
       .toEqualTypeOf<FixRetestComparison | undefined>();
     expect(true).toBe(true);

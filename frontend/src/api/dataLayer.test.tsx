@@ -1,12 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   invalidateExecution,
-  queryKeys,
+  useCreateFixRetest,
   useExecution,
   useFixRetest,
-  useFixRetestForPair,
   useVerdict,
 } from './hooks';
 import type {
@@ -128,24 +134,70 @@ describe('data layer smoke render', () => {
     expect(calls.filter((c) => c.includes('exe_OTHER'))).toHaveLength(1);
   });
 
-  it('creates a comparison once per pair and seeds the by-id cache', async () => {
+  it('POSTs a comparison only on the explicit action, then reads it by id across remount and invalidation', async () => {
     stubApi();
     const client = newClient();
-    function Pair() {
-      const q = useFixRetestForPair('exe_A', 'exe_B');
-      const byId = useFixRetest(q.data?.fix_retest_id ?? null);
+    function Section({
+      id,
+      onCreated,
+    }: {
+      id: string | null;
+      onCreated: (id: string) => void;
+    }) {
+      const create = useCreateFixRetest();
+      const stored = useFixRetest(id);
       return (
-        <p data-testid="p">
-          {q.data?.fix_retest_id}:{byId.data?.fix_retest_id}
-        </p>
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              create.mutate(
+                { before_execution_id: 'exe_A', after_execution_id: 'exe_B' },
+                { onSuccess: (r) => onCreated(r.fix_retest_id) },
+              )
+            }
+          >
+            compare
+          </button>
+          <p data-testid="p">{stored.data?.fix_retest_id ?? 'none'}</p>
+        </>
       );
     }
-    const { rerender } = render(wrap(client, <Pair />));
+    function Host() {
+      const [id, setId] = useState<string | null>(null);
+      const [shown, setShown] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setShown((v) => !v)}>
+            toggle
+          </button>
+          {shown ? <Section id={id} onCreated={setId} /> : null}
+        </>
+      );
+    }
+    render(wrap(client, <Host />));
+    // Mounting alone never POSTs.
+    await act(() => Promise.resolve());
+    expect(calls).toEqual([]);
+    fireEvent.click(screen.getByText('compare'));
     await waitFor(() =>
-      expect(screen.getByTestId('p')).toHaveTextContent('rtt_X:rtt_X'),
+      expect(screen.getByTestId('p')).toHaveTextContent('rtt_X'),
     );
-    rerender(wrap(client, <Pair />));
-    expect(calls).toEqual(['POST /fix-retest']);
-    expect(client.getQueryData(queryKeys.fixRetest('rtt_X'))).toBeDefined();
+    // Remount twice and mark everything stale: only GETs by id may follow.
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(screen.getByText('toggle'));
+      fireEvent.click(screen.getByText('toggle'));
+    }
+    await act(() => client.invalidateQueries());
+    await waitFor(() =>
+      expect(screen.getByTestId('p')).toHaveTextContent('rtt_X'),
+    );
+    expect(calls.filter((c) => c === 'POST /fix-retest')).toHaveLength(1);
+    expect(
+      calls.every(
+        (c) => c === 'POST /fix-retest' || c === 'GET /fix-retest/rtt_X',
+      ),
+    ).toBe(true);
+    expect(calls).toContain('GET /fix-retest/rtt_X');
   });
 });

@@ -31,6 +31,13 @@ function BackendStatus() {
 export default function Investigation() {
   const [buggyId, setBuggyId] = useState<string | null>(null);
   const [correctedId, setCorrectedId] = useState<string | null>(null);
+  // The stored comparison id, kept with the pair it belongs to. Remounting
+  // the comparison section re-reads it by id and never creates another.
+  const [comparison, setComparison] = useState<{
+    before: string;
+    after: string;
+    id: string;
+  } | null>(null);
   const buggy = useRunScenario();
   const corrected = useRunScenario();
 
@@ -110,7 +117,20 @@ export default function Investigation() {
         <ExecutionReport executionId={correctedId} label="Corrected" />
       ) : null}
       {buggyId && correctedId ? (
-        <Difference buggyId={buggyId} correctedId={correctedId} />
+        <Difference
+          buggyId={buggyId}
+          correctedId={correctedId}
+          fixRetestId={
+            comparison &&
+            comparison.before === buggyId &&
+            comparison.after === correctedId
+              ? comparison.id
+              : null
+          }
+          onFixRetestCreated={(id) =>
+            setComparison({ before: buggyId, after: correctedId, id })
+          }
+        />
       ) : null}
       <footer className="inv-meta">
         <a className="app-link" href="#/design-system">

@@ -197,11 +197,13 @@ test.beforeAll(async ({ browser }) => {
   await runScenario('buggy');
   await runScenario('corrected');
   await expect(page.getByTestId('difference')).toBeVisible();
-  // The fix re-test comparison is a third write; it can be rate limited too.
+  // The fix re-test comparison is a third write, made only by the explicit
+  // button; it can be rate limited too.
   const difference = page.getByTestId('difference');
   const limited = difference.getByRole('alert').filter({
     hasText: 'rate limiting',
   });
+  await difference.getByTestId('compare-runs').click();
   for (let attempt = 0; attempt < 3; attempt++) {
     await expect(page.getByTestId('fix-retest').or(limited)).toBeVisible({
       timeout: 15_000,
@@ -211,11 +213,7 @@ test.beforeAll(async ({ browser }) => {
       (await limited.textContent())?.match(/about (\d+) second/)?.[1] ?? '60',
     );
     await page.waitForTimeout((seconds + 1) * 1000);
-    // The query may have refetched on its own meanwhile; only retry if needed.
-    if (await limited.isVisible())
-      await limited
-        .getByRole('button', { name: 'Retry' })
-        .click({ timeout: 5_000 });
+    await limited.getByRole('button', { name: 'Retry' }).click();
   }
   await expect(page.getByTestId('fix-retest')).toBeVisible();
 });
@@ -316,6 +314,43 @@ test.describe('evidence graph', () => {
         .getByRole('list', { name: 'Graph relationships' })
         .getByRole('listitem'),
     ).toHaveCount(edgeCount);
+  });
+});
+
+test.describe('comparison panels and graph roles', () => {
+  test('the two panels are named regions and graph nodes carry role glyph and text', async () => {
+    const report = page.getByTestId('report-buggy');
+    await expect(
+      report.getByRole('region', { name: 'Buggy: agent reported' }),
+    ).toBeVisible();
+    await expect(
+      report.getByRole('region', { name: 'Buggy: independently verified' }),
+    ).toBeVisible();
+    // Every graph node prints its evidence role next to a decorative glyph.
+    const roles = await report
+      .getByTestId('evidence-graph')
+      .locator('.react-flow__node .inv-node__role')
+      .evaluateAll((els) =>
+        els.map((e) => ({
+          text: e.textContent?.trim() ?? '',
+          glyph: !!e.querySelector('svg[aria-hidden="true"]'),
+        })),
+      );
+    expect(roles.length).toBeGreaterThan(5);
+    for (const r of roles) {
+      expect(r.text.length).toBeGreaterThan(3);
+      expect(r.glyph).toBe(true);
+    }
+  });
+
+  test('the stored comparison tables have captions', async () => {
+    const view = page.getByTestId('fix-retest');
+    await expect(
+      view.getByRole('table', { name: /Run manifest fields/ }),
+    ).toBeVisible();
+    await expect(
+      view.getByRole('table', { name: /two compared executions/ }),
+    ).toBeVisible();
   });
 });
 
