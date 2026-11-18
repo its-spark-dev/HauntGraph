@@ -255,3 +255,24 @@
 .inv-run {
   overflow-wrap: anywhere;
 }
+
+/* One selection, shown the same way in every view (shape, not only colour). */
+[data-record-id][aria-current='true'] {
+  box-shadow: inset 4px 0 0 var(--hg-color-focus-ring);
+  background-color: var(--hg-color-surface-overlay);
+}
+.inv-inspector:focus-visible {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 2px;
+}
+.inv-inspector__prov {
+  display: grid;
+  gap: var(--hg-space-2);
+}
+.inv-asof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+  margin-bottom: var(--hg-space-3);
+}

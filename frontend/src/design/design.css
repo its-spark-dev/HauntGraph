@@ -526,6 +526,25 @@ body {
   color: var(--hg-color-text-secondary);
 }
 
+.hg-timeline__basis {
+  font-size: var(--hg-type-label-size);
+  color: var(--hg-color-text-secondary);
+}
+.hg-timeline__detail {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hg-space-2) var(--hg-space-4);
+  font-size: var(--hg-type-label-size);
+  color: var(--hg-color-text-secondary);
+}
+.hg-timeline__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-1);
+  font-weight: 600;
+  color: var(--hg-color-text-primary);
+}
 .hg-timeline__meta {
   display: inline-flex;
   flex-wrap: wrap;

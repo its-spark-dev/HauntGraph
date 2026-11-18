@@ -196,6 +196,7 @@ function BackingList({
             className={`spx__record${highlight && b.role === 'contradicts' ? ' spx__record--hl' : ''}`}
             data-testid="spectral-record"
             data-record-id={b.id}
+            aria-current={selectedId === b.id ? 'true' : undefined}
             data-record-kind={b.kind}
             data-spectral-role={b.role}
             data-current={
@@ -258,6 +259,7 @@ function ConditionRows({
               c.result !== 'SATISFIED' ? 'unmet-condition' : 'met-condition'
             }
             data-record-id={c.id}
+            aria-current={selectedId === c.id ? 'true' : undefined}
             data-spectral={hl ? 'highlight' : undefined}
           >
             <span className="spx__inline">

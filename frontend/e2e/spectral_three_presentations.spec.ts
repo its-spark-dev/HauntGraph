@@ -33,7 +33,8 @@ interface ApiVerdict {
   evaluation_history: { id: string; is_current: boolean }[];
 }
 
-test.describe.configure({ mode: 'serial' });
+// Room for one real Retry-After wait (the api() helper below).
+test.describe.configure({ mode: 'serial', timeout: 150_000 });
 let page: Page;
 const ids = { buggy: '', corrected: '' };
 
@@ -56,7 +57,15 @@ async function runScenario(kind: 'buggy' | 'corrected'): Promise<string> {
   }
 }
 async function api<T>(path: string): Promise<T> {
-  const r = await page.request.get(`${backend}${path}`);
+  // The backend's real read limit is shared with the browser and with earlier
+  // spec files; wait out a real 429's Retry-After rather than fail on pacing.
+  let r = await page.request.get(`${backend}${path}`);
+  for (let attempt = 0; r.status() === 429 && attempt < 2; attempt++) {
+    await page.waitForTimeout(
+      (Number(r.headers()['retry-after'] ?? '60') + 1) * 1000,
+    );
+    r = await page.request.get(`${backend}${path}`);
+  }
   expect(r.ok(), path).toBe(true);
   return (await r.json()) as T;
 }

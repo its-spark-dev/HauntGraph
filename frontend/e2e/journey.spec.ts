@@ -118,10 +118,25 @@ test('design system specimen route is preserved', async ({ page }) => {
 test('layout does not scroll horizontally on a narrow screen and respects reduced motion', async ({
   page,
 }) => {
+  test.setTimeout(200_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/');
-  await page.getByTestId('run-buggy').click();
+  // The full suite can exhaust the backend's real per-client write limit by
+  // now; wait out a real 429's Retry-After and press again (as other specs do).
+  for (let attempt = 0; ; attempt++) {
+    const response = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        /\/scenarios\/[^/]+\/run$/.test(r.url()),
+    );
+    await page.getByTestId('run-buggy').click();
+    const r = await response;
+    if (r.status() !== 429 || attempt >= 2) break;
+    await page.waitForTimeout(
+      (Number(r.headers()['retry-after'] ?? '60') + 1) * 1000,
+    );
+  }
   await expect(page.getByTestId('current-verdict')).toHaveText('VIOLATION');
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

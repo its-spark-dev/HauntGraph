@@ -206,6 +206,9 @@ export default function EvidenceGraph({
         className: highlight?.nodes.has(n.id) ? 'spx-node-hl' : undefined,
         draggable: false,
         connectable: false,
+        domAttributes: {
+          'aria-current': n.id === selectedId ? 'true' : undefined,
+        },
         ariaLabel: `${n.kind} ${n.label}`,
       };
     });

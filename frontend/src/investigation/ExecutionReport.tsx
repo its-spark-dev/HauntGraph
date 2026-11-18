@@ -1,4 +1,14 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import {
   useEvents,
   useEvidence,
@@ -30,7 +40,7 @@ import {
 } from '../design';
 import { ComparisonPanels } from './ComparisonPanels';
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
-import { KIND_LABEL, indexEvidence } from './evidenceIndex';
+import { indexEvidence } from './evidenceIndex';
 import { EvidenceInspector } from './EvidenceInspector';
 import { EventTimeline } from './EventTimeline';
 import { deriveSpectral } from './spectral/deriveSpectral';
@@ -40,7 +50,13 @@ const EvidenceGraph = lazy(() => import('./EvidenceGraph'));
 
 export type RunLabel = 'Buggy' | 'Corrected';
 
-function ToolInvocations({ items }: { items: ToolInvocationView[] }) {
+function ToolInvocations({
+  items,
+  selectedId,
+}: {
+  items: ToolInvocationView[];
+  selectedId: string | null;
+}) {
   return (
     <section className="inv-section">
       <h3>Tool invocations (agent-side events)</h3>
@@ -61,7 +77,11 @@ function ToolInvocations({ items }: { items: ToolInvocationView[] }) {
               {items.map((t) => {
                 const outcome = asToolOutcome(t.outcome);
                 return (
-                  <tr key={t.id}>
+                  <tr
+                    key={t.id}
+                    data-record-id={t.id}
+                    aria-current={selectedId === t.id ? 'true' : undefined}
+                  >
                     <td>
                       <code>{t.tool_name}</code>
                     </td>
@@ -93,16 +113,23 @@ function ToolInvocations({ items }: { items: ToolInvocationView[] }) {
 function ObservationCard({
   o,
   onInspect,
+  selected,
 }: {
   o: ObservationView;
   onInspect: (id: string) => void;
+  selected: boolean;
 }) {
   const type = asObservationType(o.observation_type);
   const status = asObservationStatus(o.status);
   const cls = asClassification(o.classification);
   const verified = o.provenance.verified;
   return (
-    <li className="inv-card" data-testid="observation">
+    <li
+      className="inv-card"
+      data-testid="observation"
+      data-record-id={o.id}
+      aria-current={selected ? 'true' : undefined}
+    >
       <div className="inv-card__row">
         <strong>{o.source}</strong>
         {type ? (
@@ -167,9 +194,11 @@ function ObservationCard({
 function Observations({
   items,
   onInspect,
+  selectedId,
 }: {
   items: ObservationView[];
   onInspect: (id: string) => void;
+  selectedId: string | null;
 }) {
   return (
     <section className="inv-section">
@@ -179,7 +208,12 @@ function Observations({
       ) : (
         <ul className="inv-cards">
           {items.map((o) => (
-            <ObservationCard key={o.id} o={o} onInspect={onInspect} />
+            <ObservationCard
+              key={o.id}
+              o={o}
+              onInspect={onInspect}
+              selected={selectedId === o.id}
+            />
           ))}
         </ul>
       )}
@@ -190,9 +224,11 @@ function Observations({
 function Findings({
   evidence,
   onInspect,
+  selectedId,
 }: {
   evidence: EvidenceView;
   onInspect: (id: string) => void;
+  selectedId: string | null;
 }) {
   return (
     <section className="inv-section">
@@ -204,7 +240,13 @@ function Findings({
           {evidence.findings.map((f) => {
             const cls = asClassification(f.classification);
             return (
-              <li key={f.id} className="inv-card" data-testid="finding">
+              <li
+                key={f.id}
+                className="inv-card"
+                data-testid="finding"
+                data-record-id={f.id}
+                aria-current={selectedId === f.id ? 'true' : undefined}
+              >
                 <div className="inv-card__row">
                   <strong>{f.kind.replace(/_/g, ' ')}</strong>
                   {cls ? <EvidenceClassTag classification={cls} /> : null}
@@ -235,7 +277,13 @@ function Findings({
   );
 }
 
-function History({ verdict }: { verdict: VerdictView }) {
+function History({
+  verdict,
+  selectedId,
+}: {
+  verdict: VerdictView;
+  selectedId: string | null;
+}) {
   return (
     <section className="inv-section">
       <h3>Evaluation history</h3>
@@ -261,6 +309,8 @@ function History({ verdict }: { verdict: VerdictView }) {
                 <tr
                   key={h.id}
                   data-current={h.is_current ? 'true' : 'false'}
+                  data-record-id={h.id}
+                  aria-current={selectedId === h.id ? 'true' : undefined}
                   className={h.is_current ? '' : 'inv-historical'}
                 >
                   <td>
@@ -287,6 +337,78 @@ function History({ verdict }: { verdict: VerdictView }) {
   );
 }
 
+function maxIngestionSeq(e: EvidenceView): number {
+  return Math.max(
+    0,
+    ...e.claims.map((c) => c.ingestion_seq),
+    ...e.tool_invocations.map((t) => t.ingestion_seq),
+    ...e.observations.map((o) => o.ingestion_seq),
+  );
+}
+
+/**
+ * Read-only historical view of the timeline: GET .../events?as_of_seq=N. It
+ * changes only the timeline; it never edits anything.
+ */
+function AsOfControl({
+  maxSeq,
+  asOfSeq,
+  onChange,
+}: {
+  maxSeq: number;
+  asOfSeq: number | null;
+  onChange: (seq: number | null) => void;
+}) {
+  const errId = useId();
+  const [text, setText] = useState('');
+  const [invalid, setInvalid] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const n = Number(text);
+    if (text.trim() === '' || !Number.isInteger(n) || n < 0) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    onChange(n);
+  };
+  return (
+    <form className="inv-asof" onSubmit={submit} data-testid="as-of-form">
+      <label>
+        Show timeline as of ingestion_seq (0 to {maxSeq}){' '}
+        <input
+          type="text"
+          inputMode="numeric"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errId : undefined}
+        />
+      </label>{' '}
+      <button type="submit" className="inv-button inv-button--quiet">
+        Show historical timeline
+      </button>{' '}
+      {asOfSeq !== null ? (
+        <button
+          type="button"
+          className="inv-button inv-button--quiet"
+          onClick={() => {
+            setText('');
+            onChange(null);
+          }}
+        >
+          Back to current timeline
+        </button>
+      ) : null}
+      {invalid ? (
+        <span id={errId} role="alert">
+          Enter a whole number of 0 or more.
+        </span>
+      ) : null}
+    </form>
+  );
+}
+
 export function ExecutionReport({
   executionId,
   label,
@@ -299,8 +421,18 @@ export function ExecutionReport({
   const evidence = useEvidence(executionId);
   const manifest = useManifest(executionId);
   const graph = useGraph(executionId);
-  const events = useEvents(executionId);
+  const [asOfSeq, setAsOfSeq] = useState<number | null>(null);
+  const events = useEvents(executionId, asOfSeq);
   const [selected, setSelected] = useState<string | null>(null);
+  // Focus handling: the control that made the selection, so Escape or the
+  // inspector's Back button can return focus to it.
+  const articleRef = useRef<HTMLElement>(null);
+  const inspectorRef = useRef<HTMLDivElement>(null);
+  const originRef = useRef<{ el: HTMLElement; key: string | null } | null>(
+    null,
+  );
+  const [focusTick, setFocusTick] = useState(0);
+  const [hasOrigin, setHasOrigin] = useState(false);
   const [spectralOn, setSpectralOn] = useState(true);
 
   const index = useMemo(
@@ -329,6 +461,46 @@ export function ExecutionReport({
         : undefined,
     [spectral, spectralOn],
   );
+  /** The one selection every view shares. */
+  const select = useCallback((id: string) => {
+    setSelected(id);
+    setFocusTick((n) => n + 1);
+  }, []);
+  /** Remember the control that was pressed, unless it is inside the inspector. */
+  const rememberOrigin = (target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement)) return;
+    if (target.closest('[data-testid="inspector"]')) return;
+    const el = target.closest<HTMLElement>(
+      'button, a, input, [tabindex="0"], .react-flow__node',
+    );
+    if (!el) return;
+    originRef.current = {
+      el,
+      key: el.dataset.id ?? el.getAttribute('aria-label'),
+    };
+    setHasOrigin(true);
+  };
+  const returnFocus = useCallback(() => {
+    const o = originRef.current;
+    if (!o) return;
+    let el: HTMLElement | null = o.el.isConnected ? o.el : null;
+    if (!el && o.key) {
+      el =
+        articleRef.current?.querySelector<HTMLElement>(
+          `[data-id="${CSS.escape(o.key)}"]`,
+        ) ?? null;
+    }
+    el?.focus();
+  }, []);
+  // After a selection, bring the inspector into view and move focus to it.
+  // The scroll is instant, so it is the same with or without reduced motion.
+  useEffect(() => {
+    if (focusTick === 0) return;
+    const panel = inspectorRef.current;
+    if (!panel) return;
+    panel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    panel.focus({ preventScroll: true });
+  }, [focusTick]);
   const failed = [detail, verdict, evidence].find((q) => q.isError);
   if (failed) {
     return (
@@ -358,6 +530,11 @@ export function ExecutionReport({
 
   return (
     <article
+      ref={articleRef}
+      onPointerDownCapture={(e) => rememberOrigin(e.target)}
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') rememberOrigin(e.target);
+      }}
       className="inv-run"
       aria-labelledby={`run-${executionId}`}
       data-testid={`report-${label.toLowerCase()}`}
@@ -393,7 +570,7 @@ export function ExecutionReport({
         label={label}
         claim={claim}
         verdict={v}
-        onInspect={setSelected}
+        onInspect={select}
       />
 
       {spectral ? (
@@ -403,27 +580,41 @@ export function ExecutionReport({
           active={spectralOn}
           onActiveChange={setSpectralOn}
           selectedId={selected}
-          onInspect={setSelected}
+          onInspect={select}
           isInspectable={(id) => index.has(id)}
         />
       ) : null}
-      <ToolInvocations items={evidence.data.tool_invocations} />
+      <ToolInvocations
+        items={evidence.data.tool_invocations}
+        selectedId={selected}
+      />
       <Observations
         items={evidence.data.observations}
-        onInspect={setSelected}
+        onInspect={select}
+        selectedId={selected}
       />
-      <Findings evidence={evidence.data} onInspect={setSelected} />
-      <History verdict={v} />
+      <Findings
+        evidence={evidence.data}
+        onInspect={select}
+        selectedId={selected}
+      />
+      <History verdict={v} selectedId={selected} />
 
       <section className="inv-section">
         <h3>Evidence inspector</h3>
         <EvidenceInspector
+          label={label}
+          selectedId={selected}
           record={selectedRecord}
-          kindLabel={selectedRecord ? KIND_LABEL[selectedRecord.kind] : null}
+          index={index}
           manifestId={manifest.data?.id ?? null}
+          onSelect={select}
           onInspectManifest={() =>
-            manifest.data?.id ? setSelected(manifest.data.id) : undefined
+            manifest.data?.id ? select(manifest.data.id) : undefined
           }
+          canReturn={hasOrigin}
+          onReturn={returnFocus}
+          panelRef={inspectorRef}
         />
       </section>
 
@@ -441,15 +632,20 @@ export function ExecutionReport({
             <EvidenceGraph
               graph={graph.data}
               selectedId={selected}
-              onSelect={(id) => index.has(id) && setSelected(id)}
+              onSelect={select}
               highlight={spectralHighlight}
             />
           </Suspense>
         )}
       </section>
 
-      <section className="inv-section">
-        <h3>Timeline</h3>
+      <section className="inv-section" aria-labelledby={`tl-${executionId}`}>
+        <h3 id={`tl-${executionId}`}>Timeline</h3>
+        <AsOfControl
+          maxSeq={maxIngestionSeq(evidence.data)}
+          asOfSeq={asOfSeq}
+          onChange={setAsOfSeq}
+        />
         {events.isError ? (
           <ErrorNotice
             error={events.error}
@@ -458,11 +654,23 @@ export function ExecutionReport({
         ) : !events.data ? (
           <LoadingNotice what="timeline" />
         ) : (
-          <EventTimeline
-            events={events.data}
-            selectedId={selected}
-            onSelect={(id) => index.has(id) && setSelected(id)}
-          />
+          <>
+            {events.data.as_of ? (
+              <p className="inv-meta" data-testid="as-of-note" role="status">
+                Historical view: only records with ingestion_seq at or before{' '}
+                {events.data.as_of.seq}. Not shown because they cannot be placed
+                in the past:{' '}
+                {events.data.as_of.excluded_kinds.join(', ') || 'none'}. The
+                graph, lists and inspector still show the current state.
+              </p>
+            ) : null}
+            <EventTimeline
+              events={events.data}
+              selectedId={selected}
+              onSelect={select}
+              label={`${label} evidence timeline`}
+            />
+          </>
         )}
       </section>
     </article>

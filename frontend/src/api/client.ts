@@ -166,8 +166,12 @@ export const api = {
     request<RunManifest>(`${exec(id)}/manifest`, { signal }),
   graph: (id: string, signal?: AbortSignal) =>
     request<GraphView>(`${exec(id)}/graph`, { signal }),
-  events: (id: string, signal?: AbortSignal) =>
-    request<EventsView>(`${exec(id)}/events`, { signal }),
+  /** `asOfSeq` asks for the historical view (?as_of_seq=N); omit for the current one. */
+  events: (id: string, signal?: AbortSignal, asOfSeq?: number | null) =>
+    request<EventsView>(
+      `${exec(id)}/events${asOfSeq == null ? '' : `?as_of_seq=${asOfSeq}`}`,
+      { signal },
+    ),
   /** Creates and stores a comparison (not idempotent: each call stores a row). */
   fixRetest: (body: FixRetestRequest, signal?: AbortSignal) =>
     request<FixRetestComparison>('/fix-retest', {

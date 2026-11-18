@@ -24,7 +24,10 @@ export const queryKeys = {
   evidence: (id: string) => ['execution', id, 'evidence'] as const,
   manifest: (id: string) => ['execution', id, 'manifest'] as const,
   graph: (id: string) => ['execution', id, 'graph'] as const,
-  events: (id: string) => ['execution', id, 'events'] as const,
+  events: (id: string, asOfSeq?: number | null) =>
+    asOfSeq == null
+      ? (['execution', id, 'events'] as const)
+      : (['execution', id, 'events', { asOfSeq }] as const),
   /** A stored comparison, by its `rtt_…` id. */
   fixRetest: (fixRetestId: string) => ['fix-retest', fixRetestId] as const,
 };
@@ -75,10 +78,10 @@ export function useGraph(id: string) {
   });
 }
 
-export function useEvents(id: string) {
+export function useEvents(id: string, asOfSeq?: number | null) {
   return useQuery({
-    queryKey: queryKeys.events(id),
-    queryFn: ({ signal }) => api.events(id, signal),
+    queryKey: queryKeys.events(id, asOfSeq),
+    queryFn: ({ signal }) => api.events(id, signal, asOfSeq),
     ...common,
   });
 }

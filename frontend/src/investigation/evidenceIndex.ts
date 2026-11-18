@@ -70,3 +70,46 @@ export const KIND_LABEL: Record<InspectableKind, string> = {
   execution: 'Execution',
   contract_condition: 'Contract condition (graph node)',
 };
+
+/** What each record is, in words: who produced it and how far it can be trusted. */
+export const KIND_TRUST_TEXT: Record<InspectableKind, string> = {
+  claim: 'Untrusted self-report: what the agent said, never proof.',
+  tool_invocation:
+    'Agent-side event: recorded from the agent, not independent proof.',
+  observation:
+    'Independent observation: recorded by the independent checker, not reported by the agent.',
+  finding: 'Derived: written by the Verification_Engine from the evidence.',
+  verdict: 'Derived: the Verification_Engine result, judged from observations.',
+  alignment: 'Derived: the claim compared with the verdict, after the verdict.',
+  manifest: 'Source record: identity of the run, written once.',
+  execution: 'Source record: the run being evaluated.',
+  contract_condition:
+    'Source record: a postcondition declared in the contract.',
+};
+
+/**
+ * Which stored time field a timeline time comes from, in words. A derived
+ * record's time is when it was written or evaluated, not when a fact was
+ * captured, so the two are never labeled alike.
+ */
+export const TIME_BASIS_TEXT: Record<
+  'capture_ts' | 'evaluation_time' | 'recorded_at' | 'created_at',
+  { short: string; long: string }
+> = {
+  capture_ts: {
+    short: 'captured (capture_ts)',
+    long: 'Time the fact was captured at its source.',
+  },
+  evaluation_time: {
+    short: 'evaluated (evaluation_time)',
+    long: 'Logical time the evaluation was made. A derived record, not a captured fact.',
+  },
+  recorded_at: {
+    short: 'recorded (recorded_at)',
+    long: 'Logical time the derived record was written. Not a captured fact.',
+  },
+  created_at: {
+    short: 'created (created_at)',
+    long: 'Time the record was created. Not a captured fact.',
+  },
+};

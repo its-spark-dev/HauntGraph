@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { EvidenceClassification } from '../../domain/types';
 import { effectClass } from '../metaphors';
 import type { StateRef } from '../states';
@@ -17,13 +17,21 @@ export interface TimelineRowProps {
   /** State marker (tool outcome, observation type/status, ...). */
   marker?: StateRef;
   classification?: EvidenceClassification;
+  /**
+   * Which stored time field `timestamp` comes from, in words (for example
+   * "captured" or "evaluated (derived)"). Shown before the timestamp so a
+   * derived record is never read as a captured fact.
+   */
+  timeLabel?: string;
+  /** Extra line under the row: flags, sequence numbers. Text, never colour alone. */
+  detail?: ReactNode;
   selected?: boolean;
   /** When set, the row body becomes a button (keyboard operable). */
   onSelect?: () => void;
 }
 
 /**
- * INTEGRATION POINT (Task 16.4): one row of the evidence timeline. Render
+ * One row of the evidence timeline. Render
  * inside `<ol className="hg-timeline">` already sorted by capture_ts
  * ascending (tie-break: id). This primitive does no sorting or fetching.
  * The themed marker (seance pulse, flicker, fade) is bound to `marker`.
@@ -34,11 +42,17 @@ export function TimelineRow({
   recordId,
   marker,
   classification,
+  timeLabel,
+  detail,
   selected = false,
   onSelect,
 }: TimelineRowProps) {
+  const detailId = useId();
   const body = (
     <>
+      {timeLabel ? (
+        <span className="hg-timeline__basis">{timeLabel}</span>
+      ) : null}
       {Number.isNaN(Date.parse(timestamp)) ? (
         <span className="hg-timeline__ts">{timestamp}</span>
       ) : (
@@ -54,6 +68,8 @@ export function TimelineRow({
     <li
       className={`hg-timeline__row ${marker ? effectClass(effectFor(marker)) : ''}`}
       data-selected={selected ? 'true' : 'false'}
+      data-record-id={recordId}
+      aria-current={selected ? 'true' : undefined}
       style={marker ? stateColorStyle(marker) : undefined}
     >
       {onSelect ? (
@@ -61,6 +77,7 @@ export function TimelineRow({
           type="button"
           className="hg-timeline__main hg-timeline__main--button"
           aria-pressed={selected}
+          aria-describedby={detail ? detailId : undefined}
           onClick={onSelect}
         >
           {body}
@@ -74,6 +91,11 @@ export function TimelineRow({
         ) : null}
         {recordId ? <IdChip value={recordId} label="Record id" /> : null}
       </span>
+      {detail ? (
+        <div className="hg-timeline__detail" id={detailId}>
+          {detail}
+        </div>
+      ) : null}
     </li>
   );
 }

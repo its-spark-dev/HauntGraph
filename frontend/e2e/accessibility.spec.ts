@@ -490,6 +490,132 @@ test.describe('Spectral_View accessibility', () => {
     ).toBeVisible();
   });
 });
+test.describe('timeline and evidence inspector accessibility', () => {
+  const timeline = '[data-testid="report-buggy"] [data-testid="timeline"]';
+  const inspector = '[data-testid="report-buggy"] [data-testid="inspector"]';
+
+  test('the timeline is a named list; every row is a named, focusable button that Enter selects', async () => {
+    const report = page.getByTestId('report-buggy');
+    const list = report.getByRole('list', { name: 'Buggy evidence timeline' });
+    await expect(list).toBeVisible();
+    const rows = list.getByRole('listitem');
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(5);
+    const buttons = await list
+      .locator('> li > .hg-timeline__main--button')
+      .evaluateAll((els) =>
+        els.map((e) => ({
+          name: (e.textContent ?? '').trim(),
+          tabindex: (e as HTMLElement).tabIndex,
+          described: !!e.getAttribute('aria-describedby'),
+        })),
+      );
+    expect(buttons).toHaveLength(count);
+    for (const b of buttons) {
+      expect(b.name.length).toBeGreaterThan(5);
+      expect(b.tabindex).toBeGreaterThanOrEqual(0);
+      expect(b.described).toBe(true);
+    }
+    // Tab moves from one row to the next without trapping focus.
+    const first = list.locator('> li > .hg-timeline__main--button').first();
+    await first.focus();
+    await page.keyboard.press('Tab');
+    const stillInside = await page.evaluate(
+      (sel) => !!document.activeElement?.closest(sel),
+      timeline,
+    );
+    expect(stillInside).toBe(true);
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(report.getByTestId('inspector')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(first).toBeFocused();
+  });
+
+  test('axe finds no violations in the timeline or the inspector', async () => {
+    const report = page.getByTestId('report-buggy');
+    await report
+      .locator('[data-testid="finding"]')
+      .first()
+      .getByRole('button', { name: /Inspect finding/ })
+      .click();
+    await expect(
+      report.getByTestId('inspector-observation').first(),
+    ).toBeVisible();
+    const flatten = await page.addStyleTag({
+      content: `body { background-image: none !important; background-color: rgb(28, 25, 48) !important; }`,
+    });
+    for (const scope of [timeline, inspector]) {
+      const results = await new AxeBuilder({ page })
+        .include(scope)
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        results.violations.map(
+          (v) =>
+            `${scope} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
+        ),
+      ).toEqual([]);
+    }
+    await flatten.evaluate((el) => el.remove());
+  });
+
+  test('every text run in the timeline and the inspector meets WCAG contrast', async () => {
+    for (const [name, scope, min] of [
+      ['timeline', timeline, 40],
+      ['inspector', inspector, 40],
+    ] as const) {
+      const { failures, checked } = await contrastReport(page, scope);
+      expect(checked, `${name}: text runs examined`).toBeGreaterThan(min);
+      expect(failures, failures.join('\n')).toEqual([]);
+    }
+  });
+
+  test('with reduced motion the timeline and inspector have no animation or transition, and selection stays visible as an outline', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const report = page.getByTestId('report-buggy');
+    await report
+      .locator('[data-testid="timeline"] > li')
+      .nth(2)
+      .getByRole('button')
+      .first()
+      .click();
+    const facts = await page.evaluate(
+      ([tl, insp]) => {
+        const motion: string[] = [];
+        for (const el of document.querySelectorAll(
+          `${tl} *, ${tl}, ${insp} *, ${insp}`,
+        )) {
+          const cs = getComputedStyle(el);
+          if (cs.animationName !== 'none')
+            motion.push(`animation ${cs.animationName} on ${el.className}`);
+          if (cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0))
+            motion.push(`transition on ${el.className}`);
+        }
+        const selected = document.querySelector(
+          `${tl} > li[aria-current="true"]`,
+        )!;
+        return {
+          motion,
+          running: document
+            .getAnimations()
+            .filter(
+              (a) =>
+                a.playState === 'running' &&
+                (a.effect?.target as Element | null)?.closest(`${tl}, ${insp}`),
+            ).length,
+          selectedShadow: getComputedStyle(selected).boxShadow,
+        };
+      },
+      [timeline, inspector],
+    );
+    expect(facts.motion).toEqual([]);
+    expect(facts.running).toBe(0);
+    expect(facts.selectedShadow).not.toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  });
+});
+
 test.describe('reduced motion', () => {
   const activity = () =>
     page.evaluate(() => {
