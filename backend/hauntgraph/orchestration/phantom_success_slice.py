@@ -164,7 +164,10 @@ def _run_one(
                 db=db, clock=clock, window_start=window_start, window_ms=window_ms
             )
         result: AgentResult = agent.run(task, tools)
-        record_claim(repo, execution_id, result, clock)
+        completed_at = clock.now()  # genuine completion (Task 13.4), before checker/evaluation
+        with repo.write_transaction():
+            record_claim(repo, execution_id, result, clock)
+            repo.complete_execution(execution_id, completed_at)
 
         checker = make_scenario_checker(
             db=db,

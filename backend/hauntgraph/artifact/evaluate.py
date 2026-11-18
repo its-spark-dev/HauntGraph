@@ -189,6 +189,10 @@ def _run(
             window_ms=cond.observation_window_ms,
         )
     evaluate_and_persist(repo, clock, execution_id)
+    # No ``complete_execution``: verify-artifact has no agent run and so no genuine
+    # completion event (the artifact is static state read at logical window expiry, which
+    # is an observation time, not a completion). ``end_ts`` stays NULL rather than being
+    # invented. Such executions have no manifest and are never Fix/Retest subjects.
     return execution_id
 
 

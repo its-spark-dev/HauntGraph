@@ -72,7 +72,7 @@ def _side(repo: EvidenceRepository, execution_id: str, manifest: RunManifest) ->
 
 
 def _retest_gate(repo: EvidenceRepository, after: FixRetestSide) -> tuple[str, str]:
-    """Retest VERIFIED gate (R8.4, R8.6): VERIFIED only with start, end, >=1 observation
+    """Retest VERIFIED gate (R8.4, R8.6): VERIFIED only with start, a recorded end, >=1 observation
     and a stored VERIFIED verdict (which requires every required condition satisfied);
     a VERIFIED verdict without the evidence gate, or no verdict at all, is INCONCLUSIVE."""
     row = repo.get_execution(after.execution_id)
@@ -86,11 +86,13 @@ def _retest_gate(repo: EvidenceRepository, after: FixRetestSide) -> tuple[str, s
     start = row.start_ts if row is not None else None
     if start is None:
         missing.append("start timestamp")
-    # runs are closed by their evaluation: the current verdict's evaluation_time is the end
-    # marker when the execution row carries no explicit end_ts. An explicit end_ts wins, and
-    # the verdict must not predate it. The end must not precede the start.
-    end = row.end_ts if row is not None and row.end_ts is not None else current.evaluation_time
-    if start is not None and (end < start or current.evaluation_time < end):
+    # The end is the genuine completion time recorded when the run returned (Task 13.4).
+    # Evaluation time is NEVER a substitute: an execution without end_ts is incomplete.
+    # The end must not precede the start and the verdict must not predate it.
+    end = row.end_ts if row is not None else None
+    if end is None:
+        missing.append("end timestamp (execution not recorded as completed)")
+    elif start is not None and (end < start or current.evaluation_time < end):
         missing.append("valid end timestamp")
     # only observations visible to the verdict (as-of its evaluation_time and seq_cutoff),
     # active and with a trusted timestamp count as the run's recorded observations

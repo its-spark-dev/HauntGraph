@@ -96,8 +96,36 @@ MCP SDK is needed. Registering it in Kiro is task 17.2.
 `evaluation_time`) is VERIFIED and the run has a start, an end and at least one observation
 visible to that verdict (active, trusted timestamp, `capture_ts <= evaluation_time`,
 `ingestion_seq <= seq_cutoff`); otherwise a VERIFIED verdict is downgraded to INCONCLUSIVE
-and other verdicts pass through. Scenario runs do not set `execution.end_ts`, so the end
-marker is the current verdict's `evaluation_time`. If `end_ts` is set it is used instead, and
-the verdict must not predate it. An end before the start is invalid. This is evidence of
-evaluation, not of observed process completion. Having orchestration record a real `end_ts`
-is a follow-up. Tests: `tests/test_fix_retest_completion_evidence.py`.
+and other verdicts pass through. The end is the execution's recorded `end_ts` (Task 13.4, below).
+The verdict's `evaluation_time` is never a substitute: an execution with no `end_ts` is
+incomplete and yields INCONCLUSIVE ("end timestamp (execution not recorded as completed)").
+The end must not precede the start, and the verdict must not predate the end. Tests:
+`tests/test_fix_retest_completion_evidence.py`.
+
+**Old databases:** executions stored before Task 13.4 have `end_ts = NULL`. As a retest
+("after") side they now report `retest_outcome = INCONCLUSIVE`, not VERIFIED. Re-run the
+scenario to get a completed execution. There is no backfill, because completion time cannot
+be reconstructed.
+
+### Execution completion (`execution.end_ts`, Task 13.4)
+
+`run_single_implementation` (and the vertical slice) read the run clock's logical time the
+moment the agent's `run()` returns, before the independent checker and the evaluation, and
+write it with `EvidenceRepository.complete_execution` in the same `write_transaction` as the
+claim. Per case:
+
+- buggy run (claims success): completes when `run()` returns, so `end_ts` equals the start;
+- corrected success: completes after the logical retry backoff;
+- corrected deadline-expired (zero attempts, truthful failure): completes when the agent returns;
+- a tool exception caught by the agent (failure claim): completes like any returned run;
+- `run()` itself raising: no completion is recorded, `end_ts` stays NULL and the error
+  propagates (the run is incomplete);
+- `verify-artifact`: no agent run, hence no completion event; `end_ts` stays NULL.
+
+`complete_execution` is the only mutation of an `execution` row: one guarded
+`UPDATE ... SET end_ts = ? WHERE id = ? AND end_ts IS NULL`. It rejects an unknown execution,
+a naive time, `end_ts < start_ts` and any second write (`ExecutionCompletionError`). No
+provenance MAC covers `execution.end_ts` (the MAC covers Observation fields only), so the MAC
+is unchanged. Under the manual clock the evaluation can share the completion instant (nothing
+advances between the agent returning and the checker), so `end_ts <= evaluation_time`; the two
+are separate captures. Tests: `tests/test_execution_end_ts.py`.

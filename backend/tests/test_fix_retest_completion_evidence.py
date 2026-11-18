@@ -1,9 +1,12 @@
 """Retest completion evidence (R8.4/R8.6): can evaluation time be mistaken for completion?
 
-Scenario runs never set ``execution.end_ts``; the retest gate uses the current verdict's
-``evaluation_time`` as the end marker. These tests build real stored records (execution
-row, cloned manifest, trusted checker observations, verdict history rows through the
-append-only writer) and read the outcome from the real ``POST /fix-retest`` response.
+Scenario runs record a genuine ``execution.end_ts`` at run completion (Task 13.4). The retest
+gate requires it: an execution without ``end_ts`` is incomplete and is never VERIFIED, and
+the verdict's ``evaluation_time`` is never a substitute. These tests build real stored
+records (execution row, cloned manifest, trusted checker observations, verdict history rows
+through the append-only writer) and read the outcome from the real ``POST /fix-retest``
+response. ``_retest`` completes the execution at its start unless ``end_off`` says otherwise
+(``None`` leaves it incomplete).
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from hauntgraph.models.evidence import Observation
 from tests.api_support import make_client, open_repo, run
 
 T0 = 0  # offsets below are seconds relative to the execution start_ts
+AT_START = object()  # default ``end_off``: the run completed at its own start
 
 
 @pytest.fixture
@@ -33,7 +37,7 @@ def _retest(
     base: str,
     *,
     start_off: int = 0,
-    end_off: int | None = None,
+    end_off: int | None | object = AT_START,
     observations: tuple[tuple[int, bool], ...] = ((1, True),),
     verdicts: tuple[tuple[str, int], ...] = (("VERIFIED", 5),),
 ) -> str:
@@ -53,6 +57,7 @@ def _retest(
         def at(off: int) -> datetime:
             return t + timedelta(seconds=off)
 
+        end = start_off if end_off is AT_START else end_off
         exe = repo.insert_execution(
             row.contract_id,
             row.contract_version,
@@ -60,7 +65,7 @@ def _retest(
             row.implementation_version_label,
             row.is_fixture,
             at(start_off),
-            end_ts=at(end_off) if end_off is not None else None,
+            end_ts=at(end) if end is not None else None,  # type: ignore[arg-type]
         )
         repo.insert_manifest(
             manifest.model_copy(
@@ -115,15 +120,24 @@ def _outcome(client, before: str, after: str) -> tuple[str, str]:
     return body["retest_outcome"], body["retest_gate_reason"]
 
 
-def test_real_scenario_run_without_end_ts_is_verified(env) -> None:
+def test_real_scenario_run_with_recorded_end_ts_is_verified(env) -> None:
     client, db, before, base = env
     repo = open_repo(db)
     try:
         row = repo.get_execution(base)
-        assert row is not None and row.end_ts is None
+        assert row is not None and row.end_ts is not None
     finally:
         repo.close()
     assert _outcome(client, before, base)[0] == "VERIFIED"
+
+
+def test_incomplete_execution_without_end_ts_is_inconclusive_not_verified(env) -> None:
+    client, db, before, base = env
+    # a VERIFIED verdict after the start, a trusted observation, but NO recorded completion:
+    # the evaluation time must not stand in for the missing end
+    after = _retest(db, base, end_off=None)
+    outcome, reason = _outcome(client, before, after)
+    assert outcome == "INCONCLUSIVE" and "end timestamp" in reason
 
 
 def test_verified_with_valid_evaluation_after_start_is_verified(env) -> None:
@@ -135,7 +149,7 @@ def test_evaluation_time_before_start_is_not_completion(env) -> None:
     client, db, before, base = env
     after = _retest(db, base, start_off=60, observations=((61, True),), verdicts=(("VERIFIED", 5),))
     outcome, reason = _outcome(client, before, after)
-    assert outcome == "INCONCLUSIVE" and "end" in reason
+    assert outcome == "INCONCLUSIVE" and "valid end timestamp" in reason
 
 
 def test_verdict_predating_explicit_end_ts_is_not_verified(env) -> None:

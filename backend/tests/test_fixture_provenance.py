@@ -235,8 +235,12 @@ def test_repository_has_no_relabel_statement_or_method() -> None:
         assert "is_fixture" not in stmt, stmt
     public = [n for n in dir(EvidenceRepository) if not n.startswith("_")]
     assert not [n for n in public if "fixture" in n.lower() or n.startswith(("update", "set_"))]
-    # Task 10.1 added the one creation path; there is still no other way to create
-    # or change an execution row (no update/relabel API, asserted above).
+    # Task 10.1 added the one creation path; Task 13.4 added the single guarded completion
+    # write. There is no other way to create or change an execution row (no update/relabel
+    # API, asserted above), and the completion UPDATE can only fill a NULL end_ts.
     assert [n for n in public if n.endswith("_execution") and "get" not in n] == [
-        "insert_execution"
+        "complete_execution",
+        "insert_execution",
     ]
+    execution_updates = re.findall(r"UPDATE\s+execution\s+SET[^\"]*", src, flags=re.IGNORECASE)
+    assert execution_updates == ["UPDATE execution SET end_ts = ? WHERE id = ? AND end_ts IS NULL"]

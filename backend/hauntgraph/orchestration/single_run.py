@@ -199,7 +199,14 @@ def run_single_implementation(
             agent = CorrectedPersistAgent(
                 db=db, clock=clock, window_start=window_start, window_ms=window_ms
             )
-        record_claim(repo, execution_id, agent.run(task, tools), clock)
+        # Completion (Task 13.4): the run clock's logical time when the agent's run returns
+        # (success or truthful failure), read BEFORE the independent checker and the
+        # evaluation. If run() raises there is no completion: end_ts stays NULL.
+        agent_result = agent.run(task, tools)
+        completed_at = clock.now()
+        with repo.write_transaction():  # claim + completion commit together or not at all
+            record_claim(repo, execution_id, agent_result, clock)
+            repo.complete_execution(execution_id, completed_at)
 
         checker = make_scenario_checker(
             db=db,

@@ -185,6 +185,15 @@ class ManifestAlreadyExistsError(Exception):
     """
 
 
+class ExecutionCompletionError(ValueError):
+    """Raised by :meth:`EvidenceRepository.complete_execution` when the write is refused.
+
+    Unknown execution, an ``end_ts`` before ``start_ts``, a naive ``end_ts``, or an
+    execution that already carries an ``end_ts`` (a completion is written once).
+    The stored row is left unchanged.
+    """
+
+
 class TimestamplessImportError(Exception):
     """Raised when an imported Observation has no Capture_Timestamp (R5.12).
 
@@ -782,6 +791,48 @@ class EvidenceRepository:
             raise
         return execution_id
 
+    def complete_execution(self, execution_id: str, end_ts: datetime) -> ExecutionRow:
+        """Record the genuine logical completion time of a still-open execution (Task 13.4).
+
+        This is the ONLY mutation of an ``execution`` row. It is a single guarded
+        write (``UPDATE ... SET end_ts = ? WHERE id = ? AND end_ts IS NULL``) that
+        sets one previously NULL column once. It is rejected (nothing changes) when
+        the execution is unknown, ``end_ts`` is naive or precedes ``start_ts``, or
+        ``end_ts`` is already set. ``end_ts`` must be the run clock's time when the
+        agent's run returned, never an evaluation/checker time. Nothing else in the
+        row (``is_fixture``, ``start_ts``, labels) is touched, and no provenance MAC
+        covers ``execution.end_ts`` (the MAC covers Observation fields only). It joins
+        an open :meth:`write_transaction`, so it commits or rolls back with the rest
+        of the run's evidence.
+        """
+        if end_ts.tzinfo is None or end_ts.utcoffset() is None:
+            raise ExecutionCompletionError("end_ts must be timezone-aware")
+        owned = self._begin()
+        try:
+            row = self._conn.execute(
+                "SELECT start_ts, end_ts FROM execution WHERE id = ?", (execution_id,)
+            ).fetchone()
+            if row is None:
+                raise ExecutionCompletionError(f"execution {execution_id!r} is not stored")
+            if row["end_ts"] is not None:
+                raise ExecutionCompletionError(f"execution {execution_id!r} is already completed")
+            start = _dt(row["start_ts"])
+            if start is not None and end_ts < start:
+                raise ExecutionCompletionError("end_ts must not precede start_ts")
+            cur = self._conn.execute(
+                "UPDATE execution SET end_ts = ? WHERE id = ? AND end_ts IS NULL",
+                (_iso(end_ts), execution_id),
+            )
+            if cur.rowcount != 1:  # pragma: no cover - guarded by the read above in one txn
+                raise ExecutionCompletionError(f"execution {execution_id!r} is already completed")
+            self._commit(owned)
+        except BaseException:
+            self._rollback(owned)
+            raise
+        completed = self.get_execution(execution_id)
+        assert completed is not None
+        return completed
+
     def get_execution(self, execution_id: str) -> ExecutionRow | None:
         """Read back one execution row, or ``None`` if absent."""
         row = self._conn.execute("SELECT * FROM execution WHERE id = ?", (execution_id,)).fetchone()
@@ -1338,6 +1389,7 @@ class ProvenanceVerifier:
 
 __all__ = [
     "EvidenceRepository",
+    "ExecutionCompletionError",
     "ExecutionRow",
     "FixtureClassificationError",
     "StoredFixRetest",
