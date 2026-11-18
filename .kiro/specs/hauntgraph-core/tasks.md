@@ -344,7 +344,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - _Requirements: R8_
 
 - [ ] 17. Read-only Kiro MCP server + Kiro-assisted demonstration
-  - [ ] 17.1 Read-only MCP tools over the Evidence_Store
+  - [x] 17.1 Read-only MCP tools over the Evidence_Store
     - Implement `list_executions`, `get_execution_evidence`, `get_verdict` ({current, history}), `get_findings`, `get_fix_retest_comparison`; explicit empty result for unknown ids; returned ids match stored ids; no write-capable tool exists
     - **Completion check:** `test_mcp_readonly_no_mutation` passes (any attempted mutation rejected, store unchanged), `test_mcp_unknown_id_empty`, and `test_mcp_identifier_match` pass
     - **Priority:** P1

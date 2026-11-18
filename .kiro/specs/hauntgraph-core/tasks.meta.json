@@ -681,6 +681,18 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1794984836649
       }
+    ],
+    "17.1 Read-only MCP tools over the Evidence_Store": [
+      {
+        "executionId": "7f81fe99-b68b-4fb1-b1c6-385b3fde86c2",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795014621929
+      },
+      {
+        "executionId": "7f81fe99-b68b-4fb1-b1c6-385b3fde86c2",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795014918735
+      }
     ]
   }
 }
