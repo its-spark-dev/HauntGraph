@@ -24,7 +24,7 @@ PYTHON ?= $(shell command -v python3.11 2>/dev/null || command -v python3.12 2>/
 
 .DEFAULT_GOAL := help
 .PHONY: openapi help setup setup-backend setup-frontend test test-backend test-frontend \
-        backend-dev frontend-dev e2e demo mcp-demo-db clean \
+        backend-dev frontend-dev e2e demo demo-arc mcp-demo-db clean \
         kiro-repair-before kiro-repair-after kiro-repair-compare \
         ci ci-backend ci-frontend ci-gates ci-hygiene ci-no-paid-llm ci-determinism ci-demo-smoke
 
@@ -36,6 +36,7 @@ help: ## Show available targets
 	@echo "  make frontend-dev  Run the Vite dev server (:5173)"
 	@echo "  make e2e           Run the Playwright E2E suite (list until app server exists)"
 	@echo "  make demo          Run the Phantom_Success Before/After vertical slice (backend only)"
+	@echo "  make demo-arc      Build the three-minute demo arc DB (real repair history; OVERWRITE=1 to replace)"
 	@echo "  make mcp-demo-db   Create the local evidence DB for the MCP server demo (OVERWRITE=1 to replace)"
 	@echo "  make clean         Remove backend venv and frontend build output"
 	@echo "  make ci            Run what CI runs: backend lint+tests, frontend checks, release gates"
@@ -124,6 +125,10 @@ kiro-repair-before: ## Run kiro_repair_target (phase: before) into the local evi
 kiro-repair-after: ## Run kiro_repair_target (phase: after) into the local evidence DB
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
 	@"$(VENV_PY)" "$(ROOT)/scripts/kiro_repair_demo.py" run --phase after
+DEMO_ARC_DB ?= $(BACKEND)/.hauntgraph-local/demo-arc.sqlite3
+demo-arc: ## Build the three-minute demo arc DB from real repair history (needs full git history; OVERWRITE=1 to replace)
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@"$(VENV_PY)" "$(ROOT)/scripts/demo_arc.py" --db "$(DEMO_ARC_DB)" $(if $(OVERWRITE),--overwrite,)
 kiro-repair-compare: ## POST /fix-retest for BEFORE=<execution id> AFTER=<execution id> (PROVE=1 to request proof)
 	@test -n "$(BEFORE)" -a -n "$(AFTER)" || { echo "usage: make kiro-repair-compare BEFORE=exe_... AFTER=exe_..."; exit 1; }
 	@"$(VENV_PY)" "$(ROOT)/scripts/kiro_repair_demo.py" compare --before "$(BEFORE)" --after "$(AFTER)" $(if $(PROVE),--prove-fix,)

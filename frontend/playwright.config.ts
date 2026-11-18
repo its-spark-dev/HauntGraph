@@ -37,6 +37,10 @@ import { defineConfig, devices } from '@playwright/test';
  * deletes the temp directory holding every evidence DB, the seed Git repository
  * and the run-gate directory.
  *
+ * The three-minute arc (e2e/three_minute_arc.spec.ts) has its own backend
+ * (port +4, unlimited, HAUNTGRAPH_GIT_REPO = the repository root) over a database
+ * built by scripts/demo_arc.py, and its own Vite server on :5174 forwarding to it.
+ *
  * Install the browser with `npx playwright install chromium`.
  * Overrides: E2E_BACKEND_PORT (default 8765; the limit instances use the next
  * three ports), E2E_PYTHON (default backend/.venv/bin/python), and the
@@ -57,6 +61,15 @@ const limitPorts = [1, 2, 3].map((n) => Number(backendPort) + n);
 const gitRepoDir = join(dbDir, 'git-repo');
 const seedFile = join(dbDir, 'git-verified-seed.json');
 process.env.E2E_SEED_FILE = seedFile;
+// Wall-clock start of the whole arc (setup included); workers inherit it.
+process.env.E2E_ARC_T0 ??= String(Date.now());
+const arcPort = Number(backendPort) + 4;
+const arcVitePort = 5174;
+const arcFile = join(dbDir, 'demo-arc.json');
+process.env.E2E_ARC_FILE = arcFile;
+process.env.E2E_ARC_BACKEND = `http://localhost:${arcPort}`;
+process.env.E2E_ARC_FRONTEND = `http://localhost:${arcVitePort}`;
+process.env.E2E_REPO_ROOT = resolve(here, '..');
 const gateDir = join(dbDir, 'run-gate');
 mkdirSync(gateDir, { recursive: true });
 process.env.E2E_RUN_GATE_DIR = gateDir;
@@ -124,6 +137,35 @@ export default defineConfig({
           : {}),
       }),
     ),
+    // Three-minute arc (Task 18.2). scripts/demo_arc.py rebuilds the real Kiro
+    // repair episode from Git history into its OWN temporary database before the
+    // backend starts; the backend then reads the repository root so the stored
+    // comparison re-verifies in Git. A second Vite server forwards to it.
+    {
+      command:
+        `"${python}" "${resolve(here, '../scripts/demo_arc.py')}" --db "${join(dbDir, 'demo-arc.sqlite3')}" --manifest-out "${arcFile}" --overwrite && ` +
+        `"${python}" -m uvicorn hauntgraph.api.app:create_app --factory --port ${arcPort}`,
+      cwd: backendDir,
+      env: {
+        HAUNTGRAPH_EVIDENCE_DB: join(dbDir, 'demo-arc.sqlite3'),
+        HAUNTGRAPH_GIT_REPO: resolve(here, '..'),
+        HAUNTGRAPH_LIMITS: 'unlimited',
+      },
+      url: `http://localhost:${arcPort}/health`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `npx vite --config e2e/support/vite.arc.config.ts --strictPort`,
+      cwd: here,
+      env: {
+        VITE_API_BASE_URL: '',
+        ARC_BACKEND_URL: `http://localhost:${arcPort}`,
+      },
+      url: `http://localhost:${arcVitePort}`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
     {
       command: 'npm run dev -- --strictPort',
       cwd: here,
