@@ -221,29 +221,29 @@ body {
   }
 }
 
+/* The echo outline flickers; the element (and its text) stays fully opaque so
+   contrast never drops below the static state. */
 @keyframes hg-flicker {
   0%,
+  42%,
+  50%,
+  78%,
   100% {
-    opacity: 1;
+    box-shadow:
+      4px 4px 0 0 var(--hg-color-surface-base),
+      4px 4px 0 1px var(--hg-s-fg);
   }
-
-  42% {
-    opacity: 1;
-  }
-
   46% {
-    opacity: 0.75;
+    box-shadow:
+      4px 4px 0 0 var(--hg-color-surface-base),
+      4px 4px 0 1px transparent;
   }
-
-  50% {
-    opacity: 1;
-  }
-
-  78% {
-    opacity: 0.8;
+  82% {
+    box-shadow:
+      4px 4px 0 0 transparent,
+      4px 4px 0 1px var(--hg-s-fg);
   }
 }
-
 @keyframes hg-drift {
   from {
     background-position: 0 0;

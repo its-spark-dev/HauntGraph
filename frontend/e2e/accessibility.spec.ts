@@ -4,14 +4,23 @@
  * names, automated axe checks (WCAG 2 A/AA, including colour contrast), and
  * prefers-reduced-motion.
  *
- * One buggy and one corrected run are made once (2 of the 10 writes a client
- * may send per minute), then every test reads the same page state.
+ * One buggy run, one corrected run and the fix re-test are made once (3 of the
+ * 10 writes a client may send per minute), then every test reads the same
+ * page state.
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /** See the contrast test for what this computes. Returns failures and runs examined. */
 async function contrastReport(p: Page) {
+  // Settled state: web fonts loaded and two frames painted, so text metrics and
+  // computed styles are not read mid-load.
+  await p.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((r) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => r())),
+    );
+  });
   return p.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -91,9 +100,21 @@ async function contrastReport(p: Page) {
       if (rect.width === 0 || rect.height === 0) continue;
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      // Opacity is the WORST value the element can have, not the value at the
+      // instant of sampling: an infinite opacity animation (e.g. a flicker)
+      // would otherwise make the result depend on timing.
       let alpha = 1;
-      for (let e: Element | null = el; e; e = e.parentElement)
-        alpha *= Number(getComputedStyle(e).opacity);
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        let o = Number(getComputedStyle(e).opacity);
+        for (const a of e.getAnimations()) {
+          if (!(a.effect instanceof KeyframeEffect)) continue;
+          for (const kf of a.effect.getKeyframes()) {
+            if (kf.opacity !== undefined && kf.opacity !== null)
+              o = Math.min(o, Number(kf.opacity));
+          }
+        }
+        alpha *= o;
+      }
       const svg = el instanceof SVGElement;
       const fgRaw = parse(svg ? cs.fill : cs.color);
       const fg: RGBA = [fgRaw[0], fgRaw[1], fgRaw[2], fgRaw[3] * alpha];
@@ -113,8 +134,11 @@ async function contrastReport(p: Page) {
       const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
       const worst = Math.min(...bgs.map((bg) => ratio(over(fg, bg), bg)));
       if (worst < need) {
+        const rgba = (c: RGBA) =>
+          `rgba(${c.map((v, i) => (i < 3 ? Math.round(v) : +v.toFixed(2))).join(', ')})`;
         out.push(
-          `${worst.toFixed(2)} < ${need} "${n.textContent?.trim().slice(0, 30)}" in ${el.tagName}.${(el.getAttribute('class') ?? '').slice(0, 40)}`,
+          `${worst.toFixed(2)} < ${need} "${n.textContent?.trim().slice(0, 30)}" in ${el.tagName}.${(el.getAttribute('class') ?? '').slice(0, 40)} ` +
+            `[fg ${rgba(fg)} (opacity ${alpha.toFixed(2)}), size ${size}px, bg ${bgs.map(rgba).join(' | ')}]`,
         );
       }
     }
@@ -126,20 +150,73 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 
+/**
+ * Wait until a report's graph renders every node and edge it declares. React
+ * Flow draws edges only after measuring nodes, and re-measures (edges briefly
+ * gone) whenever node objects change, e.g. after a node is selected.
+ */
+async function graphSettled(id: string) {
+  const graph = page.getByTestId(id).getByTestId('evidence-graph');
+  const label = (await graph.getAttribute('aria-label')) ?? '';
+  const [, nodes, edges] = (
+    label.match(/(\d+) nodes and (\d+) edges/) ?? []
+  ).map(Number);
+  expect(nodes, `${id} declares its node count`).toBeGreaterThan(0);
+  await expect(graph.locator('.react-flow__node')).toHaveCount(nodes);
+  await expect(graph.locator('.react-flow__edge')).toHaveCount(edges);
+  return { nodes, edges };
+}
+
+/**
+ * Run one scenario from the page. The backend's public-demo limit allows 10
+ * writes per client per minute, so repeated runs of this file (--repeat-each)
+ * or a busy full suite can get a real 429; wait out the server's Retry-After and press the button
+ * again rather than failing on harness pacing.
+ */
+async function runScenario(kind: 'buggy' | 'corrected') {
+  for (let attempt = 0; ; attempt++) {
+    const response = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        /\/scenarios\/[^/]+\/run$/.test(r.url()),
+    );
+    await page.getByTestId(`run-${kind}`).click();
+    const r = await response;
+    if (r.status() !== 429 || attempt >= 2) break;
+    const wait = Number(r.headers()['retry-after'] ?? '60');
+    await page.waitForTimeout((wait + 1) * 1000);
+  }
+  await expect(page.getByTestId(`report-${kind}`)).toBeVisible();
+  await graphSettled(`report-${kind}`);
+}
+
 test.beforeAll(async ({ browser }) => {
+  test.setTimeout(200_000);
   page = await (await browser.newContext()).newPage();
   await page.goto('/');
-  await page.getByTestId('run-buggy').click();
-  await expect(page.getByTestId('report-buggy')).toBeVisible();
-  await expect(
-    page.getByTestId('report-buggy').locator('.react-flow__node').first(),
-  ).toBeVisible();
-  await page.getByTestId('run-corrected').click();
-  await expect(page.getByTestId('report-corrected')).toBeVisible();
-  await expect(
-    page.getByTestId('report-corrected').locator('.react-flow__node').first(),
-  ).toBeVisible();
+  await runScenario('buggy');
+  await runScenario('corrected');
   await expect(page.getByTestId('difference')).toBeVisible();
+  // The fix re-test comparison is a third write; it can be rate limited too.
+  const difference = page.getByTestId('difference');
+  const limited = difference.getByRole('alert').filter({
+    hasText: 'rate limiting',
+  });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await expect(page.getByTestId('fix-retest').or(limited)).toBeVisible({
+      timeout: 15_000,
+    });
+    if (!(await limited.isVisible())) break;
+    const seconds = Number(
+      (await limited.textContent())?.match(/about (\d+) second/)?.[1] ?? '60',
+    );
+    await page.waitForTimeout((seconds + 1) * 1000);
+    // The query may have refetched on its own meanwhile; only retry if needed.
+    if (await limited.isVisible())
+      await limited
+        .getByRole('button', { name: 'Retry' })
+        .click({ timeout: 5_000 });
+  }
   await expect(page.getByTestId('fix-retest')).toBeVisible();
 });
 
@@ -225,9 +302,10 @@ test.describe('evidence graph', () => {
 
   test('a text alternative lists every node and edge', async () => {
     const report = page.getByTestId('report-buggy');
-    const graph = report.getByTestId('evidence-graph');
-    const nodeCount = await graph.locator('.react-flow__node').count();
-    const edgeCount = await graph.locator('.react-flow__edge').count();
+    // The previous test selected a node, which makes React Flow re-measure.
+    const { nodes: nodeCount, edges: edgeCount } =
+      await graphSettled('report-buggy');
+    expect(edgeCount).toBeGreaterThan(0);
     const details = report.locator('details', { hasText: 'Graph as text' });
     await details.locator('summary').click();
     await expect(
@@ -273,9 +351,11 @@ test.describe('automated checks (axe, WCAG 2 A/AA)', () => {
     // inherited opacity; background = ancestor background colours composited
     // outward from the element, taking the WORST gradient stop of any gradient
     // layer. Thresholds: 4.5:1, or 3:1 for large text (>= 24px, or >= 18.66px bold).
+    for (const id of ['report-buggy', 'report-corrected'])
+      await graphSettled(id);
     const { failures, checked } = await contrastReport(page);
     expect(checked, 'text runs examined').toBeGreaterThan(100);
-    expect(failures).toEqual([]);
+    expect(failures, failures.join('\n')).toEqual([]);
   });
 
   test('the computed check detects low contrast (control)', async () => {
