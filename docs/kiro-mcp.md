@@ -31,7 +31,9 @@ Create `.kiro/settings/mcp.json` in the workspace root with exactly this content
         "-m",
         "hauntgraph.mcp",
         "--db",
-        "backend/.hauntgraph-local/evidence.sqlite3"
+        "backend/.hauntgraph-local/evidence.sqlite3",
+        "--git-repo",
+        "."
       ],
       "autoApprove": [
         "list_executions",
@@ -47,6 +49,13 @@ Create `.kiro/settings/mcp.json` in the workspace root with exactly this content
 
 No credentials or environment variables are needed. `autoApprove` lists only the five read-only
 tools.
+
+`--git-repo PATH` (fallback: `HAUNTGRAPH_GIT_REPO`) names the Git repository the server may
+read to confirm fix evidence. It is resolved relative to the working directory and must be an
+existing directory, otherwise the server exits with status 2 and a stderr message. Without it,
+`get_fix_retest_comparison` reports `unverified` for a comparison that `GET /fix-retest/{id}`
+(with the repository configured) reports as `verified_git`; it never reports a higher status
+than it can confirm. Git is only read; the server stays strictly read-only.
 
 ## Assumption: working directory (unverified)
 

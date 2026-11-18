@@ -613,3 +613,132 @@ def test_sdk_client_sees_an_error_when_the_server_fails_to_start(tmp_path) -> No
     with pytest.raises(Exception):  # noqa: B017 - McpError or an ExceptionGroup, never success
         asyncio.run(asyncio.wait_for(attempt(), timeout=60))
     assert not missing.exists()
+
+
+# -- --git-repo: MCP/REST parity for Git-verified fix evidence (Task 17.2) ---------------
+
+
+def _git(repo: Path, *args: str) -> str:
+    out = subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
+    )
+    return out.stdout.strip()
+
+
+@pytest.fixture(scope="module")
+def git_env(tmp_path_factory):
+    """Two real runs at an ancestor and a descendant commit of a throwaway repo, one stored
+    comparison made through ``POST /fix-retest`` with the repository configured."""
+    if shutil.which("git") is None:
+        pytest.skip("git binary unavailable")
+    from hauntgraph.api.app import create_app
+    from hauntgraph.api.limits import ApiLimits
+    from hauntgraph.faultlab import phantom_success as ps
+    from starlette.testclient import TestClient
+
+    root = tmp_path_factory.mktemp("mcp-git")
+    repo = root / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    for k, v in (("user.email", "t@example.com"), ("user.name", "t"), ("commit.gpgsign", "false")):
+        _git(repo, "config", k, v)
+
+    def commit_impl(impl: str) -> None:
+        rel = ps.repo_relative_source_path(ps._IMPLEMENTATIONS[impl][0])
+        assert rel is not None
+        target = repo / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(ps.implementation_source_path(impl).read_bytes())
+        _git(repo, "add", rel)
+        _git(repo, "commit", "-q", "-m", impl)
+
+    db = root / "evidence.sqlite3"
+    client = TestClient(create_app(db_path=db, git_repo_path=repo, limits=ApiLimits.unlimited()))
+    commit_impl("buggy")
+    before = run(client, "buggy")["execution_id"]
+    commit_impl("corrected")
+    after = run(client, "corrected")["execution_id"]
+    resp = client.post(
+        "/fix-retest",
+        json={"before_execution_id": before, "after_execution_id": after, "prove_fix": True},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["fix_evidence_status"] == "verified_git", resp.text
+    return client, db, repo, resp.json()["fix_retest_id"]
+
+
+def _mcp_comparison(db: Path, rtt: str, *extra: str, env_vars: dict[str, str] | None = None):
+    env_all = {k: v for k, v in os.environ.items() if k != "HAUNTGRAPH_GIT_REPO"}
+    proc = subprocess.run(  # noqa: S603
+        [*CMD, "--db", str(db), *extra],
+        input=b"".join(
+            json.dumps(m).encode() + b"\n"
+            for m in (_init(), _call(2, "get_fix_retest_comparison", {"fix_retest_id": rtt}))
+        ),
+        capture_output=True,
+        timeout=60,
+        env={**env_all, **(env_vars or {})},
+    )
+    assert proc.returncode == 0, proc.stderr
+    replies = _by_id([json.loads(line) for line in proc.stdout.decode().split("\n") if line])
+    return replies[2]["result"]["structuredContent"]["comparison"]
+
+
+def test_mcp_with_git_repo_matches_rest_verified_git(git_env) -> None:
+    client, db, repo, rtt = git_env
+    rest = client.get(f"/fix-retest/{rtt}").json()
+    assert rest["fix_evidence_status"] == "verified_git"
+    assert _mcp_comparison(db, rtt, "--git-repo", str(repo)) == rest
+    assert _mcp_comparison(db, rtt, env_vars={"HAUNTGRAPH_GIT_REPO": str(repo)}) == rest
+
+
+def test_mcp_without_git_repo_never_promotes_to_verified(git_env) -> None:
+    _client, db, _repo, rtt = git_env
+    got = _mcp_comparison(db, rtt)
+    assert got["fix_evidence_status"] == "unverified"
+    assert got["git_confirmed"] is False
+
+
+def test_mcp_relative_git_repo_resolves_against_cwd(git_env) -> None:
+    client, db, repo, rtt = git_env
+    rest = client.get(f"/fix-retest/{rtt}").json()
+    env_all = {k: v for k, v in os.environ.items() if k != "HAUNTGRAPH_GIT_REPO"}
+    proc = subprocess.run(  # noqa: S603
+        [*CMD, "--db", str(db), "--git-repo", "repo"],
+        input=json.dumps(_init()).encode()
+        + b"\n"
+        + json.dumps(_call(2, "get_fix_retest_comparison", {"fix_retest_id": rtt})).encode()
+        + b"\n",
+        capture_output=True,
+        timeout=60,
+        cwd=repo.parent,
+        env={**env_all, "PYTHONPATH": os.pathsep.join(sys.path)},
+    )
+    assert proc.returncode == 0, proc.stderr
+    last = json.loads(proc.stdout.decode().strip().split("\n")[-1])
+    assert last["result"]["structuredContent"]["comparison"] == rest
+
+
+@pytest.mark.parametrize("kind", ["missing", "file"])
+def test_invalid_git_repo_fails_at_startup(env, tmp_path, kind) -> None:
+    _client, db, *_ = env
+    bad = tmp_path / "nope"
+    if kind == "file":
+        bad.write_text("x")
+    proc = subprocess.run(  # noqa: S603
+        [*CMD, "--db", str(db), "--git-repo", str(bad)],
+        input=json.dumps(_init()).encode() + b"\n",
+        capture_output=True,
+        timeout=60,
+    )
+    assert proc.returncode == 2
+    assert proc.stdout == b""
+    assert b"git repository" in proc.stderr
+    assert b"Traceback" not in proc.stderr
+
+
+def test_comparison_tool_description_states_git_proof_needs_a_repository() -> None:
+    from hauntgraph.mcp.server import TOOL_DEFINITIONS
+
+    desc = next(t for t in TOOL_DEFINITIONS if t["name"] == "get_fix_retest_comparison")
+    assert "unverified" in desc["description"] and "--git-repo" in desc["description"]

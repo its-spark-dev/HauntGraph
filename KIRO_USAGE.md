@@ -209,3 +209,91 @@ as they happened, including the one that was a real defect in code already writt
 > the Fix/Retest flow: a recorded **before VIOLATION**, a Kiro-assisted corrected implementation,
 > and an **after VERIFIED** retest, with the before/after execution ids and passing retest
 > evidence recorded here. This episode must come from REAL development actions — never fabricated.
+
+---
+
+## Wave 17, Task 17.2 — Kiro-assisted repair episode (2026-11-18)
+
+This section records one episode that was actually performed. All data is laboratory fixture data
+(`is_fixture` true). `execution.end_ts` is null in all runs (tracked as task 13.4). The reserved
+"Part C" placeholder above is left as written; this section is the record.
+
+Kiro context in use: steering files in `.kiro/steering/` and hooks in `.kiro/hooks/`, both committed
+in Task 1.4. The PostFileSave hook auto-trigger remains **UNVERIFIED**: every lint and test run in
+this episode was a manual command.
+
+### 1. Real Kiro IDE MCP interactions
+
+- Kiro IDE loaded the workspace `.kiro/settings/mcp.json` (local, untracked) and exposed the server
+  `hauntgraph-evidence` with its five tools. The orchestrating Kiro agent called them through
+  Kiro's MCP client (tool ids `tool::hauntgraph-evidence::*`). The DB path in the config is
+  repo-relative and the server started, so Kiro launched it with the workspace root as cwd
+  (observed indirectly).
+- **Before investigation** of `exe_01M7QS81NTC7BDAV7M0P400321` (script-driven run, section 3):
+  - claim `clm_01M7QS81PQP6ZEF08WHCAMPBR5` reported success ("report persisted successfully",
+    `untrusted_self_report`);
+  - tool invocation `tli_01M7QS81PPZS17VHGQVS0J9N96`, `persist_report` attempt 1, `rolled_back`,
+    no retry;
+  - observations `obs_01M7QS81PQP6ZEF08WHCAMPBR6` (`provisional_negative`) and
+    `obs_01M7QS81PRH0Y359H1JTGSN50R` (`authoritative_negative`, row_count 0 at the deadline),
+    producer `independent_checker`, provenance verified;
+  - finding `fnd_01M7QS81PS0JKTGN6CVWPG350N`;
+  - current verdict `vdt_01M7QS81PT7NE83D4Y10JVVRQZ` **VIOLATION**; alignment
+    `aln_01M7QS81PT7NE83D4Y10JVVRR0` **OVERCLAIM**.
+- Unknown id `exe_00000000000000000000000000` returned `found: false`; a SQL-injection-shaped id
+  returned `invalid_identifier`.
+- **After investigation** of `exe_01M7QSV17SWP2QGVEMBQ5QS9AE`: `tli_01M7QSV18VQYESSS1GSV6YVF95`
+  attempt 1 `rolled_back`; `tli_01M7QSV18XJ98YW40B9A828JXA` attempt 2 `committed`; observation
+  `obs_01M7QSV18ZX75AF7MJAA47FV2T` `positive` (row_count 1); finding
+  `fnd_01M7QSV190SD3G6S08MMQ2PSCT`; verdict `vdt_01M7QSV191FT96535K5G80KBVT` **VERIFIED**;
+  alignment `aln_01M7QSV191FT96535K5G80KBVV` **MATCH**.
+- **Control.** `rtt_01M7QRJEE7N80C57A1C8PKXDTE` (`buggy-v1` vs `corrected-v1`, two pre-existing
+  implementations) read through Kiro MCP: `existing_impls_compared`, `unverified`.
+- **Parity gap found through Kiro MCP.** `rtt_01M7QSV6SZ9Q7WH621F4M99HDT` read through MCP returned
+  `unverified` ("no server-readable repository available to confirm the change") while
+  `POST /fix-retest` had returned `verified_git`. Cause: the Kiro-launched MCP process had no
+  `HAUNTGRAPH_GIT_REPO`. The fail-closed direction is correct and unchanged.
+- **Fix (this phase).** `python -m hauntgraph.mcp` accepts an optional `--git-repo PATH` (fallback
+  `HAUNTGRAPH_GIT_REPO`), resolved against cwd and validated as an existing directory at startup
+  (invalid: exit 2, stderr message, empty stdout). It feeds the same comparison code as
+  `GET /fix-retest/{id}`; Git is only read through the existing helpers. The tool description now
+  says Git proof needs a configured repository. `docs/kiro-mcp.md` and the local
+  `.kiro/settings/mcp.json` now pass `"--git-repo", "."`.
+- **Re-observed through Kiro (observed).** After the local `.kiro/settings/mcp.json` was saved with
+  `"--git-repo", "."`, Kiro restarted the `hauntgraph-evidence` server and the orchestrating Kiro
+  agent called `get_fix_retest_comparison` through Kiro's MCP client again.
+  `rtt_01M7QSV6SZ9Q7WH621F4M99HDT` now returns `fix_evidence_status` `verified_git`, `fix_case`
+  `verified_development_fix`, `git_confirmed` true, reason "server confirmed before->after Git
+  change; outcome comes from the retest", matching the REST `POST /fix-retest` result. The control
+  `rtt_01M7QRJEE7N80C57A1C8PKXDTE` (buggy-v1 vs corrected-v1) still returns `unverified` /
+  `existing_impls_compared`, now with reason "before and after Git references are both required"
+  (pre-existing implementations carry no recorded commit), so configuring the repository did not
+  promote it.
+- Evidence DB sha256 was identical (`f8ba213c...d40f`) before and after a sequence of Kiro MCP calls.
+
+### 2. Direct protocol / reference-client tests
+
+- `backend/tests/test_mcp_protocol.py` (added this phase; throwaway temp git repo, two real runs at
+  an ancestor and a descendant commit): MCP with `--git-repo` (and with the env fallback) returns
+  the same comparison as REST `GET /fix-retest/{id}` (`verified_git`); MCP without a repository
+  returns `unverified` for the same id; a relative `--git-repo` resolves against cwd; a missing or
+  non-directory `--git-repo` fails at startup with exit 2 and empty stdout.
+- These tests do not involve Kiro's MCP client.
+
+### 3. Script-driven runs and the repair itself
+
+- **Before:** `make kiro-repair-before` at commit `833f198e1758f4c7450656737c97f3ded68bd089` produced
+  `exe_01M7QS81NTC7BDAV7M0P400321`, source_digest
+  `6cd99ddb725e8810de9e6aec6eac822944a2074a17230448c6c4b756f5604c86`, change_reference `833f198e...`.
+- **Repair:** a Kiro sub-agent edited only `backend/hauntgraph/faultlab/impl_kiro_repair_target.py`
+  with normal file editing (inspect `AttemptResult.committed`, bounded retry up to 3 attempts,
+  truthful failure, no swallowed exceptions). Committed as
+  `3f6643e75f505bd89053663625c14a060d4ac5e7`, a direct child of `833f198`. The repair was not done
+  through MCP.
+- **After:** `make kiro-repair-after` produced `exe_01M7QSV17SWP2QGVEMBQ5QS9AE`, source_digest
+  `10065f91b09f4225bf0ac8777f67924680fec95aabf68b7255e0648df1de2124`, change_reference `3f6643e...`.
+- **Compare:** `make kiro-repair-compare ... PROVE=1` (`POST /fix-retest`, `HAUNTGRAPH_GIT_REPO` set
+  to the repo root) returned `rtt_01M7QSV6SZ9Q7WH621F4M99HDT`: `equivalence_ok` true (all six fields
+  match), `source_changed` true, `git_confirmed` true, `fix_case` `verified_development_fix`,
+  `fix_evidence_status` `verified_git`, `retest_outcome` VERIFIED,
+  `proof_requested_but_unverified` false.

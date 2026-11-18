@@ -68,12 +68,16 @@ def _check_id(value: Any, pattern: str, label: str) -> str:
 class EvidenceTools:
     """The five read-only tools bound to one evidence DB file."""
 
-    def __init__(self, db_path: str | os.PathLike[str] | None = None) -> None:
+    def __init__(
+        self,
+        db_path: str | os.PathLike[str] | None = None,
+        git_repo: str | os.PathLike[str] | None = None,
+    ) -> None:
         raw = db_path if db_path is not None else os.environ.get(ENV_EVIDENCE_DB)
         if not raw:
             raise StoreUnavailableError(f"no evidence database configured; set {ENV_EVIDENCE_DB}")
         self._db_path = Path(raw)
-        git = os.environ.get(ENV_GIT_REPO)
+        git = git_repo if git_repo is not None else os.environ.get(ENV_GIT_REPO)
         self._settings = ApiSettings(git_repo_path=Path(git) if git else None)
         self._tools: dict[str, Callable[..., dict[str, Any]]] = {
             "list_executions": self.list_executions,

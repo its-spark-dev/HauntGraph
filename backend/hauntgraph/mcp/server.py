@@ -5,7 +5,8 @@ between 1.x and 2.x; this server needs only ``initialize``, ``tools/list``,
 ``tools/call`` and ``ping``). Run with ``python -m hauntgraph.mcp`` or the
 ``hauntgraph-mcp`` script. The evidence DB comes from ``HAUNTGRAPH_EVIDENCE_DB`` or
 ``--db``; a missing or uninitialised DB is a startup failure (exit 2, message on stderr,
-nothing on stdout).
+nothing on stdout). An optional ``--git-repo`` (or ``HAUNTGRAPH_GIT_REPO``) must be an
+existing directory; it is only read, to confirm fix evidence.
 
 Protocol (MCP 2025-06-18, with 2025-03-26 and 2024-11-05 accepted): the client's
 ``protocolVersion`` is echoed only when supported, otherwise the server's latest is
@@ -28,6 +29,7 @@ import sys
 from dataclasses import dataclass
 from typing import IO, Any
 
+from hauntgraph.api.config import ENV_GIT_REPO
 from hauntgraph.mcp.readonly import StoreUnavailableError
 from hauntgraph.mcp.tools import MAX_LIST_LIMIT, TOOL_NAMES, EvidenceTools
 
@@ -94,7 +96,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "get_fix_retest_comparison",
-        "description": "Stored before/after fix-retest comparison.",
+        "description": (
+            "Stored before/after fix-retest comparison. Git proof (verified_git) needs a "
+            "repository configured for this server (--git-repo or HAUNTGRAPH_GIT_REPO); "
+            "without one the fix evidence is reported unverified."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -285,13 +291,25 @@ def _raise_shutdown(signum: int, _frame: Any) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="hauntgraph-mcp", description=__doc__)
     parser.add_argument("--db", help="evidence DB (default: $HAUNTGRAPH_EVIDENCE_DB)")
+    parser.add_argument(
+        "--git-repo",
+        help="Git repository used to confirm fix claims (default: $HAUNTGRAPH_GIT_REPO)",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
     protocol_out = sys.stdout
     sys.stdout = sys.stderr  # a stray print() in any library can no longer corrupt the protocol
+    git_repo = args.git_repo if args.git_repo is not None else os.environ.get(ENV_GIT_REPO)
+    if git_repo and not os.path.isdir(git_repo):
+        print(
+            f"hauntgraph-mcp: the git repository is not an existing directory "
+            f"(git_repo={git_repo!r}, cwd={os.getcwd()!r})",
+            file=sys.stderr,
+        )
+        return 2
     try:
         try:
-            tools = EvidenceTools(args.db)
+            tools = EvidenceTools(args.db, git_repo=git_repo)
             tools.check_available()
         except StoreUnavailableError as exc:
             db = args.db or os.environ.get("HAUNTGRAPH_EVIDENCE_DB") or "<unset>"
