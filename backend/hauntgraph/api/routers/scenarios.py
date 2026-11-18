@@ -77,6 +77,7 @@ def run_scenario(name: str, body: ScenarioRunRequest, settings: SettingsDep) -> 
             {"Retry-After": RETRY_AFTER_SECONDS},
         )
     try:
+        settings.hold_run_gate()  # test-only; immediate no-op unless the gate is configured
         run = _execute(name, body, settings)
     finally:
         settings.slots.release()

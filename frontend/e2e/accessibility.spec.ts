@@ -170,54 +170,20 @@ async function graphSettled(id: string) {
   return { nodes, edges };
 }
 
-/**
- * Run one scenario from the page. The backend's public-demo limit allows 10
- * writes per client per minute, so repeated runs of this file (--repeat-each)
- * or a busy full suite can get a real 429; wait out the server's Retry-After and press the button
- * again rather than failing on harness pacing.
- */
+/** Run one scenario from the page and wait for its report and settled graph. */
 async function runScenario(kind: 'buggy' | 'corrected') {
-  for (let attempt = 0; ; attempt++) {
-    const response = page.waitForResponse(
-      (r) =>
-        r.request().method() === 'POST' &&
-        /\/scenarios\/[^/]+\/run$/.test(r.url()),
-    );
-    await page.getByTestId(`run-${kind}`).click();
-    const r = await response;
-    if (r.status() !== 429 || attempt >= 2) break;
-    const wait = Number(r.headers()['retry-after'] ?? '60');
-    await page.waitForTimeout((wait + 1) * 1000);
-  }
+  await page.getByTestId(`run-${kind}`).click();
   await expect(page.getByTestId(`report-${kind}`)).toBeVisible();
   await graphSettled(`report-${kind}`);
 }
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(200_000);
   page = await (await browser.newContext()).newPage();
   await page.goto('/');
   await runScenario('buggy');
   await runScenario('corrected');
   await expect(page.getByTestId('difference')).toBeVisible();
-  // The fix re-test comparison is a third write, made only by the explicit
-  // button; it can be rate limited too.
-  const difference = page.getByTestId('difference');
-  const limited = difference.getByRole('alert').filter({
-    hasText: 'rate limiting',
-  });
-  await difference.getByTestId('compare-runs').click();
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await expect(page.getByTestId('fix-retest').or(limited)).toBeVisible({
-      timeout: 15_000,
-    });
-    if (!(await limited.isVisible())) break;
-    const seconds = Number(
-      (await limited.textContent())?.match(/about (\d+) second/)?.[1] ?? '60',
-    );
-    await page.waitForTimeout((seconds + 1) * 1000);
-    await limited.getByRole('button', { name: 'Retry' }).click();
-  }
+  await page.getByTestId('difference').getByTestId('compare-runs').click();
   await expect(page.getByTestId('fix-retest')).toBeVisible();
 });
 

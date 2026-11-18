@@ -45,22 +45,16 @@ const ids: { buggy: string; corrected: string; fixRetest: string } = {
 const posts: string[] = [];
 const gets: string[] = [];
 
-/** Press a button; if the demo server rate-limits the write (429), wait it out and press again. */
+/** Press a button and return the JSON body of the POST it sends. */
 async function writeAction(
   testId: string,
   match: (url: string) => boolean,
 ): Promise<unknown> {
-  for (let attempt = 0; ; attempt++) {
-    const response = page.waitForResponse(
-      (r) => r.request().method() === 'POST' && match(r.url()),
-    );
-    await page.getByTestId(testId).click();
-    const r = await response;
-    if (r.status() !== 429 || attempt >= 2) return r.json();
-    await page.waitForTimeout(
-      (Number(r.headers()['retry-after'] ?? '60') + 1) * 1000,
-    );
-  }
+  const response = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && match(r.url()),
+  );
+  await page.getByTestId(testId).click();
+  return (await response).json();
 }
 
 async function graphOf(id: string): Promise<ApiGraph> {
@@ -70,7 +64,6 @@ async function graphOf(id: string): Promise<ApiGraph> {
 }
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(200_000);
   page = await (await browser.newContext()).newPage();
   page.on('request', (req) => {
     const u = new URL(req.url());

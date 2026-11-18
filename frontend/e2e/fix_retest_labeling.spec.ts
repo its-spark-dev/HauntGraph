@@ -14,7 +14,6 @@
  * rerun); those two are covered by unit tests on stored-shape responses
  * (src/investigation/fixLabeling.test.tsx).
  *
- * Request budget: 3 writes (two runs, one Compare) and a few dozen reads.
  */
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
@@ -54,20 +53,6 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 const posts: string[] = [];
-let firstWriteAt = 0;
-const specStart = Date.now();
-
-/**
- * The demo backend allows 10 writes and 120 reads per client per sliding minute
- * and every spec file shares that client. Earlier specs use most of the read
- * budget, and a rendered run costs about a dozen reads, so case 2 starts only once
- * everything before this file has aged out of the window, and the file ends by
- * letting its own requests age out for the specs that follow.
- */
-const ageOut = async (since: number) => {
-  const wait = 61_000 - (Date.now() - since);
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-};
 
 const getJson = async <T>(path: string): Promise<T> => {
   const r = await page.request.get(`${backend}${path}`);
@@ -75,37 +60,26 @@ const getJson = async <T>(path: string): Promise<T> => {
   return (await r.json()) as T;
 };
 
-/** Press a button; if the demo server rate-limits the write (429), wait it out and press again. */
+/** Press a button and return the JSON body of the POST it sends. */
 async function writeAction(
   testId: string,
   match: (url: string) => boolean,
 ): Promise<unknown> {
-  for (let attempt = 0; ; attempt++) {
-    const response = page.waitForResponse(
-      (r) => r.request().method() === 'POST' && match(r.url()),
-    );
-    await page.getByTestId(testId).click();
-    const r = await response;
-    if (r.status() !== 429 || attempt >= 2) return r.json();
-    await page.waitForTimeout(
-      (Number(r.headers()['retry-after'] ?? '60') + 1) * 1000,
-    );
-  }
+  const response = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && match(r.url()),
+  );
+  await page.getByTestId(testId).click();
+  return (await response).json();
 }
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(200_000);
   page = await (await browser.newContext()).newPage();
   page.on('request', (req) => {
     if (req.method() === 'POST') posts.push(new URL(req.url()).pathname);
   });
 });
 test.afterAll(async () => {
-  test.setTimeout(120_000);
   await page.context().close();
-  // Later specs share this client's budget (journey.spec's first test does not
-  // wait out a 429), so let this file's requests age out before they start.
-  if (firstWriteAt > 0) await ageOut(firstWriteAt);
 });
 
 test.describe('case 1: Git-verified development repair, opened by id', () => {
@@ -227,12 +201,6 @@ test.describe('case 1: Git-verified development repair, opened by id', () => {
 
 test.describe('case 2: existing implementations compared, made live', () => {
   let liveId = '';
-
-  test.beforeAll(async () => {
-    test.setTimeout(120_000);
-    await ageOut(specStart);
-    firstWriteAt = Date.now();
-  });
 
   test('Compare stores an unverified comparison labeled as a comparison of existing implementations, LIVE', async () => {
     await page.goto('/');

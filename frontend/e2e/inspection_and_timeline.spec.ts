@@ -45,7 +45,7 @@ test.describe.configure({ mode: 'serial' });
 
 let page: Page;
 let executionId = '';
-/** Read once in beforeAll: the real read limit is shared with the browser. */
+/** Read once in beforeAll. */
 let EVENTS: ApiEvents;
 let EVENTS_AS_OF: ApiEvents;
 let EVIDENCE: ApiEvidence;
@@ -61,25 +61,16 @@ async function api<T>(path: string): Promise<T> {
 const ulid = (id: string) => id.slice(id.indexOf('_') + 1);
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(200_000);
   page = await (await browser.newContext()).newPage();
   await page.goto('/');
-  for (let attempt = 0; ; attempt++) {
-    const response = page.waitForResponse(
-      (r) =>
-        r.request().method() === 'POST' &&
-        /\/scenarios\/[^/]+\/run$/.test(r.url()),
-    );
-    await page.getByTestId('run-buggy').click();
-    const r = await response;
-    if (r.status() !== 429 || attempt >= 2) {
-      executionId = ((await r.json()) as { execution_id: string }).execution_id;
-      break;
-    }
-    await page.waitForTimeout(
-      (Number(r.headers()['retry-after'] ?? '60') + 1) * 1000,
-    );
-  }
+  const response = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      /\/scenarios\/[^/]+\/run$/.test(r.url()),
+  );
+  await page.getByTestId('run-buggy').click();
+  executionId = ((await (await response).json()) as { execution_id: string })
+    .execution_id;
   const report = page.getByTestId('report-buggy');
   await expect(report).toBeVisible();
   const graph = report.getByTestId('evidence-graph');

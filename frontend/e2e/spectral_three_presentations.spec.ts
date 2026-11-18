@@ -33,39 +33,23 @@ interface ApiVerdict {
   evaluation_history: { id: string; is_current: boolean }[];
 }
 
-// Room for one real Retry-After wait (the api() helper below).
-test.describe.configure({ mode: 'serial', timeout: 150_000 });
+test.describe.configure({ mode: 'serial' });
 let page: Page;
 const ids = { buggy: '', corrected: '' };
 
-/** Press a button; wait out a real 429 from the demo limiter and press again. */
+/** Press a button and return the new execution id from the POST response. */
 async function runScenario(kind: 'buggy' | 'corrected'): Promise<string> {
-  for (let attempt = 0; ; attempt++) {
-    const response = page.waitForResponse(
-      (r) =>
-        r.request().method() === 'POST' &&
-        /\/scenarios\/[^/]+\/run$/.test(r.url()),
-    );
-    await page.getByTestId(`run-${kind}`).click();
-    const r = await response;
-    if (r.status() !== 429 || attempt >= 2) {
-      return ((await r.json()) as { execution_id: string }).execution_id;
-    }
-    await page.waitForTimeout(
-      (Number(r.headers()['retry-after'] ?? '60') + 1) * 1000,
-    );
-  }
+  const response = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      /\/scenarios\/[^/]+\/run$/.test(r.url()),
+  );
+  await page.getByTestId(`run-${kind}`).click();
+  return ((await (await response).json()) as { execution_id: string })
+    .execution_id;
 }
 async function api<T>(path: string): Promise<T> {
-  // The backend's real read limit is shared with the browser and with earlier
-  // spec files; wait out a real 429's Retry-After rather than fail on pacing.
-  let r = await page.request.get(`${backend}${path}`);
-  for (let attempt = 0; r.status() === 429 && attempt < 2; attempt++) {
-    await page.waitForTimeout(
-      (Number(r.headers()['retry-after'] ?? '60') + 1) * 1000,
-    );
-    r = await page.request.get(`${backend}${path}`);
-  }
+  const r = await page.request.get(`${backend}${path}`);
   expect(r.ok(), path).toBe(true);
   return (await r.json()) as T;
 }
@@ -88,7 +72,6 @@ const recordIds = (spectral: Locator) =>
     );
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(200_000);
   page = await (await browser.newContext()).newPage();
   await page.goto('/');
   ids.buggy = await runScenario('buggy');

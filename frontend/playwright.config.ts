@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,13 +9,19 @@ import { defineConfig, devices } from '@playwright/test';
  *
  * Real servers are launched, nothing is mocked:
  *   1. the FastAPI backend (uvicorn app factory) on a fresh temporary
- *      evidence database (HAUNTGRAPH_EVIDENCE_DB), using backend/.venv;
+ *      evidence database (HAUNTGRAPH_EVIDENCE_DB), using backend/.venv, with
+ *      HAUNTGRAPH_LIMITS=unlimited. Every functional spec (journey, comparison,
+ *      spectral, inspection, fix/retest, accessibility) targets it, so none of
+ *      them spends or waits on a public-demo rate limit;
  *   2. three more instances of the same backend, each with its own empty
  *      database, for the public-demo limit tests (429, 503 at_capacity,
  *      413, 503 demo_storage_full). They use the DEFAULT public_demo limits
  *      (backend/hauntgraph/api/limits.py has no env var for individual caps);
  *      HAUNTGRAPH_TRUSTED_PROXIES lets the test harness (not the browser)
- *      present many client identities;
+ *      present many client identities. The at_capacity instance also runs
+ *      the TEST-ONLY run gate (HAUNTGRAPH_TEST_RUN_GATE_DIR +
+ *      HAUNTGRAPH_TEST_HOOKS=1, see backend/hauntgraph/api/config.py) so
+ *      the test can hold run slots open deterministically;
  *   3. the Vite dev server on :5173 (the only origin the backend's CORS allows),
  *      pointed at the first backend via VITE_API_BASE_URL.
  *
@@ -25,6 +31,11 @@ import { defineConfig, devices } from '@playwright/test';
  * mocked), and it runs with HAUNTGRAPH_GIT_REPO pointing at that repository so
  * the stored comparison re-verifies when read. The seed's ids are written to
  * E2E_SEED_FILE for fix_retest_labeling.spec.
+ *
+ * Cleanup: every backend (and the Vite server) is a webServer process that
+ * Playwright stops at the end of the run; e2e/support/global_teardown.ts then
+ * deletes the temp directory holding every evidence DB, the seed Git repository
+ * and the run-gate directory.
  *
  * Install the browser with `npx playwright install chromium`.
  * Overrides: E2E_BACKEND_PORT (default 8765; the limit instances use the next
@@ -46,6 +57,9 @@ const limitPorts = [1, 2, 3].map((n) => Number(backendPort) + n);
 const gitRepoDir = join(dbDir, 'git-repo');
 const seedFile = join(dbDir, 'git-verified-seed.json');
 process.env.E2E_SEED_FILE = seedFile;
+const gateDir = join(dbDir, 'run-gate');
+mkdirSync(gateDir, { recursive: true });
+process.env.E2E_RUN_GATE_DIR = gateDir;
 const backendServer = (
   port: number | string,
   env: Record<string, string> = {},
@@ -73,6 +87,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: 'list',
+  globalTeardown: './e2e/support/global_teardown.ts',
   use: {
     baseURL: 'http://localhost:5173',
     trace: 'on-first-retry',
@@ -91,11 +106,22 @@ export default defineConfig({
     },
   ],
   webServer: [
-    backendServer(backendPort, { HAUNTGRAPH_GIT_REPO: gitRepoDir }, true),
-    ...limitPorts.map((port) =>
+    backendServer(
+      backendPort,
+      { HAUNTGRAPH_GIT_REPO: gitRepoDir, HAUNTGRAPH_LIMITS: 'unlimited' },
+      true,
+    ),
+    ...limitPorts.map((port, i) =>
       backendServer(port, {
         HAUNTGRAPH_LIMITS: 'public_demo',
         HAUNTGRAPH_TRUSTED_PROXIES: '127.0.0.1,::1',
+        // Only the at_capacity instance (second limit port) gets the test gate.
+        ...(i === 1
+          ? {
+              HAUNTGRAPH_TEST_HOOKS: '1',
+              HAUNTGRAPH_TEST_RUN_GATE_DIR: gateDir,
+            }
+          : {}),
       }),
     ),
     {
