@@ -693,6 +693,18 @@
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1795014918735
       }
+    ],
+    "16.2 Comparison panels + evidence graph (React Flow)": [
+      {
+        "executionId": "7f81fe99-b68b-4fb1-b1c6-385b3fde86c2",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795014986387
+      },
+      {
+        "executionId": "7f81fe99-b68b-4fb1-b1c6-385b3fde86c2",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795017846117
+      }
     ]
   }
 }

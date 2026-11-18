@@ -318,7 +318,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 12.2, 10.2
     - _Requirements: R7_
-  - [-] 16.2 Comparison panels + evidence graph (React Flow)
+  - [x] 16.2 Comparison panels + evidence graph (React Flow)
     - Render Reported_State vs Verified_Outcome in two labeled panels; render the execution+evidence graph with distinct nodes (Execution, Claim, Observation, ToolInvocation, Finding) and labeled edges, every node/edge mapping to a stored record; empty-state and PENDING-open-window states handled
     - **Completion check:** E2E `comparison_and_graph.spec` asserts two labeled panels, ToolInvocation nodes present, empty-state message, PENDING not shown as passed/failed
     - **Priority:** P0
