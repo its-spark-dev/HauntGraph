@@ -108,7 +108,13 @@ function stateOf(node: GraphNode): StateRef | null {
 }
 
 /** Role glyph + role text, plus current/historical text for versioned records. */
-function RoleLine({ node }: { node: GraphNode }) {
+function RoleLine({
+  node,
+  spectral = false,
+}: {
+  node: GraphNode;
+  spectral?: boolean;
+}) {
   const version =
     node.is_current === true
       ? ' · current'
@@ -120,6 +126,11 @@ function RoleLine({ node }: { node: GraphNode }) {
       <GlyphSvg spec={ROLE_GLYPH[node.evidence_role]} size={14} decorative />{' '}
       {ROLE_LABEL[node.evidence_role]}
       {version}
+      {spectral ? (
+        <span className="inv-node__spectral" data-spectral="highlight">
+          Spectral_View: backs the mismatch
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -127,10 +138,11 @@ function RoleLine({ node }: { node: GraphNode }) {
 interface EvidenceNodeData extends Record<string, unknown> {
   graphNode: GraphNode;
   selected: boolean;
+  spectral: boolean;
 }
 
 function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
-  const { graphNode: n, selected } = data;
+  const { graphNode: n, selected, spectral } = data;
   const state = stateOf(n);
   const kindLabel = KIND_LABEL[n.kind] ?? n.kind;
   return (
@@ -144,13 +156,13 @@ function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
           recordId={n.id}
           selected={selected}
         >
-          <RoleLine node={n} />
+          <RoleLine node={n} spectral={spectral} />
         </ReactFlowNodeFrame>
       ) : (
         <div className="inv-node" data-selected={selected ? 'true' : 'false'}>
           <span className="inv-node__kind">{kindLabel}</span>
           <span className="inv-node__title">{n.label}</span>
-          <RoleLine node={n} />
+          <RoleLine node={n} spectral={spectral} />
           <IdChip value={n.id} label={`${kindLabel} id`} copyable={false} />
         </div>
       )}
@@ -165,10 +177,16 @@ export default function EvidenceGraph({
   graph,
   selectedId,
   onSelect,
+  highlight,
 }: {
   graph: GraphView;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Stored node/edge ids the active Spectral_View marks as backing a mismatch. */
+  highlight?: {
+    nodes: ReadonlySet<string>;
+    edges: ReadonlySet<string>;
+  };
 }) {
   const nodes = useMemo<Node<EvidenceNodeData>[]>(() => {
     const rowsUsed = new Map<number, number>();
@@ -180,13 +198,18 @@ export default function EvidenceGraph({
         id: n.id,
         type: 'evidence',
         position: { x: col * COL_WIDTH, y: row * ROW_HEIGHT },
-        data: { graphNode: n, selected: n.id === selectedId },
+        data: {
+          graphNode: n,
+          selected: n.id === selectedId,
+          spectral: highlight?.nodes.has(n.id) ?? false,
+        },
+        className: highlight?.nodes.has(n.id) ? 'spx-node-hl' : undefined,
         draggable: false,
         connectable: false,
         ariaLabel: `${n.kind} ${n.label}`,
       };
     });
-  }, [graph.nodes, selectedId]);
+  }, [graph.nodes, selectedId, highlight]);
 
   const labelOf = useMemo(() => {
     const byId = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -204,9 +227,10 @@ export default function EvidenceGraph({
         label: e.relation,
         animated: false,
         focusable: true,
+        className: highlight?.edges.has(e.id) ? 'spx-edge-hl' : undefined,
         ariaLabel: `${labelOf(e.source)} ${e.relation} ${labelOf(e.target)} (${e.basis_detail})`,
       })),
-    [graph.edges, labelOf],
+    [graph.edges, labelOf, highlight],
   );
   /** Enter or Space on a focused node inspects it, like a click. */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

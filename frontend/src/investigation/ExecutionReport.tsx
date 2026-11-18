@@ -8,7 +8,6 @@ import {
   useVerdict,
 } from '../api/hooks';
 import {
-  asAlignment,
   asClassification,
   asObservationStatus,
   asObservationType,
@@ -22,110 +21,24 @@ import type {
   VerdictView,
 } from '../api/types';
 import {
-  AlignmentBadge,
   EvidenceClassTag,
   IdChip,
   LabNotice,
   ProvenanceSeal,
   StateBadge,
   VerdictBadge,
-  alignmentEffect,
-  effectClass,
 } from '../design';
 import { ComparisonPanels } from './ComparisonPanels';
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
 import { KIND_LABEL, indexEvidence } from './evidenceIndex';
 import { EvidenceInspector } from './EvidenceInspector';
 import { EventTimeline } from './EventTimeline';
+import { deriveSpectral } from './spectral/deriveSpectral';
+import { SpectralView } from './spectral/SpectralView';
 
 const EvidenceGraph = lazy(() => import('./EvidenceGraph'));
 
 export type RunLabel = 'Buggy' | 'Corrected';
-
-function SpectralReveal({ verdict }: { verdict: VerdictView }) {
-  const alignment = asAlignment(verdict.current_alignment?.alignment);
-  const verdictValue = asVerdict(verdict.current_verdict?.verdict);
-  if (!alignment || !verdictValue) {
-    return (
-      <section
-        className="inv-spectral"
-        data-testid="spectral-reveal"
-        data-alignment="none"
-      >
-        <h3>Spectral reveal</h3>
-        <EmptyNotice>
-          No alignment has been recorded for this execution yet.
-        </EmptyNotice>
-      </section>
-    );
-  }
-  const perCondition = verdict.current_verdict?.per_condition ?? {};
-  const unmet = Object.entries(perCondition).filter(
-    ([, result]) => result !== 'SATISFIED',
-  );
-  const explanation: Record<typeof alignment, string> = {
-    OVERCLAIM:
-      'The agent reported success, but independent evidence does not support it. The reported outcome is a phantom: nothing verified stands behind it.',
-    UNDERCLAIM:
-      'The agent reported less than the independent evidence shows was achieved.',
-    MATCH:
-      'No verified mismatch: the reported outcome and the independent verdict agree.',
-    NOT_ASSESSABLE:
-      'Insufficient or pending verification: the report cannot be compared to the evidence yet.',
-  };
-  return (
-    <section
-      className={`inv-spectral ${effectClass(alignmentEffect[alignment])}`}
-      data-testid="spectral-reveal"
-      data-alignment={alignment}
-    >
-      <h3>Spectral reveal</h3>
-      <p className="inv-spectral__lead">
-        <AlignmentBadge alignment={alignment} size="lg" />{' '}
-        <span data-testid="alignment-text">{alignment}</span>
-      </p>
-      <p>{explanation[alignment]}</p>
-      {unmet.length > 0 ? (
-        <>
-          <p className="inv-subhead">Unmet contract conditions</p>
-          <ul className="inv-list">
-            {unmet.map(([conditionId, result]) => {
-              const findings = verdict.execution_findings.filter(
-                (f) => f.condition_id === conditionId,
-              );
-              return (
-                <li key={conditionId} data-testid="unmet-condition">
-                  <IdChip value={conditionId} label="Condition id" />{' '}
-                  <strong>{result}</strong>
-                  {findings.map((f) => (
-                    <div key={f.id} className="inv-indent">
-                      Finding <IdChip value={f.id} label="Finding id" />:{' '}
-                      {f.note}
-                      {f.observation_ids.map((oid) => (
-                        <span key={oid}>
-                          {' '}
-                          from observation{' '}
-                          <IdChip value={oid} label="Observation id" />
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      ) : null}
-      <p className="inv-meta">
-        Alignment record{' '}
-        <IdChip
-          value={verdict.current_alignment?.id ?? ''}
-          label="Alignment record id"
-        />
-      </p>
-    </section>
-  );
-}
 
 function ToolInvocations({ items }: { items: ToolInvocationView[] }) {
   return (
@@ -388,6 +301,7 @@ export function ExecutionReport({
   const graph = useGraph(executionId);
   const events = useEvents(executionId);
   const [selected, setSelected] = useState<string | null>(null);
+  const [spectralOn, setSpectralOn] = useState(true);
 
   const index = useMemo(
     () =>
@@ -401,6 +315,20 @@ export function ExecutionReport({
     [evidence.data, verdict.data, manifest.data, detail.data, graph.data],
   );
 
+  const spectral = useMemo(
+    () =>
+      verdict.data && evidence.data
+        ? deriveSpectral(verdict.data, evidence.data, graph.data)
+        : null,
+    [verdict.data, evidence.data, graph.data],
+  );
+  const spectralHighlight = useMemo(
+    () =>
+      spectral && spectralOn && spectral.presentation === 'mismatch'
+        ? { nodes: spectral.highlightNodeIds, edges: spectral.highlightEdgeIds }
+        : undefined,
+    [spectral, spectralOn],
+  );
   const failed = [detail, verdict, evidence].find((q) => q.isError);
   if (failed) {
     return (
@@ -468,7 +396,17 @@ export function ExecutionReport({
         onInspect={setSelected}
       />
 
-      <SpectralReveal verdict={v} />
+      {spectral ? (
+        <SpectralView
+          model={spectral}
+          graph={graph.data}
+          active={spectralOn}
+          onActiveChange={setSpectralOn}
+          selectedId={selected}
+          onInspect={setSelected}
+          isInspectable={(id) => index.has(id)}
+        />
+      ) : null}
       <ToolInvocations items={evidence.data.tool_invocations} />
       <Observations
         items={evidence.data.observations}
@@ -504,6 +442,7 @@ export function ExecutionReport({
               graph={graph.data}
               selectedId={selected}
               onSelect={(id) => index.has(id) && setSelected(id)}
+              highlight={spectralHighlight}
             />
           </Suspense>
         )}

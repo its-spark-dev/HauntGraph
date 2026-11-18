@@ -34,8 +34,7 @@
   gap: var(--hg-space-3);
   min-width: 0;
 }
-.inv-section h3,
-.inv-spectral h3 {
+.inv-section h3 {
   margin: 0;
   font-size: 1.125rem;
 }
@@ -105,29 +104,6 @@
   margin: 0 0 var(--hg-space-2);
 }
 .inv-error__title {
-  font-weight: 700;
-}
-.inv-spectral {
-  display: grid;
-  gap: var(--hg-space-3);
-  padding: var(--hg-space-4);
-  border: 2px dashed var(--hg-color-spectral-ghost-border);
-  border-radius: var(--hg-radius-lg);
-  background: var(--hg-color-spectral-ghost-fill);
-}
-.inv-spectral p {
-  margin: 0;
-}
-.inv-spectral[data-alignment='MATCH'] {
-  border-style: solid;
-  border-color: var(--hg-color-alignment-match-fg);
-  background: var(--hg-color-alignment-match-tint);
-}
-.inv-spectral__lead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--hg-space-2);
   font-weight: 700;
 }
 .inv-list {
@@ -216,7 +192,11 @@
 }
 .inv-inspector {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--hg-space-3);
+}
+.inv-inspector > * {
+  min-width: 0;
 }
 .inv-graph {
   height: 28rem;
@@ -266,13 +246,11 @@
   min-width: 0;
 }
 .inv-run,
-.inv-spectral,
 .inv-section,
 .inv-card,
 .inv-shell {
   grid-template-columns: minmax(0, 1fr);
 }
-.inv-spectral,
 .inv-card,
 .inv-run {
   overflow-wrap: anywhere;

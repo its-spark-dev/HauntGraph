@@ -1,0 +1,242 @@
+/* Spectral_View (Task 16.3). Design tokens only; no raw colours.
+   Meaning is carried by shape, border pattern and text; colour reinforces. */
+.spx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hg-space-3);
+  padding: var(--hg-space-4);
+  border: 2px solid var(--hg-s-fg, var(--hg-color-border-strong));
+  border-radius: var(--hg-radius-lg);
+  background: var(--hg-color-surface-sunken);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.spx[data-presentation='mismatch'] {
+  border-style: dashed;
+  border-width: 3px;
+}
+.spx[data-presentation='no-mismatch'] {
+  border-style: solid;
+}
+.spx[data-presentation='not-assessable'] {
+  border-style: dotted;
+  border-width: 4px;
+}
+.spx p,
+.spx h3,
+.spx h4,
+.spx h5 {
+  margin: 0;
+}
+.spx__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hg-space-3);
+}
+.spx__head h3 {
+  font-size: var(--hg-type-title-size);
+}
+.spx__toggle[aria-pressed='true'] {
+  border-width: 3px;
+  border-color: var(--hg-s-fg);
+}
+.spx__toggle[aria-pressed='false'] {
+  border-style: dashed;
+}
+.spx__toggle:focus-visible,
+.spx .inv-button:focus-visible {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 2px;
+}
+.spx__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+  font-weight: 700;
+}
+.spx__lens {
+  display: grid;
+  gap: var(--hg-space-4);
+  min-width: 0;
+}
+.spx__banner {
+  display: flex;
+  gap: var(--hg-space-4);
+  align-items: center;
+  padding: var(--hg-space-4);
+  border: 3px solid var(--hg-s-fg);
+  border-radius: var(--hg-radius-md);
+  background-color: var(--hg-s-tint);
+  color: var(--hg-color-text-primary);
+}
+.spx__banner .hg-glyph {
+  flex: none;
+  color: var(--hg-s-fg);
+}
+.spx__banner--no-mismatch {
+  border-width: 2px;
+}
+.spx__banner--not-assessable {
+  border-style: dashed;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    var(--hg-color-spectral-ghost-fill) 6px 7px
+  );
+}
+.spx__headline {
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+.spx__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hg-space-3);
+  min-width: 0;
+}
+.spx__layer {
+  min-width: 0;
+  display: grid;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-4);
+  border: 2px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-md);
+  background-color: var(--hg-color-surface-raised);
+}
+.spx__layerlabel {
+  font-size: var(--hg-type-label-size);
+  font-weight: var(--hg-type-label-weight);
+  letter-spacing: var(--hg-type-label-tracking);
+  text-transform: uppercase;
+  color: var(--hg-color-text-secondary);
+}
+.spx__big {
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+}
+/* The claim is a ghost: dashed, translucent, laid over the solid reality.
+   Only edges overlap; no text sits under another layer. */
+.spx__layer--claim {
+  border-style: dashed;
+  border-color: var(--hg-color-spectral-ghost-border);
+  background-image: linear-gradient(
+    var(--hg-color-spectral-ghost-fill),
+    var(--hg-color-spectral-ghost-fill)
+  );
+}
+.spx__layer--reality {
+  border-style: solid;
+}
+.spx__stage--no-mismatch .spx__layer--claim {
+  border-style: solid;
+  border-width: 1px;
+  background-image: none;
+}
+.spx__stage--not-assessable .spx__layer--reality {
+  border-style: dotted;
+}
+@media (min-width: 720px) {
+  .spx__stage--mismatch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-bottom: var(--hg-space-3);
+  }
+  .spx__stage--mismatch .spx__layer--claim {
+    z-index: var(--hg-z-ghost);
+    margin-right: calc(-1 * var(--hg-space-5));
+    margin-bottom: calc(-1 * var(--hg-space-3));
+    transform: translate(0, calc(-1 * var(--hg-space-2)));
+  }
+  .spx__stage--mismatch .spx__layer--reality {
+    padding-left: calc(var(--hg-space-4) + var(--hg-space-5));
+    padding-top: calc(var(--hg-space-4) + var(--hg-space-3));
+  }
+  .spx__stage--no-mismatch,
+  .spx__stage--not-assessable {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.spx__subhead {
+  font-size: 1.125rem;
+}
+.spx__backing,
+.spx__group {
+  display: grid;
+  gap: var(--hg-space-2);
+  min-width: 0;
+}
+.spx__backing {
+  gap: var(--hg-space-4);
+}
+.spx__grouptitle {
+  font-size: var(--hg-type-body-size);
+  font-weight: 650;
+}
+.spx__conds,
+.spx__records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--hg-space-2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+.spx__cond,
+.spx__record {
+  display: grid;
+  gap: var(--hg-space-1);
+  align-content: start;
+  padding: var(--hg-space-3);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-base);
+  min-width: 0;
+}
+.spx__cond--hl,
+.spx__record--hl {
+  border: 3px solid var(--hg-s-fg);
+}
+.spx__record--historical {
+  border-style: dashed;
+  color: var(--hg-color-text-secondary);
+  font-style: italic;
+}
+.spx__role {
+  font-size: var(--hg-type-label-size);
+  font-weight: 650;
+  color: var(--hg-color-text-secondary);
+}
+.spx__because {
+  font-size: var(--hg-type-label-size);
+  color: var(--hg-color-text-secondary);
+}
+.spx__inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+}
+.spx .hg-fx-highlight {
+  border-color: var(--hg-s-fg);
+}
+/* Graph highlight: a double outline plus a thick edge, and a text marker in
+   the node itself (see EvidenceGraph), so the highlight is not colour alone. */
+.react-flow__node.spx-node-hl {
+  outline: 4px double var(--hg-color-alignment-overclaim-fg, currentColor);
+  outline-offset: 4px;
+}
+.react-flow__edge.spx-edge-hl .react-flow__edge-path {
+  stroke-width: 4;
+  stroke: var(--hg-color-alignment-overclaim-fg, currentColor);
+}
+.inv-node__spectral {
+  display: block;
+  font-size: var(--hg-type-label-size);
+  font-weight: 700;
+}

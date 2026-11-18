@@ -12,7 +12,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /** See the contrast test for what this computes. Returns failures and runs examined. */
-async function contrastReport(p: Page) {
+async function contrastReport(p: Page, scope = 'body') {
   // Settled state: web fonts loaded and two frames painted, so text metrics and
   // computed styles are not read mid-load.
   await p.evaluate(async () => {
@@ -21,7 +21,7 @@ async function contrastReport(p: Page) {
       requestAnimationFrame(() => requestAnimationFrame(() => r())),
     );
   });
-  return p.evaluate(() => {
+  return p.evaluate((scopeSel) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -87,7 +87,7 @@ async function contrastReport(p: Page) {
     };
     const out: string[] = [];
     const walker = document.createTreeWalker(
-      document.body,
+      document.querySelector(scopeSel) ?? document.body,
       NodeFilter.SHOW_TEXT,
     );
     const seen = new Set<Element>();
@@ -143,12 +143,14 @@ async function contrastReport(p: Page) {
       }
     }
     return { failures: out, checked: seen.size };
-  });
+  }, scope);
 }
 
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
+const spectralOf = (kind: 'buggy' | 'corrected') =>
+  page.getByTestId(`report-${kind}`).getByTestId('spectral-reveal');
 
 /**
  * Wait until a report's graph renders every node and edge it declares. React
@@ -409,6 +411,85 @@ test.describe('automated checks (axe, WCAG 2 A/AA)', () => {
   });
 });
 
+test.describe('Spectral_View accessibility', () => {
+  test('axe finds no violations in either presentation, lens revealed or hidden', async () => {
+    const flatten = await page.addStyleTag({
+      content: `body { background-image: none !important; background-color: rgb(28, 25, 48) !important; }
+                .hg-panel--reported-claim, .spx__layer--claim, .spx__banner { background-image: none !important; }`,
+    });
+    for (const kind of ['buggy', 'corrected'] as const) {
+      const results = await new AxeBuilder({ page })
+        .include(
+          `[data-testid="report-${kind}"] [data-testid="spectral-reveal"]`,
+        )
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        results.violations.map(
+          (v) =>
+            `${kind} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
+        ),
+      ).toEqual([]);
+    }
+    const toggle = spectralOf('buggy').getByRole('button', {
+      name: 'Reveal Spectral_View',
+    });
+    await toggle.click();
+    const hidden = await new AxeBuilder({ page })
+      .include('[data-testid="report-buggy"] [data-testid="spectral-reveal"]')
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(hidden.violations.map((v) => v.id)).toEqual([]);
+    await toggle.click();
+    await flatten.evaluate((el) => el.remove());
+    await graphSettled('report-buggy');
+  });
+  test('every Spectral_View text run meets WCAG contrast in both presentations', async () => {
+    for (const kind of ['buggy', 'corrected']) {
+      await graphSettled(`report-${kind}`);
+      const { failures, checked } = await contrastReport(
+        page,
+        `[data-testid="report-${kind}"] [data-testid="spectral-reveal"]`,
+      );
+      expect(checked, `${kind}: text runs examined`).toBeGreaterThan(25);
+      expect(failures, failures.join('\n')).toEqual([]);
+    }
+  });
+  test('the toggle and every revealed record are named keyboard stops; Space toggles', async () => {
+    const spectral = spectralOf('buggy');
+    const toggle = spectral.getByRole('button', {
+      name: 'Reveal Spectral_View',
+    });
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const names = await spectral.locator('button').evaluateAll((els) =>
+      els.map((e) => ({
+        name: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim(),
+        tabindex: e.tabIndex,
+      })),
+    );
+    expect(names.length).toBeGreaterThan(8);
+    for (const n of names) {
+      expect(n.name.length).toBeGreaterThan(3);
+      expect(n.tabindex).toBeGreaterThanOrEqual(0);
+    }
+    // Sections and lists inside the lens have accessible names.
+    await expect(
+      spectral.getByRole('list', { name: 'Contract conditions' }),
+    ).toBeVisible();
+    await expect(
+      spectral.getByRole('list', { name: 'Spectral_View relationships' }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByTestId('report-buggy')
+        .getByRole('region', { name: 'Spectral_View' }),
+    ).toBeVisible();
+  });
+});
 test.describe('reduced motion', () => {
   const activity = () =>
     page.evaluate(() => {
@@ -419,7 +500,12 @@ test.describe('reduced motion', () => {
       const selectors = [
         'button',
         '.hg-panel',
-        '.inv-spectral',
+        '.spx',
+        '.spx__banner',
+        '.spx__layer',
+        '.spx__cond',
+        '.spx__record',
+        '.hg-fx-highlight',
         '.inv-node',
         '.react-flow__node',
         '.react-flow__edge-path',
@@ -453,6 +539,39 @@ test.describe('reduced motion', () => {
     expect(after.motion).toEqual([]);
   });
 
+  test('Spectral_View keeps its meaning with reduced motion: text, outline and glyph remain', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const spectral = spectralOf('buggy');
+    await expect(spectral.getByTestId('spectral-headline')).toHaveText(
+      'Evidence-backed mismatch: OVERCLAIM',
+    );
+    const facts = await spectral.evaluate((root) => {
+      const cond = root.querySelector('[data-spectral="highlight"]')!;
+      const cs = getComputedStyle(cond);
+      const banner = getComputedStyle(
+        root.querySelector('[data-testid="spectral-banner"]')!,
+      );
+      const ghost = getComputedStyle(
+        root.querySelector('[data-testid="spectral-claim-layer"]')!,
+      );
+      return {
+        condBorder: parseFloat(cs.borderTopWidth),
+        condStyle: cs.borderTopStyle,
+        bannerBorder: parseFloat(banner.borderTopWidth),
+        ghostStyle: ghost.borderTopStyle,
+        animations: root
+          .getAnimations({ subtree: true })
+          .filter((a) => a.playState === 'running').length,
+        glyph: !!root.querySelector('[data-testid="spectral-banner"] svg'),
+      };
+    });
+    expect(facts.condBorder).toBeGreaterThanOrEqual(3);
+    expect(facts.condStyle).toBe('solid');
+    expect(facts.bannerBorder).toBeGreaterThanOrEqual(3);
+    expect(facts.ghostStyle).toBe('dashed');
+    expect(facts.glyph).toBe(true);
+    expect(facts.animations).toBe(0);
+  });
   test('the same check can fail: motion exists without the preference', async () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const before = await activity();
