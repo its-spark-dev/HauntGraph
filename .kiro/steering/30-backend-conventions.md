@@ -54,7 +54,7 @@ fileMatchPattern: ['backend/**/*.py']
 - **Allowlist first:** drop non-allowlisted fields *before* write; pattern-based secret redaction
   is defense-in-depth only. No plaintext secrets stored or logged (R11).
 - Public demo: fixed scenario set only; reject arbitrary paths/code/unbounded runtime; per-run
-  temp DB, resource + rate caps, storage cap with FIFO eviction.
+  temp DB, resource + rate caps, storage cap of 200 executions, append-only (no eviction), 503 `demo_storage_full`, operator-only offline reset, no public destructive endpoint.
 
 ## Testing
 
