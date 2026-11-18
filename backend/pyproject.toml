@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 hauntgraph = "hauntgraph.cli.main:main"
+hauntgraph-mcp = "hauntgraph.mcp.server:main"
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",

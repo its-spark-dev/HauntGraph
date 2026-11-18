@@ -77,3 +77,15 @@ value fails at startup. Numbers live in `hauntgraph/api/limits.py`.
   still confined to UUID-named regular files directly under whichever root is in use.
 * Existing API tests opt out via `tests/api_support.py`; `tests/test_public_demo_limits.py`
   passes explicit limits.
+
+## Read-only MCP server (Task 17.1)
+
+`hauntgraph-mcp` (or `python -m hauntgraph.mcp`) serves five read-only tools over stdio:
+`list_executions`, `get_execution_evidence`, `get_verdict` (`{current, history}`),
+`get_findings` and `get_fix_retest_comparison`. The evidence DB comes from
+`HAUNTGRAPH_EVIDENCE_DB` (or `--db`). The file is opened with SQLite `mode=ro` plus
+`PRAGMA query_only`, so the server cannot write even through a bug, and it never creates a
+store. Unknown ids return `{"found": false, ...}` with empty collections; malformed ids return
+`{"error": {"code": "invalid_identifier", ...}}`. Responses reuse the REST API's projections
+(no MAC tags, keys or paths). The transport is a small built-in JSON-RPC stdio server, so no
+MCP SDK is needed. Registering it in Kiro is task 17.2.
