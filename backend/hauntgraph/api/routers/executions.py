@@ -35,6 +35,7 @@ def get_execution(execution_id: str, settings: SettingsDep) -> ExecutionDetail:
         start_ts=row.start_ts,
         end_ts=row.end_ts,
         report_db_identity=manifest.report_db_identity if manifest else None,
+        clock_backing=row.clock_backing or "unknown",  # type: ignore[arg-type]
     )
 
 

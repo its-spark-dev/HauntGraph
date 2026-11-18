@@ -21,7 +21,7 @@ import os
 import sqlite3
 from dataclasses import dataclass
 
-from hauntgraph.engine.clock import VirtualClock
+from hauntgraph.engine.clock import VirtualClock, clock_backing_of
 from hauntgraph.engine.contract_validation import persist_contract, validate_contract_submission
 from hauntgraph.faultlab import (
     BuggyPersistAgent,
@@ -171,6 +171,7 @@ def run_single_implementation(
             IMPLEMENTATION_LABELS[implementation],
             is_fixture=True,
             start_ts=window_start,
+            clock_backing=clock_backing_of(clock),
         )
         task = phantom_task()
         policy = SeededFaultPolicy(seed=seed, enabled=fault_enabled, fault_on_attempt=1)

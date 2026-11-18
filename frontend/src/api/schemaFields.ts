@@ -47,6 +47,7 @@ export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
     start_ts: 1,
     end_ts: 1,
     report_db_identity: 1,
+    clock_backing: 1,
     fixture_notice: 1,
   }),
   VerdictRecordView: fieldsOf<T.VerdictRecordView>({

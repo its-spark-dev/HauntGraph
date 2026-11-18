@@ -39,6 +39,8 @@ import {
   VerdictBadge,
 } from '../design';
 import { ComparisonPanels } from './ComparisonPanels';
+import type { Origin } from './fixLabeling';
+import { LabTimeBadge, OriginBadge } from './RunBadges';
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
 import { indexEvidence } from './evidenceIndex';
 import { EvidenceInspector } from './EvidenceInspector';
@@ -48,7 +50,7 @@ import { SpectralView } from './spectral/SpectralView';
 
 const EvidenceGraph = lazy(() => import('./EvidenceGraph'));
 
-export type RunLabel = 'Buggy' | 'Corrected';
+export type RunLabel = 'Buggy' | 'Corrected' | 'Before' | 'After';
 
 function ToolInvocations({
   items,
@@ -412,9 +414,12 @@ function AsOfControl({
 export function ExecutionReport({
   executionId,
   label,
+  origin = 'live',
 }: {
   executionId: string;
   label: RunLabel;
+  /** `live`: run in this session. `recorded`: opened from storage. */
+  origin?: Origin;
 }) {
   const detail = useExecution(executionId);
   const verdict = useVerdict(executionId);
@@ -547,6 +552,10 @@ export function ExecutionReport({
             version <code>{d.implementation_version_label}</code>
           </>
         ) : null}
+      </p>
+      <p className="inv-badges" data-testid={`badges-${label.toLowerCase()}`}>
+        <OriginBadge origin={origin} />
+        <LabTimeBadge clockBacking={d.clock_backing} />
       </p>
       {d.is_fixture ? (
         <LabNotice kind="laboratory-fixture">

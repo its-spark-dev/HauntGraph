@@ -98,6 +98,11 @@ class ExecutionDetail(BaseModel):
     start_ts: datetime | None
     end_ts: datetime | None
     report_db_identity: str | None
+    #: Which Virtual_Clock backing the server used for the run, recorded at run time from
+    #: the clock instance (never client input). ``manual``: logical clock advanced
+    #: arithmetically; ``accelerated``: accelerated laboratory clock; ``real_time``:
+    #: wall clock; ``unknown``: not recorded (older stores). Display only.
+    clock_backing: Literal["manual", "accelerated", "real_time", "unknown"] = "unknown"
     fixture_notice: str = FIXTURE_NOTICE
 
 

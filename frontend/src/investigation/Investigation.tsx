@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useRunScenario } from '../api/hooks';
 import { LabNotice } from '../design';
+import { COMPARE_ROUTE_PREFIX } from './compareRoute';
 import { Difference } from './Difference';
 import { ExecutionReport } from './ExecutionReport';
 import { EmptyNotice, ErrorNotice } from './StatusViews';
@@ -24,6 +25,47 @@ function BackendStatus() {
       Backend:{' '}
       {health.isPending ? 'checking…' : health.data ? 'reachable' : 'unknown'}
     </p>
+  );
+}
+
+/** Open a stored comparison by id. Navigates only; it never creates anything. */
+function OpenStoredComparison() {
+  const [text, setText] = useState('');
+  const id = text.trim();
+  return (
+    <section aria-labelledby="open-h" className="inv-section">
+      <h2 id="open-h">Open a stored comparison</h2>
+      <form
+        className="inv-compare-open"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (id)
+            window.location.hash = `${COMPARE_ROUTE_PREFIX}${encodeURIComponent(id)}`;
+        }}
+      >
+        <label>
+          Comparison id{' '}
+          <input
+            className="inv-input"
+            type="text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="rtt_…"
+            spellCheck={false}
+            autoComplete="off"
+            required
+            data-testid="open-compare-id"
+          />
+        </label>
+        <button
+          type="submit"
+          className="inv-button inv-button--quiet"
+          data-testid="open-compare"
+        >
+          Open stored comparison
+        </button>
+      </form>
+    </section>
   );
 }
 
@@ -132,6 +174,7 @@ export default function Investigation() {
           }
         />
       ) : null}
+      <OpenStoredComparison />
       <footer className="inv-meta">
         <a className="app-link" href="#/design-system">
           Design system specimen

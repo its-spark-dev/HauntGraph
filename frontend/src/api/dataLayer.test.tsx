@@ -31,6 +31,7 @@ const detail: ExecutionDetail = {
   start_ts: null,
   end_ts: null,
   report_db_identity: 'rdb_1',
+  clock_backing: 'manual',
 };
 const verdict: VerdictView = {
   execution_id: 'exe_SMOKE',

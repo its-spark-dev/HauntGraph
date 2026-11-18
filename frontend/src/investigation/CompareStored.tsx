@@ -1,0 +1,80 @@
+import { useFixRetest } from '../api/hooks';
+import { ApiError } from '../api/client';
+import { LabNotice } from '../design';
+import { Difference } from './Difference';
+import { ExecutionReport } from './ExecutionReport';
+import { ErrorNotice, LoadingNotice } from './StatusViews';
+
+/**
+ * Opens a stored before/after comparison by id (GET /fix-retest/{id}). It
+ * only reads: no run is started and no comparison is created. Everything
+ * shown is labeled RECORDED.
+ */
+export default function CompareStored({
+  fixRetestId,
+}: {
+  fixRetestId: string;
+}) {
+  const stored = useFixRetest(fixRetestId);
+  const notFound =
+    stored.error instanceof ApiError && stored.error.status === 404;
+  return (
+    <main className="inv-shell" data-testid="compare-stored">
+      <header>
+        <h1>HauntGraph</h1>
+        <p className="inv-lede">
+          A stored before and after comparison, opened by id.
+        </p>
+      </header>
+      <LabNotice kind="recorded-replay">
+        This view only reads stored records. No scenario is run and no
+        comparison is created.
+      </LabNotice>
+      <p className="inv-meta">
+        <a className="app-link" href="#/">
+          Back to the investigation
+        </a>
+      </p>
+      {stored.isError ? (
+        notFound ? (
+          <div role="alert" className="inv-error" data-testid="compare-missing">
+            <p className="inv-error__title">
+              <span aria-hidden="true">⚠ </span>
+              No stored comparison with this id
+            </p>
+            <p>
+              Nothing is stored under <code>{fixRetestId}</code>.
+            </p>
+          </div>
+        ) : (
+          <ErrorNotice
+            error={stored.error}
+            onRetry={() => void stored.refetch()}
+          />
+        )
+      ) : !stored.data ? (
+        <LoadingNotice what="stored comparison" />
+      ) : (
+        <>
+          <ExecutionReport
+            executionId={stored.data.before_execution_id}
+            label="Before"
+            origin="recorded"
+          />
+          <ExecutionReport
+            executionId={stored.data.after_execution_id}
+            label="After"
+            origin="recorded"
+          />
+          <Difference
+            buggyId={stored.data.before_execution_id}
+            correctedId={stored.data.after_execution_id}
+            fixRetestId={fixRetestId}
+            origin="recorded"
+            names={['Before', 'After']}
+          />
+        </>
+      )}
+    </main>
+  );
+}

@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import time
 from datetime import UTC, datetime, timedelta
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 
 @runtime_checkable
@@ -239,10 +239,29 @@ def _require_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
+ClockBacking = Literal["manual", "accelerated", "real_time"]
+
+
+def clock_backing_of(clock: object) -> ClockBacking | None:
+    """Name the backing of a server-constructed clock instance (never client input).
+
+    Returns ``None`` for an unrecognised clock type, so nothing is guessed.
+    """
+    if isinstance(clock, AcceleratedClock):
+        return "accelerated"
+    if isinstance(clock, RealTimeClock):
+        return "real_time"
+    if isinstance(clock, ManualClock):
+        return "manual"
+    return None
+
+
 __all__ = [
     "AcceleratedClock",
+    "ClockBacking",
     "ManualClock",
     "RealTimeClock",
     "TestClock",
     "VirtualClock",
+    "clock_backing_of",
 ]

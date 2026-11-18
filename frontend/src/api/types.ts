@@ -30,6 +30,8 @@ export interface ScenarioRunRequest {
   seed?: number;
 }
 
+export type ClockBacking = 'manual' | 'accelerated' | 'real_time' | 'unknown';
+
 export interface ExecutionDetail {
   execution_id: string;
   contract_id: string;
@@ -40,6 +42,12 @@ export interface ExecutionDetail {
   start_ts: string | null;
   end_ts: string | null;
   report_db_identity: string | null;
+  /**
+   * Clock backing the server recorded at run time, display only. `manual`:
+   * logical clock advanced arithmetically; `accelerated`: accelerated
+   * laboratory clock; `real_time`: wall clock; `unknown`: not recorded.
+   */
+  clock_backing: ClockBacking;
   fixture_notice?: string;
 }
 

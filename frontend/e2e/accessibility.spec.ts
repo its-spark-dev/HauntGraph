@@ -9,6 +9,7 @@
  * page state.
  */
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 /** See the contrast test for what this computes. Returns failures and runs examined. */
@@ -705,5 +706,158 @@ test.describe('reduced motion', () => {
     // Guards against a check that can never see motion: with no preference the
     // page does declare transitions/animations on these elements.
     expect(before.running.length + before.motion.length).toBeGreaterThan(0);
+  });
+});
+
+test.describe('before/after comparison accessibility (live)', () => {
+  const diff = '[data-testid="difference"]';
+  const flatten = `body { background-image: none !important; background-color: rgb(28, 25, 48) !important; }`;
+
+  test('axe finds no violations in the live comparison', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const style = await page.addStyleTag({ content: flatten });
+    const results = await new AxeBuilder({ page })
+      .include(diff)
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    await style.evaluate((el) => el.remove());
+    expect(
+      results.violations.map(
+        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
+      ),
+    ).toEqual([]);
+  });
+
+  test('every text run meets WCAG contrast, and the badges and fix label carry text', async () => {
+    const { failures, checked } = await contrastReport(page, diff);
+    expect(checked, 'text runs examined').toBeGreaterThan(30);
+    expect(failures, failures.join('\n')).toEqual([]);
+    const view = page.getByTestId('fix-retest');
+    // Meaning is in text, not colour: LIVE, the laboratory-time label and the
+    // unverified status are all words.
+    await expect(view.getByTestId('origin-badge')).toHaveText('LIVE');
+    await expect(view.getByTestId('lab-time-badge')).toHaveText(
+      'Laboratory time (logical clock, deterministic)',
+    );
+    await expect(view.getByTestId('fix-evidence-status')).toHaveText(
+      'unverified',
+    );
+  });
+
+  test('the Compare result is reachable and named by keyboard: the open-by-id field and button', async () => {
+    const field = page.getByLabel('Comparison id');
+    await field.focus();
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('button', { name: 'Open stored comparison' }),
+    ).toBeFocused();
+  });
+});
+
+test.describe('before/after comparison accessibility (stored, opened by id)', () => {
+  let stored: Page;
+  const seed = JSON.parse(
+    readFileSync(process.env.E2E_SEED_FILE ?? '', 'utf8'),
+  ) as { fix_retest_id: string };
+
+  test.beforeAll(async () => {
+    stored = await page.context().newPage();
+    await stored.goto('/');
+    // Keyboard only: focus the field, type the id, press Enter.
+    await stored.getByLabel('Comparison id').focus();
+    await stored.keyboard.type(seed.fix_retest_id);
+    await stored.keyboard.press('Enter');
+    await expect(stored.getByTestId('fix-retest')).toBeVisible();
+    for (const kind of ['before', 'after'])
+      await graphSettledOn(stored, `report-${kind}`);
+  });
+  test.afterAll(async () => {
+    await stored.close();
+  });
+
+  async function graphSettledOn(p: Page, id: string) {
+    const graph = p.getByTestId(id).getByTestId('evidence-graph');
+    const label = (await graph.getAttribute('aria-label')) ?? '';
+    const [, nodes, edges] = (
+      label.match(/(\d+) nodes and (\d+) edges/) ?? []
+    ).map(Number);
+    await expect(graph.locator('.react-flow__node')).toHaveCount(nodes);
+    await expect(graph.locator('.react-flow__edge')).toHaveCount(edges);
+  }
+
+  test('opening by keyboard shows the Git-verified comparison, labeled in text', async () => {
+    const view = stored.getByTestId('fix-retest');
+    await expect(view.getByTestId('fix-evidence-status')).toHaveText(
+      'verified_git',
+    );
+    await expect(view.getByTestId('origin-badge')).toHaveText('RECORDED');
+    await expect(
+      stored.getByRole('heading', { name: /Git-verified development repair/ }),
+    ).toBeVisible();
+    await expect(
+      stored.getByRole('link', { name: 'Back to the investigation' }),
+    ).toBeVisible();
+  });
+
+  test('axe finds no violations on the whole stored comparison page', async () => {
+    await stored.emulateMedia({ reducedMotion: 'no-preference' });
+    await stored.addStyleTag({
+      content: `body { background-image: none !important; background-color: rgb(28, 25, 48) !important; }
+                .hg-panel--reported-claim, .spx__layer--claim, .spx__banner { background-image: none !important; }`,
+    });
+    const results = await new AxeBuilder({ page: stored })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(
+      results.violations.map(
+        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
+      ),
+    ).toEqual([]);
+  });
+
+  test('every text run of the comparison meets WCAG contrast', async () => {
+    const { failures, checked } = await contrastReport(
+      stored,
+      '[data-testid="difference"]',
+    );
+    expect(checked, 'text runs examined').toBeGreaterThan(30);
+    expect(failures, failures.join('\n')).toEqual([]);
+  });
+
+  test('with reduced motion the comparison has no animation or transition and keeps its text', async () => {
+    await stored.emulateMedia({ reducedMotion: 'reduce' });
+    const facts = await stored.evaluate(() => {
+      const motion: string[] = [];
+      for (const el of document.querySelectorAll(
+        '[data-testid="fix-retest"], [data-testid="fix-retest"] *',
+      )) {
+        const cs = getComputedStyle(el);
+        if (cs.animationName !== 'none')
+          motion.push(`animation ${cs.animationName} on ${el.className}`);
+        if (cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0))
+          motion.push(`transition on ${el.className}`);
+      }
+      return {
+        motion,
+        running: document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === 'running' &&
+              (a.effect?.target as Element | null)?.closest(
+                '[data-testid="fix-retest"]',
+              ),
+          ).length,
+      };
+    });
+    expect(facts.motion).toEqual([]);
+    expect(facts.running).toBe(0);
+    await expect(
+      stored.getByTestId('fix-retest').getByTestId('fix-case-heading'),
+    ).toHaveText('Git-verified development repair');
+    await expect(
+      stored.getByTestId('fix-retest').getByTestId('lab-time-badge'),
+    ).toBeVisible();
   });
 });

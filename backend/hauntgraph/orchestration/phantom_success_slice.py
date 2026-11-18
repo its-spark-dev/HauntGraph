@@ -34,7 +34,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from hauntgraph.engine.alignment import select_latest_alignment
-from hauntgraph.engine.clock import AcceleratedClock, ManualClock, VirtualClock
+from hauntgraph.engine.clock import (
+    AcceleratedClock,
+    ManualClock,
+    VirtualClock,
+    clock_backing_of,
+)
 from hauntgraph.engine.contract_validation import persist_contract, validate_contract_submission
 from hauntgraph.engine.equivalence import check_equivalence
 from hauntgraph.engine.git_verify import verify_fix_evidence
@@ -136,6 +141,7 @@ def _run_one(
         label,
         is_fixture=True,
         start_ts=window_start,
+        clock_backing=clock_backing_of(clock),
     )
     task = phantom_task()
     policy = default_fault_policy(seed)

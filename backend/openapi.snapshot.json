@@ -471,6 +471,17 @@
       },
       "ExecutionDetail": {
         "properties": {
+          "clock_backing": {
+            "default": "unknown",
+            "enum": [
+              "manual",
+              "accelerated",
+              "real_time",
+              "unknown"
+            ],
+            "title": "Clock Backing",
+            "type": "string"
+          },
           "contract_id": {
             "title": "Contract Id",
             "type": "string"

@@ -77,6 +77,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 from hauntgraph.engine.clock import RealTimeClock, VirtualClock
 from hauntgraph.engine.identity import INDEPENDENT_CHECKER_SOURCE, KNOWN_PRODUCERS
@@ -234,6 +235,7 @@ class ExecutionRow:
     start_ts: datetime | None
     end_ts: datetime | None
     is_fixture: bool
+    clock_backing: str | None = None
 
 
 class EvidenceRepository:
@@ -748,13 +750,16 @@ class EvidenceRepository:
         start_ts: datetime,
         end_ts: datetime | None = None,
         change_reference: str | None = None,
+        clock_backing: Literal["manual", "accelerated", "real_time"] | None = None,
     ) -> str:
         """Create one ``execution`` row and return its stable ``exe_<ulid>`` id.
 
         ``is_fixture`` is the SERVER-CONTROLLED fixture classification that
         every Observation of the execution derives from. It is set only here;
         the repository has no method that updates it afterwards. The contract
-        must exist with exactly ``contract_version``.
+        must exist with exactly ``contract_version``. ``clock_backing`` is set by the
+        orchestration from the clock instance it built; it is display metadata only
+        (not in the manifest, digests or MAC, never a verdict input).
         """
         if not isinstance(is_fixture, bool):
             raise TypeError("is_fixture must be a bool")
@@ -771,8 +776,8 @@ class EvidenceRepository:
         try:
             self._conn.execute(
                 "INSERT INTO execution (id, contract_id, contract_version, scenario, "
-                "implementation_version_label, change_reference, start_ts, end_ts, is_fixture) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "implementation_version_label, change_reference, start_ts, end_ts, is_fixture, "
+                "clock_backing) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     execution_id,
                     contract_id,
@@ -783,6 +788,7 @@ class EvidenceRepository:
                     _iso(start_ts),
                     _iso(end_ts) if end_ts else None,
                     1 if is_fixture else 0,
+                    clock_backing,
                 ),
             )
             self._commit(owned)
@@ -848,6 +854,7 @@ class EvidenceRepository:
             start_ts=_dt(row["start_ts"]),
             end_ts=_dt(row["end_ts"]),
             is_fixture=bool(row["is_fixture"]),
+            clock_backing=row["clock_backing"],
         )
 
     # -- Contract read helpers (Task 12.1; read-only) ------------------------

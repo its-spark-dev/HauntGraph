@@ -43,7 +43,7 @@ from hauntgraph.cli.errors import (
     environment_unavailable,
 )
 from hauntgraph.cli.evaluate import prepare_db_path
-from hauntgraph.engine.clock import ManualClock
+from hauntgraph.engine.clock import ManualClock, clock_backing_of
 from hauntgraph.engine.contract_validation import persist_contract
 from hauntgraph.models.contract import OutcomeContract
 from hauntgraph.models.evidence import ExecutionClaim
@@ -161,6 +161,7 @@ def _run(
         IMPLEMENTATION_LABEL,
         is_fixture=False,
         start_ts=window_start,
+        clock_backing=clock_backing_of(clock),
     )
     if claim is not None:
         repo.insert_claim(

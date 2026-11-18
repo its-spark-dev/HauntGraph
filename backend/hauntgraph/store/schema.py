@@ -77,7 +77,9 @@ CREATE TABLE IF NOT EXISTS execution (
     change_reference TEXT,                    -- NULL unless a verified Fix
     start_ts TEXT,
     end_ts TEXT,
-    is_fixture INTEGER NOT NULL DEFAULT 1
+    is_fixture INTEGER NOT NULL DEFAULT 1,
+    -- server-recorded clock backing of the run; display only, never a verdict input
+    clock_backing TEXT CHECK (clock_backing IN ('manual', 'accelerated', 'real_time'))
 );
 
 CREATE TABLE IF NOT EXISTS execution_claim (
@@ -292,6 +294,14 @@ def create_schema(conn: sqlite3.Connection) -> None:
     columns = {row[1] for row in conn.execute("PRAGMA table_info(retest)")}
     if "proof_requested" not in columns:
         conn.execute("ALTER TABLE retest ADD COLUMN proof_requested INTEGER NOT NULL DEFAULT 0")
+    # additive migration for stores created before `execution.clock_backing` existed
+    # (old rows stay NULL, which the API reports as 'unknown')
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(execution)")}
+    if "clock_backing" not in columns:
+        conn.execute(
+            "ALTER TABLE execution ADD COLUMN clock_backing TEXT "
+            "CHECK (clock_backing IN ('manual', 'accelerated', 'real_time'))"
+        )
     conn.commit()
 
 

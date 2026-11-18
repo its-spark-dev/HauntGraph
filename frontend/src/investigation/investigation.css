@@ -276,3 +276,72 @@
   gap: var(--hg-space-2);
   margin-bottom: var(--hg-space-3);
 }
+
+/* Before/after comparison (Task 16.5) */
+.inv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+  margin: 0;
+}
+.inv-badges .hg-badge--wrap,
+.hg-badge--wrap .hg-badge__label {
+  /* the clock badge text is long; let it wrap on narrow screens */
+  white-space: normal;
+  max-width: 100%;
+  min-width: 0;
+}
+.inv-fixcase {
+  display: grid;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-3) var(--hg-space-4);
+  border: 1px solid var(--hg-color-border-strong);
+  border-left-width: 6px;
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-overlay);
+}
+.inv-fixcase[data-verified='false'] {
+  border-left-style: dashed;
+}
+.inv-fixcase p {
+  margin: 0;
+}
+.inv-fixcase__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  margin: 0;
+  font-size: 1.125rem;
+}
+.inv-beforeafter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-4);
+}
+.inv-beforeafter p {
+  margin: 0;
+}
+.inv-beforeafter__arrow {
+  font-size: 1.5rem;
+}
+.inv-compare-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2);
+}
+.inv-input {
+  min-height: 2.75rem;
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border: 1px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-sunken);
+  color: var(--hg-color-text-primary);
+  font-family: var(--hg-font-mono);
+}
+.inv-input:focus-visible {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 2px;
+}

@@ -19,6 +19,13 @@ import { defineConfig, devices } from '@playwright/test';
  *   3. the Vite dev server on :5173 (the only origin the backend's CORS allows),
  *      pointed at the first backend via VITE_API_BASE_URL.
  *
+ * The MAIN backend is started after `e2e/support/seed_git_verified.py` has stored
+ * one real Git-verified comparison in its database (a throwaway Git repository,
+ * the real scenario runs and the real POST /fix-retest verification; nothing is
+ * mocked), and it runs with HAUNTGRAPH_GIT_REPO pointing at that repository so
+ * the stored comparison re-verifies when read. The seed's ids are written to
+ * E2E_SEED_FILE for fix_retest_labeling.spec.
+ *
  * Install the browser with `npx playwright install chromium`.
  * Overrides: E2E_BACKEND_PORT (default 8765; the limit instances use the next
  * three ports), E2E_PYTHON (default backend/.venv/bin/python), and the
@@ -29,14 +36,26 @@ const backendPort = process.env.E2E_BACKEND_PORT ?? '8765';
 const backendDir = resolve(here, '../backend');
 const python =
   process.env.E2E_PYTHON ?? resolve(backendDir, '.venv/bin/python');
-const dbDir = mkdtempSync(join(tmpdir(), 'hauntgraph-e2e-'));
+// Test workers re-evaluate this file, so the main process publishes its
+// directory in the environment and workers reuse it (the seed file lives here).
+const dbDir =
+  process.env.E2E_DB_DIR ?? mkdtempSync(join(tmpdir(), 'hauntgraph-e2e-'));
+process.env.E2E_DB_DIR = dbDir;
 const backendUrl = `http://localhost:${backendPort}`;
 const limitPorts = [1, 2, 3].map((n) => Number(backendPort) + n);
+const gitRepoDir = join(dbDir, 'git-repo');
+const seedFile = join(dbDir, 'git-verified-seed.json');
+process.env.E2E_SEED_FILE = seedFile;
 const backendServer = (
   port: number | string,
   env: Record<string, string> = {},
+  seed = false,
 ) => ({
-  command: `"${python}" -m uvicorn hauntgraph.api.app:create_app --factory --port ${port}`,
+  command:
+    (seed
+      ? `"${python}" "${resolve(here, 'e2e/support/seed_git_verified.py')}" "${join(dbDir, `evidence-${port}.db`)}" "${gitRepoDir}" "${seedFile}" && `
+      : '') +
+    `"${python}" -m uvicorn hauntgraph.api.app:create_app --factory --port ${port}`,
   cwd: backendDir,
   env: {
     HAUNTGRAPH_EVIDENCE_DB: join(dbDir, `evidence-${port}.db`),
@@ -72,7 +91,7 @@ export default defineConfig({
     },
   ],
   webServer: [
-    backendServer(backendPort),
+    backendServer(backendPort, { HAUNTGRAPH_GIT_REPO: gitRepoDir }, true),
     ...limitPorts.map((port) =>
       backendServer(port, {
         HAUNTGRAPH_LIMITS: 'public_demo',

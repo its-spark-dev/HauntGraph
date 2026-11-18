@@ -1,26 +1,31 @@
 import {
   useCreateFixRetest,
   useEvidence,
+  useExecution,
   useFixRetest,
   useVerdict,
 } from '../api/hooks';
 import { ApiError } from '../api/client';
 import { asAlignment, asVerdict } from '../api/guards';
 import type {
+  ClockBacking,
   EquivalenceView,
+  ExecutionDetail,
   EvidenceView,
   FixRetestComparison,
   VerdictView,
 } from '../api/types';
 import {
   AlignmentBadge,
+  GlyphSvg,
   IdChip,
   LabNotice,
   ProvenanceSeal,
   VerdictBadge,
   trustFromFixEvidence,
 } from '../design';
-import { FIX_CASE_VALUES, FIX_EVIDENCE_STATUS_VALUES } from '../domain/types';
+import { presentFix, type Origin } from './fixLabeling';
+import { LabTimeBadge, OriginBadge } from './RunBadges';
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
 
 interface Summary {
@@ -55,11 +60,15 @@ function summarize(e: EvidenceView, v: VerdictView): Summary {
 }
 
 /** Sentence assembled only from stored fields of the two executions. */
-function explainDifference(a: Summary, b: Summary): string {
+function explainDifference(
+  a: Summary,
+  b: Summary,
+  [beforeName, afterName]: readonly [string, string],
+): string {
   const parts = [
     `Both runs reported “${a.reported}”${a.reported === b.reported ? '' : ` and “${b.reported}”`}.`,
-    `In the buggy run the tool outcome was ${a.tools}, and the independent checker recorded ${a.observations}, giving ${a.verdict} and ${a.alignment}.`,
-    `In the corrected run the tool outcome was ${b.tools}, and the independent checker recorded ${b.observations}, giving ${b.verdict} and ${b.alignment}.`,
+    `In the ${beforeName} run the tool outcome was ${a.tools}, and the independent checker recorded ${a.observations}, giving ${a.verdict} and ${a.alignment}.`,
+    `In the ${afterName} run the tool outcome was ${b.tools}, and the independent checker recorded ${b.observations}, giving ${b.verdict} and ${b.alignment}.`,
   ];
   return parts.join(' ');
 }
@@ -129,15 +138,119 @@ export function NotEquivalentNotice({ error }: { error: ApiError }) {
   );
 }
 
-/** A stored comparison (GET /fix-retest/{id}), displayed as stored. */
-export function FixRetestView({ r }: { r: FixRetestComparison }) {
-  const knownCase = FIX_CASE_VALUES.some((c) => c === r.fix_case);
-  // Only a server-confirmed Git change is shown as verified; anything else,
-  // including 'unverified' and unknown values, stays unverified.
-  const verifiedGit = r.fix_evidence_status === 'verified_git';
-  const knownStatus = FIX_EVIDENCE_STATUS_VALUES.some(
-    (s) => s === r.fix_evidence_status,
+export interface ComparedExecutions {
+  before?: ExecutionDetail;
+  after?: ExecutionDetail;
+}
+
+const stamp = (value: string | null | undefined): string =>
+  value ?? 'not recorded';
+
+/** One side's verdict and alignment, exactly as stored in the comparison. */
+function SideVerdict({
+  title,
+  side,
+}: {
+  title: string;
+  side: FixRetestComparison['before'];
+}) {
+  const verdict = asVerdict(side.current_verdict?.verdict);
+  const alignment = asAlignment(side.current_alignment?.alignment);
+  return (
+    <div className="inv-side" data-testid={`side-${title.toLowerCase()}`}>
+      <p className="inv-subhead">{title}</p>
+      <p>
+        {verdict ? (
+          <VerdictBadge verdict={verdict} size="sm" />
+        ) : (
+          (side.current_verdict?.verdict ?? 'No verdict')
+        )}{' '}
+        {alignment ? (
+          <AlignmentBadge alignment={alignment} size="sm" />
+        ) : (
+          (side.current_alignment?.alignment ?? 'No alignment')
+        )}
+      </p>
+    </div>
   );
+}
+
+/**
+ * Whether the retest completed, as the server decided. Start and end are the
+ * stored execution records; the outcome and reason are the server's gate.
+ * Nothing here computes a verdict.
+ */
+function RetestCompletion({
+  r,
+  executions,
+}: {
+  r: FixRetestComparison;
+  executions?: ComparedExecutions;
+}) {
+  return (
+    <section
+      className="inv-section"
+      aria-labelledby="retest-h"
+      data-testid="retest-completion"
+    >
+      <h4 id="retest-h" className="inv-subhead">
+        Retest completion basis
+      </h4>
+      <p data-testid="retest-outcome">
+        Server outcome for the after run: <strong>{r.retest_outcome}</strong>{' '}
+        <span className="inv-meta">({r.retest_gate_reason})</span>
+      </p>
+      {executions?.before || executions?.after ? (
+        <div className="inv-tablewrap">
+          <table className="inv-table" data-testid="retest-times">
+            <caption>
+              Start and end as stored on each execution (logical time). An
+              execution with no recorded end is not a completed retest.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Run</th>
+                <th scope="col">Started</th>
+                <th scope="col">Ended</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  ['Before', executions.before],
+                  ['After', executions.after],
+                ] as const
+              ).map(([label, e]) => (
+                <tr key={label}>
+                  <th scope="row">{label}</th>
+                  <td>
+                    <code>{stamp(e?.start_ts)}</code>
+                  </td>
+                  <td>
+                    <code>{e ? stamp(e.end_ts) : 'not loaded'}</code>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** A stored comparison (GET /fix-retest/{id}), displayed as stored. */
+export function FixRetestView({
+  r,
+  origin = 'recorded',
+  executions,
+}: {
+  r: FixRetestComparison;
+  /** `live` only when this page just created the comparison; opened from storage is `recorded`. */
+  origin?: Origin;
+  executions?: ComparedExecutions;
+}) {
+  const fix = presentFix(r);
   const side = (label: string, x: FixRetestComparison['before']) => (
     <tr>
       <th scope="row">{label}</th>
@@ -149,31 +262,72 @@ export function FixRetestView({ r }: { r: FixRetestComparison }) {
       <td>{x.current_alignment?.alignment ?? 'none'}</td>
     </tr>
   );
+  const clockBackings = [
+    ...new Set(
+      [
+        executions?.before?.clock_backing,
+        executions?.after?.clock_backing,
+      ].filter((b): b is ClockBacking => b !== undefined),
+    ),
+  ];
   return (
-    <div data-testid="fix-retest">
+    <div data-testid="fix-retest" data-fix-kind={fix.kind}>
       {r.before.is_fixture || r.after.is_fixture ? (
         <LabNotice kind="laboratory-fixture">
           {r.fixture_notice ??
             'Both runs come from a fixed laboratory scenario, not production traffic.'}
         </LabNotice>
       ) : null}
+      <p className="inv-badges">
+        <OriginBadge origin={origin} />
+        {clockBackings.map((b) => (
+          <LabTimeBadge key={b} clockBacking={b} />
+        ))}
+      </p>
       <p className="inv-meta">
+        {origin === 'live'
+          ? 'Created in this session when you pressed Compare. '
+          : 'Opened from storage. Nothing was run or created for this view. '}
         Stored comparison{' '}
         <IdChip value={r.fix_retest_id} label="Fix retest id" />
       </p>
-      <p>
-        <ProvenanceSeal
-          trust={trustFromFixEvidence(
-            knownStatus && verifiedGit ? 'verified_git' : 'unverified',
-          )}
-          detail={
-            verifiedGit
-              ? 'Change confirmed from Git by the server'
-              : 'No Git-verified change evidence. The comparison shows two stored runs, not proof of a code fix.'
-          }
-        />
-      </p>
+      <section
+        className="inv-fixcase"
+        aria-labelledby="fixcase-h"
+        data-testid="fix-case-panel"
+        data-verified={fix.verified ? 'true' : 'false'}
+      >
+        <h4 id="fixcase-h" className="inv-fixcase__heading">
+          <GlyphSvg decorative size={22} spec={fix.glyph} />{' '}
+          <span data-testid="fix-case-heading">{fix.heading}</span>
+        </h4>
+        <p data-testid="fix-case-detail">{fix.detail}</p>
+        <p>
+          <ProvenanceSeal
+            trust={trustFromFixEvidence(fix.statusText)}
+            detail={
+              fix.verified
+                ? 'Change confirmed from Git by the server'
+                : 'No Git-verified change evidence. The comparison shows two stored runs, not proof of a code fix.'
+            }
+          />
+        </p>
+        {r.proof_requested_but_unverified ? (
+          <p role="note" data-testid="proof-declined">
+            <span aria-hidden="true">⚠ </span>A proven fix was requested, but
+            the server could not verify it. The comparison is shown without
+            proof.
+          </p>
+        ) : null}
+      </section>
       <p data-testid="fix-reason">{r.reason}</p>
+      <div className="inv-beforeafter" data-testid="before-after">
+        <SideVerdict title="Before" side={r.before} />
+        <span aria-hidden="true" className="inv-beforeafter__arrow">
+          →
+        </span>
+        <SideVerdict title="After" side={r.after} />
+      </div>
       <div className="inv-tablewrap">
         <table className="inv-table" data-testid="fix-retest-sides">
           <caption>The two compared executions, as stored</caption>
@@ -192,11 +346,12 @@ export function FixRetestView({ r }: { r: FixRetestComparison }) {
           </tbody>
         </table>
       </div>
+      <RetestCompletion r={r} executions={executions} />
       <dl className="inv-dl">
         <dt>Fix case</dt>
-        <dd>{knownCase ? r.fix_case.replace(/_/g, ' ') : r.fix_case}</dd>
+        <dd data-testid="fix-case">{r.fix_case.replace(/_/g, ' ')}</dd>
         <dt>Fix evidence status</dt>
-        <dd data-testid="fix-evidence-status">{r.fix_evidence_status}</dd>
+        <dd data-testid="fix-evidence-status">{fix.statusText}</dd>
         <dt>Source changed</dt>
         <dd data-testid="source-changed">
           {r.source_changed
@@ -204,20 +359,15 @@ export function FixRetestView({ r }: { r: FixRetestComparison }) {
             : 'No: the source digests are identical'}
         </dd>
         <dt>Git confirmed</dt>
-        <dd>
+        <dd data-testid="git-confirmed">
           {r.git_confirmed
             ? 'Yes, confirmed by the server'
             : 'No Git confirmation'}
         </dd>
         <dt>Claimed change reference</dt>
         <dd>{r.claimed_change_reference ?? 'none supplied'}</dd>
-        <dt>Re-test outcome</dt>
-        <dd data-testid="retest-outcome">
-          {r.retest_outcome}{' '}
-          <span className="inv-meta">({r.retest_gate_reason})</span>
-        </dd>
         <dt>Comparable runs</dt>
-        <dd>
+        <dd data-testid="equivalence-ok">
           {r.equivalence_ok
             ? 'Yes: same task, contract, inputs, fault configuration and seed'
             : 'No: inputs differ, so the comparison is not like for like'}
@@ -234,15 +384,21 @@ function FixRetestSection({
   correctedId,
   fixRetestId,
   onCreated,
+  origin,
+  names: [beforeName, afterName],
 }: {
   buggyId: string;
   correctedId: string;
   fixRetestId: string | null;
   onCreated: (fixRetestId: string) => void;
+  origin: Origin;
+  names: readonly [string, string];
 }) {
   // POSTs only from the button below; the stored comparison is then read by id.
   const create = useCreateFixRetest();
   const stored = useFixRetest(fixRetestId);
+  const beforeExecution = useExecution(buggyId);
+  const afterExecution = useExecution(correctedId);
   const submit = () =>
     create.mutate(
       { before_execution_id: buggyId, after_execution_id: correctedId },
@@ -269,7 +425,7 @@ function FixRetestSection({
           >
             {create.isPending
               ? 'Comparing runs…'
-              : 'Compare Buggy and Corrected runs'}
+              : `Compare ${beforeName} and ${afterName} runs`}
           </button>
           {mismatch ? (
             <NotEquivalentNotice error={mismatch} />
@@ -289,7 +445,14 @@ function FixRetestSection({
       ) : !stored.data ? (
         <LoadingNotice what="stored fix re-test comparison" />
       ) : (
-        <FixRetestView r={stored.data} />
+        <FixRetestView
+          r={stored.data}
+          origin={origin}
+          executions={{
+            before: beforeExecution.data,
+            after: afterExecution.data,
+          }}
+        />
       )}
     </>
   );
@@ -300,11 +463,19 @@ export function Difference({
   correctedId,
   fixRetestId = null,
   onFixRetestCreated = () => undefined,
+  origin = 'live',
+  names = ['Buggy', 'Corrected'],
 }: {
+  /** The before (first) execution id. */
   buggyId: string;
+  /** The after (second) execution id. */
   correctedId: string;
   fixRetestId?: string | null;
   onFixRetestCreated?: (fixRetestId: string) => void;
+  /** `live` when this page created the comparison; `recorded` when it was opened from storage. */
+  origin?: Origin;
+  /** Column names for the before and after runs. */
+  names?: readonly [string, string];
 }) {
   const bugE = useEvidence(buggyId);
   const bugV = useVerdict(buggyId);
@@ -316,6 +487,7 @@ export function Difference({
   if (!bugE.data || !bugV.data || !corE.data || !corV.data) {
     return <LoadingNotice what="comparison evidence" />;
   }
+  const [beforeName, afterName] = names;
   const a = summarize(bugE.data, bugV.data);
   const b = summarize(corE.data, corV.data);
   const av = asVerdict(a.verdict);
@@ -330,7 +502,12 @@ export function Difference({
       data-testid="difference"
     >
       <h2 id="diff-h">What changed between the runs</h2>
-      <p data-testid="difference-text">{explainDifference(a, b)}</p>
+      <p data-testid="difference-text">
+        {explainDifference(a, b, [
+          beforeName.toLowerCase(),
+          afterName.toLowerCase(),
+        ])}
+      </p>
       <div className="inv-tablewrap">
         <table className="inv-table">
           <caption>
@@ -339,8 +516,8 @@ export function Difference({
           <thead>
             <tr>
               <th scope="col">Field</th>
-              <th scope="col">Buggy</th>
-              <th scope="col">Corrected</th>
+              <th scope="col">{beforeName}</th>
+              <th scope="col">{afterName}</th>
             </tr>
           </thead>
           <tbody>
@@ -386,6 +563,8 @@ export function Difference({
         correctedId={correctedId}
         fixRetestId={fixRetestId}
         onCreated={onFixRetestCreated}
+        origin={origin}
+        names={names}
       />
     </section>
   );
