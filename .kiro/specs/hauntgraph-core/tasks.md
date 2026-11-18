@@ -282,7 +282,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 13.2, 12.2
     - _Requirements: R8_
-  - [ ] 13.4 Record genuine `execution.end_ts` at run completion
+  - [x] 13.4 Record genuine `execution.end_ts` at run completion
     - Capture the ACTUAL logical execution completion time as `execution.end_ts` when the run completes (the scenario/agent run has finished, before or independently of any verdict evaluation); handle successful, failed and deadline-expired executions; preserve `start_ts <= end_ts` ordering; NEVER substitute the independent evaluation/checker time for completion; preserve append-only evidence (no rewriting of previously stored rows other than the single completion write of a still-open execution)
     - **Completion check:** a test asserts `end_ts` is set from run completion for successful, failed and deadline-expired executions with `start_ts <= end_ts`, that it never equals an independently later evaluation time by construction, and that Fix/Retest (13.3) cannot mistake an incomplete execution (no genuine `end_ts`) for a completed one; evidence rows stay append-only
     - **Priority:** P1
@@ -317,7 +317,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Depends on:** 9.1, 12.1
     - _Requirements: R11_
 
-- [ ] 16. Frontend investigation interface (full React Flow build)
+- [x] 16. Frontend investigation interface (full React Flow build)
   - [x] 16.1 Typed API client and data layer
     - Implement a typed API client and React Query caching for `/executions/{id}` sub-resources; graph derived from `/graph`; evolve the Task 10.2 PoC into the full data layer
     - **Completion check:** `test_api_client_types` (TS build) passes and a smoke render fetches an execution
@@ -330,19 +330,19 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 16.1
     - _Requirements: R7_
-  - [ ] 16.3 Functional Spectral_View — three presentations
+  - [x] 16.3 Functional Spectral_View — three presentations
     - Implement Spectral_View deriving from stored verdict + alignment + relationships, consuming the Task 10.3 design tokens/metaphor map: OVERCLAIM/UNDERCLAIM evidence-backed mismatch (inspectable conditions/observations/nodes/edges/findings), MATCH "no verified mismatch", NOT_ASSESSABLE "insufficient or pending verification"; never convey state by color/label alone
     - **Completion check:** E2E `spectral_three_presentations.spec` asserts the three distinct presentations and that backing records are revealed
     - **Priority:** P0
     - **Depends on:** 16.2, 10.3
     - _Requirements: R7_
-  - [ ] 16.4 Evidence inspection panel + Capture_Timestamp timeline
+  - [x] 16.4 Evidence inspection panel + Capture_Timestamp timeline
     - Selecting a Finding shows referenced Observations + Contract_Conditions with adjacent Evidence_Classification labels; render the launch-critical timeline ordered by capture_ts asc with ULID tie-break; late/untrusted events shown but flagged and never reordered
     - **Completion check:** E2E `inspection_and_timeline.spec` asserts classification labels adjacent and ascending capture_ts ordering
     - **Priority:** P0
     - **Depends on:** 16.2
     - _Requirements: R7_
-  - [ ] 16.5 Before/After comparison UI with honest fix-evidence labeling
+  - [x] 16.5 Before/After comparison UI with honest fix-evidence labeling
     - Render before/after verdicts with manifest equivalence result and the four fix cases; show `verified_git` vs `unverified` honestly; LIVE vs RECORDED badge; accelerated "laboratory time, accelerated" indicator on accelerated live runs
     - **Completion check:** E2E `fix_retest_labeling.spec` asserts verified_git shown only for case 1, unverified comparisons labeled as comparison/historical/rerun, and live/recorded + laboratory-time badges present
     - **Priority:** P1

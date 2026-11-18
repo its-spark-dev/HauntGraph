@@ -716,6 +716,16 @@
         "executionId": "477d5e0f-4230-4afc-b4b3-d49b00f3e893",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1795021734160
+      },
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795039564615
+      },
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795039691959
       }
     ],
     "17. Read-only Kiro MCP server + Kiro-assisted demonstration": [
@@ -723,6 +733,61 @@
         "executionId": "477d5e0f-4230-4afc-b4b3-d49b00f3e893",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1795021734203
+      }
+    ],
+    "13.4 Record genuine `execution.end_ts` at run completion": [
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795034419064
+      },
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795035598145
+      }
+    ],
+    "16.3 Functional Spectral_View — three presentations": [
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795034419238
+      },
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795035598800
+      }
+    ],
+    "16.4 Evidence inspection panel + Capture_Timestamp timeline": [
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795035599524
+      },
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795037101769
+      }
+    ],
+    "16.5 Before/After comparison UI with honest fix-evidence labeling": [
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795037102388
+      },
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795039557352
+      }
+    ],
+    "16. Frontend investigation interface (full React Flow build)": [
+      {
+        "executionId": "5d12ff0a-a71b-4b40-ab00-20f04cd5749b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1795039557477
       }
     ]
   }
