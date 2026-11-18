@@ -117,7 +117,7 @@ export default function Investigation() {
         <div className="inv-actions">
           <button
             type="button"
-            className="inv-button"
+            className={`inv-button${buggyId ? '' : ' inv-button--primary'}`}
             onClick={() => run('buggy')}
             disabled={buggy.isPending}
             data-testid="run-buggy"
@@ -126,7 +126,7 @@ export default function Investigation() {
           </button>
           <button
             type="button"
-            className="inv-button"
+            className={`inv-button${buggyId && !correctedId ? ' inv-button--primary' : ''}`}
             onClick={() => run('corrected')}
             disabled={corrected.isPending}
             data-testid="run-corrected"

@@ -95,6 +95,11 @@ const backendServer = (
 
 export default defineConfig({
   testDir: './e2e',
+  // The visual review harness writes screenshots outside the repo and is only
+  // run on request: VISUAL_REVIEW=1 runs it alone; otherwise it is ignored.
+  ...(process.env.VISUAL_REVIEW
+    ? { testMatch: /visual_review\.spec\.ts/ }
+    : { testIgnore: /visual_review\.spec\.ts/ }),
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

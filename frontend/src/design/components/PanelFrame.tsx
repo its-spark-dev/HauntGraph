@@ -39,6 +39,7 @@ export function PanelFrame({
     <section
       className={`hg-panel hg-panel--${variant}${ghost ? ' hg-fx-phantom' : ''}${className ? ` ${className}` : ''}`}
       data-variant={variant}
+      data-verdict={verdict && !ghost ? verdict : undefined}
       aria-labelledby={headingId}
     >
       <header className="hg-panel__header">

@@ -9,6 +9,12 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
 });
 
+// Theme-off review hook: `?halloween=off` renders without the Halloween layer
+// (see design.css section 6). Verdicts, alignments and labels are unchanged.
+if (new URLSearchParams(window.location.search).get('halloween') === 'off') {
+  document.body.dataset.halloween = 'off';
+}
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Root element #root not found');

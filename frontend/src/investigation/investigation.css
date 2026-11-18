@@ -199,7 +199,7 @@
   min-width: 0;
 }
 .inv-graph {
-  height: 28rem;
+  height: 36rem;
   border: 1px solid var(--hg-color-border-subtle);
   border-radius: var(--hg-radius-md);
   background: var(--hg-color-surface-sunken);
@@ -207,7 +207,7 @@
 .inv-node {
   display: grid;
   gap: var(--hg-space-1);
-  width: 14rem;
+  width: 15rem;
   padding: var(--hg-space-2) var(--hg-space-3);
   border: 2px solid var(--hg-color-border-strong);
   border-radius: var(--hg-radius-md);
@@ -238,7 +238,7 @@
   cursor: pointer;
 }
 .react-flow__node {
-  width: 14rem;
+  width: 15rem;
 }
 
 .inv-shell > *,
@@ -344,4 +344,47 @@
 .inv-input:focus-visible {
   outline: 3px solid var(--hg-color-focus-ring);
   outline-offset: 2px;
+}
+
+/* Task 20.3 visual polish ------------------------------------------------ */
+.inv-button--primary {
+  border-width: 2px;
+  border-color: var(--hg-color-text-primary);
+  font-weight: 650;
+}
+.inv-input--short {
+  width: 6rem;
+  min-height: 2.25rem;
+  font-size: var(--hg-type-label-size);
+}
+.inv-fixretest {
+  display: grid;
+  gap: var(--hg-space-3);
+  min-width: 0;
+}
+.inv-fixretest p {
+  margin: 0;
+}
+.inv-fixretest > .inv-badges {
+  gap: var(--hg-space-2);
+}
+.inv-side {
+  display: grid;
+  gap: var(--hg-space-1);
+}
+.inv-table--equiv th[scope='row'],
+.inv-table--equiv td:last-child {
+  white-space: nowrap;
+}
+.inv-table--equiv td code {
+  overflow-wrap: anywhere;
+}
+.inv-asof input {
+  vertical-align: middle;
+}
+
+@media (max-width: 719px) {
+  .inv-graph {
+    height: 28rem;
+  }
 }

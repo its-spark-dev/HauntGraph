@@ -78,8 +78,10 @@ const KIND_LABEL: Record<GraphNodeKind, string> = {
   alignment: 'Alignment record',
 };
 
-const COL_WIDTH = 270;
-const ROW_HEIGHT = 130;
+// Nodes are ~15rem wide and up to ~11rem tall (with the Spectral_View marker);
+// the grid leaves a gap so neither nodes nor their highlight outlines touch.
+const COL_WIDTH = 310;
+const ROW_HEIGHT = 235;
 
 /** The design-system state a graph node should display, if its data names one. */
 function stateOf(node: GraphNode): StateRef | null {

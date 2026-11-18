@@ -80,7 +80,10 @@ const show = (value: unknown): string =>
 function EquivalenceTable({ equivalence }: { equivalence: EquivalenceView }) {
   return (
     <div className="inv-tablewrap">
-      <table className="inv-table" data-testid="equivalence-table">
+      <table
+        className="inv-table inv-table--equiv"
+        data-testid="equivalence-table"
+      >
         <caption>
           Run manifest fields compared (source and implementation fields are
           excluded by the server)
@@ -271,7 +274,11 @@ export function FixRetestView({
     ),
   ];
   return (
-    <div data-testid="fix-retest" data-fix-kind={fix.kind}>
+    <div
+      className="inv-fixretest"
+      data-testid="fix-retest"
+      data-fix-kind={fix.kind}
+    >
       {r.before.is_fixture || r.after.is_fixture ? (
         <LabNotice kind="laboratory-fixture">
           {r.fixture_notice ??
@@ -418,7 +425,7 @@ function FixRetestSection({
           </p>
           <button
             type="button"
-            className="inv-button"
+            className="inv-button inv-button--primary"
             onClick={submit}
             disabled={create.isPending}
             data-testid="compare-runs"

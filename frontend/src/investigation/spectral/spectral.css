@@ -229,7 +229,7 @@
    the node itself (see EvidenceGraph), so the highlight is not colour alone. */
 .react-flow__node.spx-node-hl {
   outline: 4px double var(--hg-color-alignment-overclaim-fg, currentColor);
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
 .react-flow__edge.spx-edge-hl .react-flow__edge-path {
   stroke-width: 4;
@@ -239,4 +239,32 @@
   display: block;
   font-size: var(--hg-type-label-size);
   font-weight: 700;
+}
+
+/* Stored relationships: one compact line each instead of a card grid. */
+.spx__relations {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hg-space-1);
+}
+.spx__relations .spx__record {
+  display: block;
+  padding: var(--hg-space-1) var(--hg-space-3);
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 480px) {
+  .spx {
+    padding: var(--hg-space-3);
+  }
+  .spx__banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--hg-space-2);
+  }
+  .spx__headline {
+    font-size: 1.125rem;
+  }
 }

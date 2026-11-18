@@ -305,6 +305,20 @@ body {
   border-color: var(--hg-color-verdict-verified-fg);
 }
 
+/* The verified-outcome frame takes the colour of the verdict it holds, so a
+   VIOLATION is never framed in the "all good" green. Shape stays solid. */
+.hg-panel--verified-outcome[data-verdict='VIOLATION'] {
+  border-color: var(--hg-color-verdict-violation-fg);
+}
+
+.hg-panel--verified-outcome[data-verdict='PENDING'] {
+  border-color: var(--hg-color-verdict-pending-fg);
+}
+
+.hg-panel--verified-outcome[data-verdict='INCONCLUSIVE'] {
+  border-color: var(--hg-color-verdict-inconclusive-fg);
+}
+
 .hg-panel--reported-claim {
   border-color: var(--hg-color-spectral-ghost-border);
   background-image: linear-gradient(
@@ -458,6 +472,7 @@ body {
 
 .hg-node__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--hg-space-2);
   color: var(--hg-s-fg);
@@ -486,6 +501,7 @@ body {
 .hg-timeline__row {
   --hg-s-fg: var(--hg-color-text-secondary);
   --hg-s-tint: var(--hg-color-surface-overlay);
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -494,6 +510,14 @@ body {
   margin-left: var(--hg-space-3);
   padding: var(--hg-space-2) var(--hg-space-3);
   border-bottom: 1px solid var(--hg-color-border-subtle);
+}
+
+/* Effect classes set a border style/width on every side; give those sides the
+   state colour instead of the inherited text colour (white dashes). */
+.hg-timeline__row[class*='hg-fx-'] {
+  border-color: var(--hg-s-fg);
+  margin-block: var(--hg-space-1);
+  margin-right: 8px;
 }
 
 .hg-timeline__row[data-selected='true'] {
@@ -677,8 +701,15 @@ body {
  */
 [data-halloween='off'] .hg-fx-phantom,
 [data-halloween='off'] .hg-fx-fog,
-[data-halloween='off'] .hg-fx-flicker {
+[data-halloween='off'] .hg-fx-flicker,
+[data-halloween='off'] .hg-fx-pulse,
+[data-halloween='off'] .hg-fx-highlight,
+[data-halloween='off'] .hg-fx-haunt {
   background-image: none;
   box-shadow: none;
   animation: none;
+}
+
+body[data-halloween='off'] {
+  background: var(--hg-color-surface-base);
 }

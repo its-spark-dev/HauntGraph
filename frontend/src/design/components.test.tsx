@@ -134,6 +134,22 @@ describe('PanelFrame / ClaimOutcomePanels', () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
+
+  it('exposes the verdict on the verified frame so its colour follows the verdict', () => {
+    render(
+      <ClaimOutcomePanels
+        reported={{ title: 'Reported' }}
+        verified={{ title: 'Verified', verdict: 'VIOLATION' }}
+      />,
+    );
+    expect(screen.getByRole('region', { name: 'Verified' })).toHaveAttribute(
+      'data-verdict',
+      'VIOLATION',
+    );
+    expect(
+      screen.getByRole('region', { name: 'Reported' }),
+    ).not.toHaveAttribute('data-verdict');
+  });
 });
 
 describe('LabNotice', () => {

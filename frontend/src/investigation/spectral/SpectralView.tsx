@@ -562,7 +562,7 @@ export function SpectralView({
                 </p>
               ) : (
                 <ul
-                  className="spx__records"
+                  className="spx__records spx__relations"
                   aria-label="Spectral_View relationships"
                   data-testid="spectral-relations"
                 >
