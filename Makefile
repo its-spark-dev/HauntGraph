@@ -26,7 +26,7 @@ PYTHON ?= $(shell command -v python3.11 2>/dev/null || command -v python3.12 2>/
 .PHONY: openapi help setup setup-backend setup-frontend test test-backend test-frontend \
         backend-dev frontend-dev e2e demo demo-arc mcp-demo-db clean \
         kiro-repair-before kiro-repair-after kiro-repair-compare \
-        ci ci-backend ci-frontend ci-gates ci-hygiene ci-no-paid-llm ci-determinism ci-demo-smoke
+        ci-preflight-history ci-arc-e2e ci ci-backend ci-frontend ci-gates ci-hygiene ci-no-paid-llm ci-determinism ci-demo-smoke
 
 help: ## Show available targets
 	@echo "HauntGraph developer targets:"
@@ -168,7 +168,18 @@ ci-backend: ## Backend ruff + black --check + pytest (derandomized; fails on any
 	@$(VENV_PY) "$(CI_DIR)/assert_no_skips.py" "$${TMPDIR:-/tmp}/hauntgraph-junit.xml"
 ci-frontend: ## Frontend lint, format:check, tests (if defined), build
 	@cd "$(FRONTEND)" && npm run lint && npm run format:check && npm test --if-present && npm run build
+ci-preflight-history: ## Fail unless the clone has full history incl. commits 833f198 and 3f6643e
+	@python3 "$(CI_DIR)/preflight_history.py"
+E2E_FLAGS ?=
+ci-arc-e2e: ## Run the full Playwright suite incl. three_minute_arc (needs setup + chromium; fails on flaky)
+	@cd "$(FRONTEND)" && npx playwright test --fail-on-flaky-tests $(E2E_FLAGS)
 ci: ## Run what CI runs: backend, frontend, then release gates
 	@$(MAKE) --no-print-directory ci-backend
 	@$(MAKE) --no-print-directory ci-frontend
 	@$(MAKE) --no-print-directory ci-gates
+
+# ---- Task 19.3: paced silent screen-capture draft (outside the repo: /tmp/hg-video/<timestamp>/) ----
+.PHONY: video-capture
+video-capture: ## Record the silent paced demo capture draft (about 4 min; writes to /tmp/hg-video/<timestamp>/)
+	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
+	@cd "$(FRONTEND)" && npx playwright test -c playwright.video.config.ts

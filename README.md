@@ -120,7 +120,7 @@ Options: `--artifact PATH`, `--contract-file PATH`, `--allow-root DIR` (default:
 | 6 | Capability disabled (`HAUNTGRAPH_LOCAL_ARTIFACTS=off`). No verdict. |
 
 ## Continuous integration & release gates
-`.github/workflows/ci.yml` runs on every push and pull request with read-only permissions, no secrets and no external services (the network is used only to install dependencies). Jobs: **backend** (ruff, black `--check`, pytest with derandomized Hypothesis and a fixed seed; any failure, skip or xfail fails the job), **frontend** (Node 22: `npm ci`, lint, `format:check`, `npm test --if-present`, build) and **gates**, which run `scripts/ci/run_all_gates.py`:
+`.github/workflows/ci.yml` runs on every push and pull request with read-only permissions, no secrets and no external services (the network is used only to install dependencies). Jobs: **backend** (ruff, black `--check`, pytest with derandomized Hypothesis and a fixed seed; any failure, skip or xfail fails the job), **frontend** (Node 22: `npm ci`, lint, `format:check`, `npm test --if-present`, build) **clean_clone_repro_gate** (checkout with `fetch-depth: 0`, `make setup`, `make demo`, `make demo-arc` into a temp DB, `make ci-gates`, clean-tree check) and **three_minute_arc_gate** (full Playwright suite including the three-minute arc). `make ci-gates` runs `scripts/ci/run_all_gates.py`:
 
 | Gate | What it enforces |
 | ---- | ---------------- |
@@ -133,7 +133,7 @@ Run locally (needs `make setup` first): `make ci-gates` (all four gates), `make 
 
 **Exploration mode.** Property tests are derandomized by default. The manual-only workflow `.github/workflows/pbt-exploration.yml` (Actions tab, "Run workflow", with an example count) sets `HAUNTGRAPH_PBT_EXPLORE=1` so Hypothesis draws new examples each run; `HAUNTGRAPH_PBT_EXAMPLES=N` overrides `max_examples`. Locally: `HAUNTGRAPH_PBT_EXPLORE=1 HAUNTGRAPH_PBT_EXAMPLES=500 backend/.venv/bin/pytest backend/tests -k properties`.
 
-**Limits.** The workflows have not been run on GitHub; they were only validated locally (YAML parsing and structural tests, and by running each step's command on a developer machine). Actions are pinned by major version tag, not commit SHA. The frontend job uses Node 22 because the frontend's `jsdom@31` test dependency does not run on Node 20 (the README's "Node 20 LTS or newer" is true for lint, format and build only). The determinism gate covers the demo slice, not every code path.
+**Limits.** `fetch-depth: 0` is required for `demo-arc` (it needs the real repair commits and temporary worktrees); a shallow clone fails the preflight. GitHub Actions results are UNVERIFIED until a real run is observed. The workflows have not been run on GitHub; they were only validated locally (YAML parsing and structural tests, and by running each step's command on a developer machine). Actions are pinned by major version tag, not commit SHA. The frontend job uses Node 22 because the frontend's `jsdom@31` test dependency does not run on Node 20 (the README's "Node 20 LTS or newer" is true for lint, format and build only). The determinism gate covers the demo slice, not every code path.
 
 ## License
 

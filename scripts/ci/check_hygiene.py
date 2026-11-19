@@ -38,7 +38,19 @@ _DIR_COMPONENTS = {
     ".hypothesis": "tracked .hypothesis database",
     ".pytest_cache": "tracked pytest cache",
     ".ruff_cache": "tracked ruff cache",
+    ".hauntgraph-local": "tracked local evidence directory",
+    "test-results": "tracked Playwright test-results",
+    "playwright-report": "tracked Playwright report",
+    "blob-report": "tracked Playwright blob report",
 }
+#: Repo-relative paths that must never be tracked (local, machine-specific configuration).
+_FORBIDDEN_PATHS = {
+    ".kiro/settings/mcp.json": "tracked local MCP configuration",
+}
+#: Screenshots/recordings are binary evidence of a local run, not source. Allowed only under
+#: these repo-relative prefixes (documentation and static frontend assets).
+_MEDIA_NAME = re.compile(r"\.(png|jpe?g|gif|webp|webm|mp4|mov)$", re.IGNORECASE)
+_MEDIA_ALLOWED_PREFIXES = ("docs/", "frontend/public/", "frontend/src/assets/")
 _DB_NAME = re.compile(r"\.(sqlite3?|db)(-wal|-shm|-journal)?$", re.IGNORECASE)
 _KEYFILE_NAME = re.compile(r"(\.(pem|p12|pfx)$|^id_(rsa|dsa|ecdsa|ed25519)$)")
 
@@ -77,6 +89,10 @@ def path_violations(rel: str) -> list[Violation]:
         found.append((rel, 0, "report-db-dir", "tracked report/slice output directory"))
     if (name == ".env" or name.startswith(".env.")) and name != ".env.example":
         found.append((rel, 0, "env-file", "tracked environment file"))
+    if rel in _FORBIDDEN_PATHS:
+        found.append((rel, 0, "forbidden-path", _FORBIDDEN_PATHS[rel]))
+    if _MEDIA_NAME.search(name) and not rel.startswith(_MEDIA_ALLOWED_PREFIXES):
+        found.append((rel, 0, "media-file", "tracked image/video outside allowed paths"))
     if _KEYFILE_NAME.search(name):
         found.append((rel, 0, "key-file", "tracked key/certificate file"))
     return found

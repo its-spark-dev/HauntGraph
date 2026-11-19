@@ -397,7 +397,12 @@ def test_workflow_structure(name: str) -> None:
         assert "examples" in triggers["workflow_dispatch"]["inputs"]
     else:
         assert {"push", "pull_request"} <= set(triggers)
-        assert {"backend", "frontend", "gates"} <= set(doc["jobs"])
+        assert {
+            "backend",
+            "frontend",
+            "clean_clone_repro_gate",
+            "three_minute_arc_gate",
+        } <= set(doc["jobs"])
 
 
 def test_ordinary_ci_is_derandomized_and_exploration_is_opt_in() -> None:
