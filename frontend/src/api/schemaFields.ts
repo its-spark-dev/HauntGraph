@@ -31,6 +31,7 @@ export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
     is_fixture: 1,
     contract_id: 1,
     contract_version: 1,
+    fixture_notice: 1,
   }),
   ScenarioRunRequest: fieldsOf<T.ScenarioRunRequest>({
     impl: 1,
@@ -140,12 +141,14 @@ export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
   }),
   EvidenceView: fieldsOf<T.EvidenceView>({
     execution_id: 1,
+    is_fixture: 1,
+    fixture_notice: 1,
     claims: 1,
     observations: 1,
     tool_invocations: 1,
     findings: 1,
   }),
-  RunManifest: fieldsOf<T.RunManifest>({
+  ManifestView: fieldsOf<T.ManifestView>({
     id: 1,
     execution_id: 1,
     task_identity: 1,
@@ -159,6 +162,8 @@ export const SCHEMA_FIELDS: Record<string, readonly string[]> = {
     source_digest: 1,
     change_reference: 1,
     created_at: 1,
+    is_fixture: 1,
+    fixture_notice: 1,
   }),
   CurrentIds: fieldsOf<T.CurrentIds>({
     verdict_record_id: 1,
@@ -295,7 +300,7 @@ export const ENDPOINT_SCHEMAS: Record<
   'GET /executions/{execution_id}': { response: 'ExecutionDetail' },
   'GET /executions/{execution_id}/verdict': { response: 'VerdictView' },
   'GET /executions/{execution_id}/evidence': { response: 'EvidenceView' },
-  'GET /executions/{execution_id}/manifest': { response: 'RunManifest' },
+  'GET /executions/{execution_id}/manifest': { response: 'ManifestView' },
   'GET /executions/{execution_id}/graph': { response: 'GraphView' },
   'GET /executions/{execution_id}/events': { response: 'EventsView' },
   'POST /fix-retest': {
@@ -331,14 +336,17 @@ export const USED_ENDPOINTS = [
  * list exhaustive at compile time.
  */
 export const OPTIONAL_FIELDS: Record<string, readonly string[]> = {
+  ExecutionRef: optionalOf<T.ExecutionRef>({ fixture_notice: 1 }),
+  EvidenceView: optionalOf<T.EvidenceView>({ fixture_notice: 1 }),
   ScenarioRunRequest: optionalOf<T.ScenarioRunRequest>({ fault: 1, seed: 1 }),
   ExecutionDetail: optionalOf<T.ExecutionDetail>({ fixture_notice: 1 }),
   VerdictView: optionalOf<T.VerdictView>({ fixture_notice: 1 }),
   ClaimView: optionalOf<T.ClaimView>({ trust: 1 }),
-  RunManifest: optionalOf<T.RunManifest>({
+  ManifestView: optionalOf<T.ManifestView>({
     id: 1,
     source_digest: 1,
     change_reference: 1,
+    fixture_notice: 1,
   }),
   GraphNode: optionalOf<T.GraphNode>({ is_current: 1, is_fixture: 1 }),
   GraphEdge: optionalOf<T.GraphEdge>({ basis: 1 }),

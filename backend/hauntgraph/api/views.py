@@ -28,6 +28,7 @@ from hauntgraph.api.schemas import (
     ToolInvocationView,
     VerdictRecordView,
     VerdictView,
+    fixture_notice_for,
 )
 from hauntgraph.engine.alignment import select_latest_alignment
 from hauntgraph.engine.history import VerdictHistoryWriter, select_current
@@ -100,8 +101,12 @@ def observation_view(o: Observation, verifier: ProvenanceVerifier) -> Observatio
 
 def evidence_view(repo: EvidenceRepository, execution_id: str) -> EvidenceView:
     verifier = repo.provenance_verifier()
+    row = repo.get_execution(execution_id)
+    is_fixture = bool(row.is_fixture) if row is not None else False
     return EvidenceView(
         execution_id=execution_id,
+        is_fixture=is_fixture,
+        fixture_notice=fixture_notice_for(is_fixture),
         claims=[
             ClaimView(
                 id=c.id,
@@ -147,8 +152,10 @@ def verdict_view(repo: EvidenceRepository, execution_id: str) -> VerdictView:
     current = select_current(history)
     alignments = repo.list_alignments(execution_id)
     latest = select_latest_alignment(alignments)
+    row = repo.get_execution(execution_id)
     return VerdictView(
         execution_id=execution_id,
+        fixture_notice=fixture_notice_for(row is not None and row.is_fixture),
         current_verdict=verdict_record_view(current) if current else None,
         current_alignment=alignment_record_view(latest) if latest else None,
         evaluation_history=[
@@ -244,6 +251,7 @@ class _Loaded:
     recs: list[_Rec]
     edges: list[_Edge]
     current: CurrentIds
+    fixture_notice: str | None = None
 
 
 def _load(repo: EvidenceRepository, execution_id: str, as_of_seq: int | None) -> _Loaded:
@@ -394,7 +402,12 @@ def _load(repo: EvidenceRepository, execution_id: str, as_of_seq: int | None) ->
         )
         for v in verdicts
     ]
-    return _Loaded(recs=recs, edges=edges, current=current)
+    return _Loaded(
+        recs=recs,
+        edges=edges,
+        current=current,
+        fixture_notice=fixture_notice_for(row.is_fixture),
+    )
 
 
 def _manifest_rec(m: RunManifest, is_fixture: bool) -> _Rec:
@@ -637,6 +650,7 @@ def graph_view(repo: EvidenceRepository, execution_id: str, as_of_seq: int | Non
         edges=edges,
         current=loaded.current,
         as_of=_as_of(as_of_seq, graph=True),
+        fixture_notice=loaded.fixture_notice,
     )
 
 
@@ -668,4 +682,5 @@ def events_view(repo: EvidenceRepository, execution_id: str, as_of_seq: int | No
         events=events,
         current=loaded.current,
         as_of=_as_of(as_of_seq, graph=False),
+        fixture_notice=loaded.fixture_notice,
     )

@@ -2,7 +2,7 @@ import type {
   EvidenceView,
   ExecutionDetail,
   GraphView,
-  RunManifest,
+  ManifestView,
   VerdictView,
 } from '../api/types';
 
@@ -32,7 +32,7 @@ export interface InspectableRecord {
 export function indexEvidence(
   evidence: EvidenceView | undefined,
   verdict: VerdictView | undefined,
-  manifest: RunManifest | undefined,
+  manifest: ManifestView | undefined,
   execution?: ExecutionDetail,
   graph?: GraphView,
 ): Map<string, InspectableRecord> {

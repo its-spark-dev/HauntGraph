@@ -397,9 +397,15 @@
             "type": "string"
           },
           "fixture_notice": {
-            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
-            "title": "Fixture Notice",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
           },
           "ordering": {
             "$ref": "#/components/schemas/EventOrdering",
@@ -444,6 +450,21 @@
             "title": "Findings",
             "type": "array"
           },
+          "fixture_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
+          },
+          "is_fixture": {
+            "title": "Is Fixture",
+            "type": "boolean"
+          },
           "observations": {
             "items": {
               "$ref": "#/components/schemas/ObservationView"
@@ -461,6 +482,7 @@
         },
         "required": [
           "execution_id",
+          "is_fixture",
           "claims",
           "observations",
           "tool_invocations",
@@ -507,9 +529,15 @@
             "type": "string"
           },
           "fixture_notice": {
-            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
-            "title": "Fixture Notice",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
           },
           "implementation_version_label": {
             "anyOf": [
@@ -596,6 +624,17 @@
             ],
             "title": "Fault",
             "type": "string"
+          },
+          "fixture_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
           },
           "impl": {
             "title": "Impl",
@@ -763,9 +802,15 @@
             "type": "string"
           },
           "fixture_notice": {
-            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
-            "title": "Fixture Notice",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
           },
           "git_confirmed": {
             "title": "Git Confirmed",
@@ -1083,9 +1128,15 @@
             "type": "string"
           },
           "fixture_notice": {
-            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
-            "title": "Fixture Notice",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
           },
           "nodes": {
             "items": {
@@ -1121,6 +1172,117 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ManifestView": {
+        "additionalProperties": false,
+        "description": "``GET /executions/{id}/manifest``: the stored manifest plus the fixture label.",
+        "properties": {
+          "change_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Reference"
+          },
+          "contract_id": {
+            "minLength": 1,
+            "title": "Contract Id",
+            "type": "string"
+          },
+          "contract_version": {
+            "minLength": 1,
+            "title": "Contract Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "execution_id": {
+            "minLength": 1,
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "fault_config_digest": {
+            "minLength": 1,
+            "title": "Fault Config Digest",
+            "type": "string"
+          },
+          "fault_seed": {
+            "title": "Fault Seed",
+            "type": "integer"
+          },
+          "fixture_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "implementation_version_label": {
+            "minLength": 1,
+            "title": "Implementation Version Label",
+            "type": "string"
+          },
+          "is_fixture": {
+            "title": "Is Fixture",
+            "type": "boolean"
+          },
+          "logical_input_digest": {
+            "minLength": 1,
+            "title": "Logical Input Digest",
+            "type": "string"
+          },
+          "report_db_identity": {
+            "minLength": 1,
+            "title": "Report Db Identity",
+            "type": "string"
+          },
+          "source_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Digest"
+          },
+          "task_identity": {
+            "minLength": 1,
+            "title": "Task Identity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_id",
+          "task_identity",
+          "contract_id",
+          "contract_version",
+          "logical_input_digest",
+          "fault_config_digest",
+          "fault_seed",
+          "implementation_version_label",
+          "report_db_identity",
+          "created_at",
+          "is_fixture"
+        ],
+        "title": "ManifestView",
         "type": "object"
       },
       "ObservationView": {
@@ -1468,101 +1630,6 @@
         "title": "ProvenanceView",
         "type": "object"
       },
-      "RunManifest": {
-        "additionalProperties": false,
-        "description": "Immutable per-Execution record of exactly what was run (``mft_<ulid>``).\n\nWritten once at run start; never updated (insert-only enforcement is a later\nstore task). The single source of truth for before/after equivalence; the\nequivalence check reads manifests directly and never trusts client free text.",
-        "properties": {
-          "change_reference": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Change Reference"
-          },
-          "contract_id": {
-            "minLength": 1,
-            "title": "Contract Id",
-            "type": "string"
-          },
-          "contract_version": {
-            "minLength": 1,
-            "title": "Contract Version",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "execution_id": {
-            "minLength": 1,
-            "title": "Execution Id",
-            "type": "string"
-          },
-          "fault_config_digest": {
-            "minLength": 1,
-            "title": "Fault Config Digest",
-            "type": "string"
-          },
-          "fault_seed": {
-            "title": "Fault Seed",
-            "type": "integer"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "implementation_version_label": {
-            "minLength": 1,
-            "title": "Implementation Version Label",
-            "type": "string"
-          },
-          "logical_input_digest": {
-            "minLength": 1,
-            "title": "Logical Input Digest",
-            "type": "string"
-          },
-          "report_db_identity": {
-            "minLength": 1,
-            "title": "Report Db Identity",
-            "type": "string"
-          },
-          "source_digest": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Digest"
-          },
-          "task_identity": {
-            "minLength": 1,
-            "title": "Task Identity",
-            "type": "string"
-          }
-        },
-        "required": [
-          "execution_id",
-          "task_identity",
-          "contract_id",
-          "contract_version",
-          "logical_input_digest",
-          "fault_config_digest",
-          "fault_seed",
-          "implementation_version_label",
-          "report_db_identity",
-          "created_at"
-        ],
-        "title": "RunManifest",
-        "type": "object"
-      },
       "ScenarioRunRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1898,9 +1965,15 @@
             "type": "string"
           },
           "fixture_notice": {
-            "default": "Laboratory fixture data from the Fault_Lab; not a real-world observation.",
-            "title": "Fixture Notice",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Notice"
           }
         },
         "required": [
@@ -2282,7 +2355,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RunManifest"
+                  "$ref": "#/components/schemas/ManifestView"
                 }
               }
             },

@@ -15,8 +15,8 @@
  * (src/investigation/fixLabeling.test.tsx).
  *
  */
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { lazyJson } from './support/lazyJson';
 
 const backend = `http://localhost:${process.env.E2E_BACKEND_PORT ?? '8765'}`;
 
@@ -25,9 +25,7 @@ interface Seed {
   before_execution_id: string;
   after_execution_id: string;
 }
-const seed = JSON.parse(
-  readFileSync(process.env.E2E_SEED_FILE ?? '', 'utf8'),
-) as Seed;
+const seed = lazyJson<Seed>('E2E_SEED_FILE');
 
 interface ApiComparison {
   fix_retest_id: string;

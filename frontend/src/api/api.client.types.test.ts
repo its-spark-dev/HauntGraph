@@ -19,7 +19,7 @@ import type {
   GraphView,
   NotEquivalentErrorBody,
   ResponseTypes,
-  RunManifest,
+  ManifestView,
   ScenarioRunRequest,
   VerdictView,
 } from './types';
@@ -41,7 +41,7 @@ describe('test_api_client_types', () => {
     >().toEqualTypeOf<ExecutionDetail>();
     expectTypeOf<Resolved<typeof api.verdict>>().toEqualTypeOf<VerdictView>();
     expectTypeOf<Resolved<typeof api.evidence>>().toEqualTypeOf<EvidenceView>();
-    expectTypeOf<Resolved<typeof api.manifest>>().toEqualTypeOf<RunManifest>();
+    expectTypeOf<Resolved<typeof api.manifest>>().toEqualTypeOf<ManifestView>();
     expectTypeOf<Resolved<typeof api.graph>>().toEqualTypeOf<GraphView>();
     expectTypeOf<Resolved<typeof api.events>>().toEqualTypeOf<EventsView>();
     expectTypeOf<

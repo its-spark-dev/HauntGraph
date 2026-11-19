@@ -8,23 +8,20 @@
  * repository, to VISUAL_DIR, for a human to open and look at. It asserts
  * nothing about pixels; the checked-in design review is docs/design-review.md.
  */
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { lazyJson } from './support/lazyJson';
 
 const dir = process.env.VISUAL_DIR ?? '/tmp/hg-visual/default';
 mkdirSync(dir, { recursive: true });
-const seed = JSON.parse(
-  readFileSync(process.env.E2E_SEED_FILE ?? '', 'utf8'),
-) as {
+const seed = lazyJson<{
   fix_retest_id: string;
-};
-const arc = JSON.parse(
-  readFileSync(process.env.E2E_ARC_FILE ?? '', 'utf8'),
-) as {
+}>('E2E_SEED_FILE');
+const arc = lazyJson<{
   repair: { fix_retest_id: string };
   before: { finding_ids: string[] };
-};
+}>('E2E_ARC_FILE');
 
 async function shots(page: Page, name: string) {
   await page.evaluate(() => window.scrollTo(0, 0));

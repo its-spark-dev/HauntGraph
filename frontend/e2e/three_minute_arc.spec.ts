@@ -16,10 +16,10 @@
  * that recorded Kiro IDE interaction.
  */
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { expect, test, type Page } from '@playwright/test';
+import { lazyJson } from './support/lazyJson';
 
 interface ArcRun {
   execution_id: string;
@@ -57,9 +57,7 @@ interface ApiComparison {
   equivalence: { field_details: { field: string; matches: boolean }[] };
 }
 
-const arc = JSON.parse(
-  readFileSync(process.env.E2E_ARC_FILE ?? '', 'utf8'),
-) as Arc;
+const arc = lazyJson<Arc>('E2E_ARC_FILE');
 const backend = process.env.E2E_ARC_BACKEND ?? '';
 const frontend = process.env.E2E_ARC_FRONTEND ?? '';
 const repoRoot = process.env.E2E_REPO_ROOT ?? '';

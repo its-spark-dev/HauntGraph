@@ -15,7 +15,7 @@ from hauntgraph.api.capacity import storage_full
 from hauntgraph.api.config import ApiSettings
 from hauntgraph.api.deps import get_settings, open_repo
 from hauntgraph.api.errors import ApiError, not_found
-from hauntgraph.api.schemas import ExecutionRef, ScenarioRunRequest
+from hauntgraph.api.schemas import ExecutionRef, ScenarioRunRequest, fixture_notice_for
 from hauntgraph.engine.clock import ManualClock
 from hauntgraph.orchestration.phantom_success_slice import LOGICAL_START, SCENARIO
 from hauntgraph.orchestration.single_run import (
@@ -34,7 +34,9 @@ router = APIRouter(tags=["scenarios"])
 RETRY_AFTER_SECONDS = "2"
 
 
-def _execute(name: str, body: ScenarioRunRequest, settings: ApiSettings) -> SingleRunResult:
+def _execute(
+    name: str, body: ScenarioRunRequest, settings: ApiSettings
+) -> tuple[SingleRunResult, bool]:
     # Deterministic logical clock; each run starts from the same fixed logical instant.
     clock = ManualClock(start=LOGICAL_START)
     with open_repo(settings, clock) as repo:
@@ -48,7 +50,7 @@ def _execute(name: str, body: ScenarioRunRequest, settings: ApiSettings) -> Sing
         try:
             with settings.contract_lock:
                 contract = get_or_create_scenario_contract(repo, clock)
-            return run_single_implementation(
+            run = run_single_implementation(
                 repo,
                 clock,
                 contract,
@@ -57,6 +59,9 @@ def _execute(name: str, body: ScenarioRunRequest, settings: ApiSettings) -> Sing
                 fault_enabled=body.fault == "on",
                 git_repo_path=settings.git_repo_path,
             )
+            # The label is read back from the stored execution row, never assumed.
+            row = repo.get_execution(run.execution_id)
+            return run, bool(row is not None and row.is_fixture)
         except IsolatedEnvironmentUnavailableError as exc:
             raise ApiError(409, "isolated_environment_unavailable", str(exc)) from exc
         except ScenarioContractConflictError as exc:
@@ -78,7 +83,7 @@ def run_scenario(name: str, body: ScenarioRunRequest, settings: SettingsDep) -> 
         )
     try:
         settings.hold_run_gate()  # test-only; immediate no-op unless the gate is configured
-        run = _execute(name, body, settings)
+        run, is_fixture = _execute(name, body, settings)
     finally:
         settings.slots.release()
     return ExecutionRef(
@@ -89,7 +94,8 @@ def run_scenario(name: str, body: ScenarioRunRequest, settings: SettingsDep) -> 
         implementation_version_label=run.implementation_version_label,
         fault=body.fault,
         seed=run.seed,
-        is_fixture=True,
+        is_fixture=is_fixture,
         contract_id=run.contract_id,
         contract_version=run.contract_version,
+        fixture_notice=fixture_notice_for(is_fixture),
     )

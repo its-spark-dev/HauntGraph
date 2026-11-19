@@ -22,6 +22,7 @@ export interface ExecutionRef {
   is_fixture: boolean;
   contract_id: string;
   contract_version: string;
+  fixture_notice?: string | null;
 }
 
 export interface ScenarioRunRequest {
@@ -48,7 +49,7 @@ export interface ExecutionDetail {
    * laboratory clock; `real_time`: wall clock; `unknown`: not recorded.
    */
   clock_backing: ClockBacking;
-  fixture_notice?: string;
+  fixture_notice?: string | null;
 }
 
 export interface VerdictRecordView {
@@ -100,7 +101,7 @@ export interface VerdictView {
   evaluation_history: EvaluationHistoryEntry[];
   alignment_history: AlignmentHistoryEntry[];
   execution_findings: FindingView[];
-  fixture_notice?: string;
+  fixture_notice?: string | null;
 }
 
 export interface ClaimView {
@@ -151,13 +152,15 @@ export interface ObservationView {
 
 export interface EvidenceView {
   execution_id: string;
+  is_fixture: boolean;
+  fixture_notice?: string | null;
   claims: ClaimView[];
   observations: ObservationView[];
   tool_invocations: ToolInvocationView[];
   findings: FindingView[];
 }
 
-export interface RunManifest {
+export interface ManifestView {
   id?: string;
   execution_id: string;
   task_identity: string;
@@ -171,6 +174,8 @@ export interface RunManifest {
   source_digest?: string | null;
   change_reference?: string | null;
   created_at: string;
+  is_fixture: boolean;
+  fixture_notice?: string | null;
 }
 
 export type GraphEvidenceRole =
@@ -231,7 +236,7 @@ export interface GraphView {
   current: CurrentIds;
   as_of?: AsOfView | null;
   schema_version?: 'hauntgraph.graph.v1';
-  fixture_notice?: string;
+  fixture_notice?: string | null;
 }
 
 export interface EventFlags {
@@ -266,7 +271,7 @@ export interface EventsView {
   as_of?: AsOfView | null;
   ordering?: EventOrdering;
   schema_version?: 'hauntgraph.events.v1';
-  fixture_notice?: string;
+  fixture_notice?: string | null;
 }
 
 export interface FieldMatchView {
@@ -320,7 +325,7 @@ export interface FixRetestComparison {
   /** Server-computed retest gate; the UI must display it, never recompute it. */
   retest_outcome: string;
   retest_gate_reason: string;
-  fixture_notice?: string;
+  fixture_notice?: string | null;
 }
 
 /** Error body shape: `{"error": {"code", "message", ...}}`. */
@@ -344,7 +349,7 @@ export interface ResponseTypes {
   'GET /executions/{execution_id}': ExecutionDetail;
   'GET /executions/{execution_id}/verdict': VerdictView;
   'GET /executions/{execution_id}/evidence': EvidenceView;
-  'GET /executions/{execution_id}/manifest': RunManifest;
+  'GET /executions/{execution_id}/manifest': ManifestView;
   'GET /executions/{execution_id}/graph': GraphView;
   'GET /executions/{execution_id}/events': EventsView;
   'POST /fix-retest': FixRetestComparison;

@@ -28,6 +28,7 @@ from hauntgraph.api.schemas import (
     FixRetestComparison,
     FixRetestRequest,
     FixRetestSide,
+    fixture_notice_for,
 )
 from hauntgraph.api.views import current_state
 from hauntgraph.engine.equivalence import EquivalenceResult, check_equivalence
@@ -147,6 +148,7 @@ def _comparison(
         proof_requested_but_unverified=stored.proof_requested and status != "verified_git",
         retest_outcome=outcome,
         retest_gate_reason=gate_reason,
+        fixture_notice=fixture_notice_for(before.is_fixture or after.is_fixture),
     )
 
 

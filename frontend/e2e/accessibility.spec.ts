@@ -9,8 +9,8 @@
  * page state.
  */
 import AxeBuilder from '@axe-core/playwright';
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { lazyJson } from './support/lazyJson';
 
 /** See the contrast test for what this computes. Returns failures and runs examined. */
 async function contrastReport(p: Page, scope = 'body') {
@@ -723,9 +723,7 @@ test.describe('before/after comparison accessibility (live)', () => {
 
 test.describe('before/after comparison accessibility (stored, opened by id)', () => {
   let stored: Page;
-  const seed = JSON.parse(
-    readFileSync(process.env.E2E_SEED_FILE ?? '', 'utf8'),
-  ) as { fix_retest_id: string };
+  const seed = lazyJson<{ fix_retest_id: string }>('E2E_SEED_FILE');
 
   test.beforeAll(async () => {
     stored = await page.context().newPage();

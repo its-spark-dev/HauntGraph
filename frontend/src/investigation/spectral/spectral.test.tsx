@@ -48,6 +48,7 @@ function evidence(
 ): EvidenceView {
   return {
     execution_id: EXE,
+    is_fixture: true,
     claims: claimStatus
       ? [
           {

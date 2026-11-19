@@ -6,12 +6,10 @@
  * section 6), which strips every themed flourish (animation, shimmer, hatch,
  * echo) and the ambient background. Real backend, nothing mocked.
  */
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { lazyJson } from './support/lazyJson';
 
-const seed = JSON.parse(
-  readFileSync(process.env.E2E_SEED_FILE ?? '', 'utf8'),
-) as { fix_retest_id: string };
+const seed = lazyJson<{ fix_retest_id: string }>('E2E_SEED_FILE');
 
 /** Elements carrying an effect class that still run a CSS animation. */
 const animatedEffects = (page: Page) =>

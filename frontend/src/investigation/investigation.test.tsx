@@ -108,6 +108,7 @@ describe('indexEvidence', () => {
   it('indexes only records the API returned, including historical verdicts', () => {
     const evidence: EvidenceView = {
       execution_id: 'exe_P',
+      is_fixture: true,
       claims: [claim],
       observations: [],
       tool_invocations: [],
@@ -195,6 +196,7 @@ describe('FixRetestView', () => {
 describe('Difference stored comparison', () => {
   const evidence: EvidenceView = {
     execution_id: 'x',
+    is_fixture: true,
     claims: [claim],
     observations: [],
     tool_invocations: [],

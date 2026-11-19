@@ -7,7 +7,7 @@ import type {
   FixRetestComparison,
   FixRetestRequest,
   GraphView,
-  RunManifest,
+  ManifestView,
   ScenarioRunRequest,
   VerdictView,
 } from './types';
@@ -163,7 +163,7 @@ export const api = {
   evidence: (id: string, signal?: AbortSignal) =>
     request<EvidenceView>(`${exec(id)}/evidence`, { signal }),
   manifest: (id: string, signal?: AbortSignal) =>
-    request<RunManifest>(`${exec(id)}/manifest`, { signal }),
+    request<ManifestView>(`${exec(id)}/manifest`, { signal }),
   graph: (id: string, signal?: AbortSignal) =>
     request<GraphView>(`${exec(id)}/graph`, { signal }),
   /** `asOfSeq` asks for the historical view (?as_of_seq=N); omit for the current one. */

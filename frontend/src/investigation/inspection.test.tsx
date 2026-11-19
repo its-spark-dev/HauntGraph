@@ -177,6 +177,7 @@ const obs = (over: Partial<ObservationView>): ObservationView => ({
 });
 const evidence: EvidenceView = {
   execution_id: EXE,
+  is_fixture: true,
   claims: [
     {
       id: 'clm_1',

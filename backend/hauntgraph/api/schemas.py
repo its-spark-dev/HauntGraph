@@ -15,12 +15,22 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from hauntgraph.engine.git_verify import is_valid_sha
 from hauntgraph.faultlab.phantom_success import DEFAULT_FAULT_SEED
+from hauntgraph.models.evidence import RunManifest
 
 MAX_SEED = 2_147_483_647
 ID_PATTERN = r"^exe_[0-9A-Za-z]{26}$"
 RETEST_ID_PATTERN = r"^rtt_[0-9A-Za-z]{26}$"
 
 FIXTURE_NOTICE = "Laboratory fixture data from the Fault_Lab; not a real-world observation."
+
+
+def fixture_notice_for(is_fixture: bool) -> str | None:
+    """The ONE notice rule: present exactly when the stored execution row is a fixture.
+
+    ``is_fixture`` always comes from the trusted server-side execution row (never from
+    request input), so a real (non-fixture) execution is never labelled as laboratory data.
+    """
+    return FIXTURE_NOTICE if is_fixture else None
 
 
 class _Strict(BaseModel):
@@ -86,6 +96,7 @@ class ExecutionRef(BaseModel):
     is_fixture: bool
     contract_id: str
     contract_version: str
+    fixture_notice: str | None = None
 
 
 class ExecutionDetail(BaseModel):
@@ -103,7 +114,7 @@ class ExecutionDetail(BaseModel):
     #: arithmetically; ``accelerated``: accelerated laboratory clock; ``real_time``:
     #: wall clock; ``unknown``: not recorded (older stores). Display only.
     clock_backing: Literal["manual", "accelerated", "real_time", "unknown"] = "unknown"
-    fixture_notice: str = FIXTURE_NOTICE
+    fixture_notice: str | None = None
 
 
 class ClaimView(BaseModel):
@@ -164,8 +175,19 @@ class FindingView(BaseModel):
     note: str
 
 
+class ManifestView(RunManifest):
+    """``GET /executions/{id}/manifest``: the stored manifest plus the fixture label."""
+
+    is_fixture: bool
+    fixture_notice: str | None = None
+
+
 class EvidenceView(BaseModel):
     execution_id: str
+    #: From the execution row; covers claims, tool invocations and findings, which carry no
+    #: per-item flag (observations carry their own ``is_fixture``).
+    is_fixture: bool
+    fixture_notice: str | None = None
     claims: list[ClaimView]
     observations: list[ObservationView]
     tool_invocations: list[ToolInvocationView]
@@ -217,7 +239,7 @@ class VerdictView(BaseModel):
     evaluation_history: list[EvaluationHistoryEntry]
     alignment_history: list[AlignmentHistoryEntry]
     execution_findings: list[FindingView]
-    fixture_notice: str = FIXTURE_NOTICE
+    fixture_notice: str | None = None
 
 
 class FieldMatchView(BaseModel):
@@ -263,7 +285,7 @@ class FixRetestComparison(BaseModel):
     proof_requested_but_unverified: bool
     retest_outcome: str
     retest_gate_reason: str
-    fixture_notice: str = FIXTURE_NOTICE
+    fixture_notice: str | None = None
 
 
 # --- evidence graph and event timeline (Task 12.2) ----------------------------------
@@ -351,7 +373,7 @@ class GraphView(BaseModel):
     edges: list[GraphEdge]
     current: CurrentIds
     as_of: AsOfView | None = None
-    fixture_notice: str = FIXTURE_NOTICE
+    fixture_notice: str | None = None
 
 
 class EventFlags(BaseModel):
@@ -392,4 +414,4 @@ class EventsView(BaseModel):
     ordering: EventOrdering = EventOrdering()
     current: CurrentIds
     as_of: AsOfView | None = None
-    fixture_notice: str = FIXTURE_NOTICE
+    fixture_notice: str | None = None
