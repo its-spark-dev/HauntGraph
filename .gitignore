@@ -34,3 +34,6 @@ playwright/.cache/
 # OS / editor
 .DS_Store
 *.local
+
+# Demo video outputs (Task 19.3): preserved master, final exports, extracted frames
+video-out/

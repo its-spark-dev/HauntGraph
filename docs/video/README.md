@@ -13,8 +13,8 @@ as the working application.
 | Shot plan, narration script (357 words, 2.08 words/s), labels, ids, off-screen list | `docs/video/storyboard.md` |
 | Subtitle file of the narration, timed to the beats (sentence times are proportional estimates) | `docs/video/narration.srt` (committed) |
 | Paced silent capture of beats 1 to 8, 172 s | `frontend/e2e/video/arc_capture.capture.ts`, `frontend/playwright.video.config.ts` |
-| Silent master: 1920x1080, 30 fps constant, H.264 High, yuv420p, faststart, no audio, 172.07 s | `/tmp/hg-video/<timestamp>/hauntgraph-demo-silent-master.mp4` (latest: `/tmp/hg-video/2026-11-19T05-28-07-498Z/`; outside the repo, not committed) |
-| `make video-capture`, `make video-master`, `make video-mux NARRATION=<file>` | `Makefile`, `scripts/video/build_master.sh`, `scripts/video/mux_narration.sh` |
+| Silent master: 1920x1080, 30 fps constant, H.264 High, yuv420p, faststart, no audio, 172.07 s | `video-out/2026-11-19-silent-master/hauntgraph-demo-silent-master.mp4` (gitignored, preserved from `/tmp/hg-video/2026-11-19T05-28-07-498Z/`, which was left in place) |
+| `make video-capture`, `make video-master`, `make video-mux NARRATION=<file>`, `make video-check FILE=<mp4>` | `Makefile`, `scripts/video/build_master.sh`, `scripts/video/mux_narration.sh`, `scripts/video/check_final.sh` |
 
 Caption labels follow the page's own notice. The compare pages say "Recorded replay. ... Nothing
 is running", so captions there say RECORDED (never LIVE APP). The capture fails automatically if a
@@ -43,18 +43,69 @@ KIRO IDE ACTIVITY + NOT LIVE EDITING. The BEFORE run is labeled HISTORICAL SOURC
 - Beat 1 is unscrolled for about 7.5 s, then scrolls slightly; the key contradiction stays on screen.
 - Upload to YouTube and the public URL.
 
-### Remaining owner steps
+### Preserved master and integrity
 
-1. Read the narration in `docs/video/storyboard.md` aloud while watching the silent master and
-   time yourself (target 2:50 to 2:55; trim words rather than rushing).
-2. Record the narration (QuickTime Player, File > New Audio Recording, or similar) to a file.
-3. `make video-mux NARRATION=<your audio file>`. It checks the audio exists and fits the video
-   (total at most 2:55 plus 1 s), copies the video stream without re-encoding, encodes AAC
-   48 kHz stereo 192 kbps, and prints codec, resolution, fps, duration and audio presence. Output:
-   `hauntgraph-demo-final.mp4` next to the master.
-4. Watch the final MP4 end to end with sound in QuickTime and tick the checklist below.
-5. Upload (public or unlisted as the contest requires) and add the URL to the Devpost submission
-   (Task 20.5).
+The accepted silent master is kept in the gitignored `video-out/2026-11-19-silent-master/` (with
+`timings.json` and the beat PNGs). Confirm it is intact with `shasum -a 256`:
+
+```
+8697b58ae13abe8e7711bb6f793cff66b9d6c6e3e2893e33d4b107e9a8dfdd29  hauntgraph-demo-silent-master.mp4
+```
+
+### Owner workflow (macOS)
+
+1. **Prep.** Turn on Focus / Do Not Disturb so no notification sounds or banners appear. Put
+   headphones on. Use a quiet room.
+2. **Rehearse and time.** Open the silent master in QuickTime Player. Read the narration in
+   `docs/video/storyboard.md` aloud alongside it, with a stopwatch. Target 2:50 to 2:55 overall and
+   each beat inside its slot. Adjust pace, not content.
+
+   | beat | start | slot |
+   |---|---|---|
+   | 1 | 0:00 | 20 s |
+   | 2 | 0:20 | 14 s |
+   | 3 | 0:34 | 27 s |
+   | 4 | 1:01 | 17 s |
+   | 5 | 1:18 | 19 s |
+   | 6 | 1:37 | 34 s |
+   | 7 | 2:11 | 20 s |
+   | 8 | 2:31 | 21 s |
+
+3. **Record.** In QuickTime Player choose File > New Audio Recording, pick your microphone from the
+   arrow next to the record button, set Quality to Maximum, press record, start the silent master
+   playback in sync (or use a spoken or silent count-in), and read the script. Save with File > Save
+   as `narration.m4a`, outside the repo or in `video-out/`. Alternative: Voice Memos, then share or
+   export the m4a. Trim leading silence with QuickTime Edit > Trim so the first word lands at 0:00.
+   The recording starts when you start talking at the beat 1 start, so trim to that point.
+4. **Mux.** `make video-mux NARRATION=/path/to/narration.m4a`. It rejects a missing file, a file
+   with no audio stream, names containing `REHEARSAL-TTS`, narration longer than the video, and
+   totals above 2:55 plus 1 s. It copies the video stream, encodes AAC 48 kHz stereo 192 kbps (narration shorter
+   than the video is padded with silence), writes `video-out/final/hauntgraph-demo-<timestamp>.mp4`
+   without overwriting anything, and prints the ffprobe summary and the SHA-256. Override the
+   master with `MASTER=<mp4>`.
+5. **Validate.** `make video-check FILE=video-out/final/<file>.mp4`. It checks container, faststart,
+   H.264 High yuv420p 1920x1080 at constant 30 fps, AAC 48 kHz stereo, duration (warn above 175 s),
+   audio length within 1 s of the video, extracts one frame per beat to `video-out/final/<name>-frames/`,
+   and prints `volumedetect` and `silencedetect` hints. This is a structural check and a hint, NOT
+   a replacement for watching the video with sound.
+6. **Review by real playback.** Watch the final MP4 end to end with sound in QuickTime, and once in
+   a browser. Checklist:
+   - Narration is intelligible.
+   - Narration is in sync with each beat.
+   - Labels (RECORDED, FIXTURE DATA, HISTORICAL SOURCE RE-EXECUTED TODAY, RECORDED KIRO IDE
+     ACTIVITY) are visible and not contradicted by the narration.
+   - The contradiction (reported SUCCESS beside VIOLATION) is visible early.
+   - No personal information appears.
+   - Duration is 3:00 or less.
+7. **Report back** the output path, the `make video-check` output and the checklist result so Task
+   19.3 can be closed. Then upload to YouTube (unlisted or public, the owner decides) and record
+   the URL in `SUBMISSION/devpost-draft.md` only after the review.
+
+#### If the narration runs long
+
+Trim words in the over-long beats (the word counts per beat are in `docs/video/storyboard.md`)
+rather than rushing. Never speed the video up beyond 1.0x, and never cut the disclosures in beats 6
+and 8 (recorded Kiro episode, not live editing; the control stays unverified).
 
 Tooling note: ffmpeg 9.0.2 was installed with Homebrew (`brew install ffmpeg`) because
 Playwright's bundled ffmpeg has no H.264 encoder. `brew uninstall ffmpeg` reverses it.
@@ -65,7 +116,7 @@ Playwright's bundled ffmpeg has no H.264 encoder. `brew uninstall ffmpeg` revers
 make setup            # first time only (backend venv + npm ci)
 cd frontend && npx playwright install chromium   # first time only
 make video-capture    # about 3 minutes of capture plus a few seconds of setup
-make video-master     # needs ffmpeg; builds the silent MP4 from the latest capture
+make video-master     # needs ffmpeg; builds a new silent MP4 into video-out/<capture>-silent-master/
 ```
 
 Output goes to `/tmp/hg-video/<timestamp>/`: `video/*.webm`, `beat-N-*.png`, `timings.json`.

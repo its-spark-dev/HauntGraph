@@ -184,11 +184,16 @@ video-capture: ## Record the silent paced demo capture draft (about 4 min; write
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
 	@cd "$(FRONTEND)" && npx playwright test -c playwright.video.config.ts
 
-# ---- Task 19.3: narration-ready silent master and owner narration mux (outputs stay under /tmp/hg-video/) ----
-.PHONY: video-master video-mux
-video-master: ## Build the silent 1080p30 H.264 master from the latest capture (needs ffmpeg)
+# ---- Task 19.3: silent master, narration mux, final check (outputs under gitignored video-out/) ----
+MASTER ?= video-out/2026-11-19-silent-master/hauntgraph-demo-silent-master.mp4
+.PHONY: video-master video-mux video-check
+video-master: ## Build a new silent 1080p30 H.264 master from the latest capture into video-out/ (needs ffmpeg)
 	@bash scripts/video/build_master.sh
 
-video-mux: ## Mux owner narration into the master: make video-mux NARRATION=<audio file>
-	@test -n "$(NARRATION)" || { echo "usage: make video-mux NARRATION=<audio file>"; exit 2; }
-	@bash scripts/video/mux_narration.sh "$(NARRATION)"
+video-mux: ## Mux owner narration into the master: make video-mux NARRATION=<audio> [MASTER=<mp4>]
+	@test -n "$(NARRATION)" || { echo "usage: make video-mux NARRATION=<audio file> [MASTER=<silent master mp4>]"; exit 2; }
+	@bash scripts/video/mux_narration.sh "$(NARRATION)" "$(MASTER)"
+
+video-check: ## Validate a final export: make video-check FILE=<mp4>
+	@test -n "$(FILE)" || { echo "usage: make video-check FILE=<final mp4>"; exit 2; }
+	@bash scripts/video/check_final.sh "$(FILE)"
