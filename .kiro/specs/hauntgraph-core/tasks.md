@@ -404,7 +404,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 11.1, 10.1
     - _Requirements: R11_
-  - [-] 20.2 Clean-clone reproduction and 3-minute E2E gates in CI
+  - [ ] 20.2 Clean-clone reproduction and 3-minute E2E gates in CI
     - CI runs the documented clean-clone setup to a returned verdict and the full three-minute arc E2E as blocking gates
     - **Completion check (RELEASE GATE):** `clean_clone_repro_gate` and `three_minute_arc_gate` pass in CI
     - **Priority:** P0
