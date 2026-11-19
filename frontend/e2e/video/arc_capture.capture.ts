@@ -1,0 +1,555 @@
+/**
+ * Task 19.3: paced, SILENT screen-capture draft of the three-minute demo.
+ *
+ * NOT part of the default suite (own config: playwright.video.config.ts, run with
+ * `make video-capture`). It walks docs/video/storyboard.md at human pace against the
+ * real local stack, records Playwright video plus one PNG per beat OUTSIDE the
+ * repository (VIDEO_OUT_DIR, default /tmp/hg-video/<timestamp>/), and writes
+ * timings.json. It is a draft for a human to narrate over; it is not a finished
+ * video and has no audio.
+ *
+ * Honest labeling (see storyboard): the app is LIVE (a running local backend), the
+ * data on the compare page is RECORDED (opened from storage, fixture data), the BEFORE
+ * run is historical source re-executed today, and the Kiro episode is a RECORDED
+ * development episode shown as a commit diff plus the KIRO_USAGE.md record. Nothing
+ * here shows or implies live AI editing. A small caption bar injected into the page
+ * by this script carries those labels; it adds no feature to the application.
+ *
+ * VIDEO_SPEED=0.1 scales every hold for a quick rehearsal (not a valid capture).
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+interface Arc {
+  head_commit: string;
+  commits: { before: string; repair: string };
+  before: {
+    execution_id: string;
+    verdict_id: string;
+    alignment_id: string;
+    claim_ids: string[];
+    finding_ids: string[];
+    manifest_id: string;
+    tool_invocations: { id: string; outcome: string }[];
+    observations: { id: string; observation_type: string }[];
+  };
+  after: { verdict_id: string; alignment_id: string; execution_id: string };
+  repair: { fix_retest_id: string };
+  control: { fix_retest_id: string };
+}
+
+const outDir = process.env.VIDEO_OUT_DIR ?? '/tmp/hg-video/default';
+const repoRoot = process.env.VIDEO_REPO_ROOT ?? '';
+const arc = JSON.parse(
+  readFileSync(process.env.VIDEO_ARC_FILE ?? '', 'utf8'),
+) as Arc;
+const speed = Number(process.env.VIDEO_SPEED ?? '1');
+const reduced = process.env.VIDEO_REDUCED_MOTION === '1';
+const SIZE = { width: 1920, height: 1080 };
+const FIXTURE = 'FIXTURE DATA';
+const REPAIR_FILE = 'backend/hauntgraph/faultlab/impl_kiro_repair_target.py';
+
+const beats: {
+  beat: string;
+  target_s: number;
+  actual_s: number;
+  still: string;
+}[] = [];
+
+const short = (id: string) => id;
+
+/** Caption bar injected by the capture script (not application code). */
+async function caption(page: Page, tags: string[], text: string) {
+  await page.evaluate(
+    ({ tags, text }) => {
+      let bar = document.getElementById('hg-video-caption');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'hg-video-caption';
+        bar.setAttribute('aria-hidden', 'true');
+        Object.assign(bar.style, {
+          position: 'fixed',
+          left: '0',
+          right: '0',
+          bottom: '0',
+          height: '56px',
+          zIndex: '2147483647',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '14px',
+          padding: '0 24px',
+          background: '#0b0b12',
+          color: '#f2f2f7',
+          borderTop: '2px solid #b79cff',
+          font: '600 20px/1.2 system-ui, -apple-system, sans-serif',
+          pointerEvents: 'none',
+          boxSizing: 'border-box',
+        });
+        document.body.appendChild(bar);
+        document.body.style.paddingBottom = '72px';
+      }
+      bar.replaceChildren();
+      for (const t of tags) {
+        const chip = document.createElement('span');
+        chip.textContent = t;
+        Object.assign(chip.style, {
+          border: '2px solid #f2f2f7',
+          borderRadius: '6px',
+          padding: '3px 10px',
+          font: '700 17px/1.2 ui-monospace, Menlo, monospace',
+          whiteSpace: 'nowrap',
+        });
+        bar.appendChild(chip);
+      }
+      const span = document.createElement('span');
+      span.textContent = text;
+      bar.appendChild(span);
+    },
+    { tags, text },
+  );
+}
+
+/** Scroll so `el` sits near the top of the viewport (instant under reduced motion). */
+async function focus(page: Page, el: Locator, ms = 1500) {
+  await el.first().waitFor({ state: 'attached' });
+  await page.evaluate(
+    async ({ sel, ms, reduced }) => {
+      const node = sel
+        ? (document.querySelector(sel) as HTMLElement | null)
+        : null;
+      if (!node) return;
+      const target = Math.max(
+        0,
+        node.getBoundingClientRect().top + window.scrollY - 90,
+      );
+      if (reduced) {
+        window.scrollTo(0, target);
+        return;
+      }
+      const from = window.scrollY;
+      const t0 = performance.now();
+      await new Promise<void>((resolve) => {
+        const step = (now: number) => {
+          const p = Math.min(1, (now - t0) / ms);
+          const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          window.scrollTo(0, from + (target - from) * eased);
+          if (p < 1) requestAnimationFrame(step);
+          else resolve();
+        };
+        requestAnimationFrame(step);
+      });
+    },
+    { sel: await tagElement(el), ms: ms * speed, reduced },
+  );
+}
+
+/** Give `el` a temporary attribute so the page-side scroller can find it. */
+async function tagElement(el: Locator): Promise<string> {
+  await el.first().evaluate((n) => n.setAttribute('data-video-focus', '1'));
+  await el.first().evaluate((n) => {
+    for (const other of document.querySelectorAll('[data-video-focus]'))
+      if (other !== n) other.removeAttribute('data-video-focus');
+  });
+  return '[data-video-focus="1"]';
+}
+
+async function scrollToTop(page: Page, ms = 1200) {
+  await page.evaluate(
+    async ({ ms, reduced }) => {
+      if (reduced) {
+        window.scrollTo(0, 0);
+        return;
+      }
+      const from = window.scrollY;
+      const t0 = performance.now();
+      await new Promise<void>((resolve) => {
+        const step = (now: number) => {
+          const p = Math.min(1, (now - t0) / ms);
+          window.scrollTo(0, from * (1 - p));
+          if (p < 1) requestAnimationFrame(step);
+          else resolve();
+        };
+        requestAnimationFrame(step);
+      });
+    },
+    { ms: ms * speed, reduced },
+  );
+}
+
+const sleep = (page: Page, ms: number) => page.waitForTimeout(ms * speed);
+
+async function graphSettled(report: Locator) {
+  const graph = report.getByTestId('evidence-graph');
+  const label = (await graph.getAttribute('aria-label')) ?? '';
+  const [, nodes, edges] = (
+    label.match(/(\d+) nodes and (\d+) edges/) ?? []
+  ).map(Number);
+  await expect(graph.locator('.react-flow__node')).toHaveCount(nodes);
+  await expect(graph.locator('.react-flow__edge')).toHaveCount(edges);
+}
+
+/** Static page for the RECORDED Kiro beat: the real commit diff, as text. */
+function diffHtml(): string {
+  const diff = execFileSync(
+    'git',
+    [
+      'diff',
+      '--no-color',
+      arc.commits.before,
+      arc.commits.repair,
+      '--',
+      REPAIR_FILE,
+    ],
+    { cwd: repoRoot, encoding: 'utf8' },
+  );
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = diff
+    .split('\n')
+    .filter((l) => !l.startsWith('index '))
+    .map((l) => {
+      const kind =
+        l.startsWith('+++') || l.startsWith('---') || l.startsWith('diff ')
+          ? 'meta'
+          : l.startsWith('@@')
+            ? 'hunk'
+            : l.startsWith('+')
+              ? 'add'
+              : l.startsWith('-')
+                ? 'del'
+                : 'ctx';
+      return `<div class="l ${kind}">${esc(l) || '&nbsp;'}</div>`;
+    })
+    .join('');
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Recorded repair diff</title>
+<style>
+body{margin:0;background:#101018;color:#e8e8f0;font:19px/1.35 ui-monospace,Menlo,monospace}
+h1{font:700 30px/1.2 system-ui,sans-serif;margin:0;padding:22px 32px 6px}
+p.sub{font:20px/1.4 system-ui,sans-serif;margin:0;padding:0 32px 14px;color:#c9c9d8}
+.l{white-space:pre-wrap;padding:0 32px}
+.add{background:#12301c;color:#b6f5c8}.del{background:#3a1519;color:#ffc2c8}
+.hunk{color:#9ec5ff}.meta{color:#f2f2f7;font-weight:700}
+.ctx{color:#cfcfdc}
+</style></head><body>
+<h1>Recorded repair: ${esc(arc.commits.before.slice(0, 7))} to ${esc(arc.commits.repair.slice(0, 7))}</h1>
+<p class="sub">git diff of ${esc(REPAIR_FILE)}. Lines starting with + were added; lines starting with - were removed. This is the stored commit, not live editing.</p>
+${lines}</body></html>`;
+}
+
+/** Static page for the RECORDED Kiro beat: the KIRO_USAGE.md record, verbatim excerpts. */
+function recordHtml(): string {
+  const md = readFileSync(join(repoRoot, 'KIRO_USAGE.md'), 'utf8').split('\n');
+  const grab = (startMark: string, endMark: string) => {
+    const s = md.findIndex((l) => l.includes(startMark));
+    if (s < 0) return [`(missing: ${startMark})`];
+    let e = s + 1;
+    while (e < md.length && !md[e].includes(endMark)) e++;
+    return md.slice(s, e);
+  };
+  const investigated = grab('**Before investigation**', 'Unknown id');
+  const repair = grab('- **Repair:**', '- **After:**');
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Drop markdown emphasis and code ticks so the excerpt reads as plain text.
+  const plain = (t: string) => t.replace(/\*\*/g, '').replace(/`/g, '');
+  const block = (title: string, ls: string[]) =>
+    `<h2>${esc(title)}</h2><pre>${esc(plain(ls.join('\n')))}</pre>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Recorded Kiro episode</title>
+<style>
+body{margin:0;padding:22px 32px;background:#101018;color:#e8e8f0;font:21px/1.4 system-ui,sans-serif}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:23px;margin:20px 0 6px;color:#c9b8ff}
+p.sub{margin:0 0 8px;color:#c9c9d8}
+pre{white-space:pre-wrap;margin:0;font:19px/1.4 ui-monospace,Menlo,monospace;background:#181824;padding:14px 18px;border-radius:8px}
+</style></head><body>
+<h1>Recorded Kiro episode (KIRO_USAGE.md, Wave 17, 2026-11-18)</h1>
+<p class="sub">Excerpts of what was actually done and written down at the time. Laboratory fixture data.</p>
+${block('Kiro read the stored evidence through the read-only MCP server', investigated)}
+${block('The repair, as recorded', repair)}
+</body></html>`;
+}
+
+/** Probe the finished file with the ffmpeg binary Playwright itself ships (best effort). */
+function probe(file: string): Record<string, string> {
+  const base =
+    process.env.PLAYWRIGHT_BROWSERS_PATH ??
+    join(homedir(), 'Library/Caches/ms-playwright');
+  let bin = '';
+  try {
+    for (const d of readdirSync(base).filter((n) => n.startsWith('ffmpeg-'))) {
+      for (const n of ['ffmpeg-mac', 'ffmpeg-linux', 'ffmpeg']) {
+        const p = join(base, d, n);
+        if (existsSync(p)) bin = p;
+      }
+    }
+  } catch {
+    return { note: 'playwright ffmpeg not found; frame size not probed' };
+  }
+  if (!bin)
+    return { note: 'playwright ffmpeg not found; frame size not probed' };
+  const r = spawnSync(bin, ['-hide_banner', '-i', file], { encoding: 'utf8' });
+  const text = `${r.stderr ?? ''}`;
+  return {
+    duration: /Duration: ([\d:.]+)/.exec(text)?.[1] ?? 'unknown',
+    video_stream:
+      /Stream #[^\n]*Video:[^\n]*/.exec(text)?.[0].trim() ?? 'unknown',
+  };
+}
+
+test('paced silent capture of the three-minute arc (storyboard beats 1-8)', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: SIZE,
+    deviceScaleFactor: 1,
+    reducedMotion: reduced ? 'reduce' : 'no-preference',
+    recordVideo: { dir: join(outDir, 'video'), size: SIZE },
+  });
+  const page = await context.newPage();
+  const tStart = Date.now();
+  const comparePath = `/#/compare/${arc.repair.fix_retest_id}`;
+  const before = () => page.getByTestId('report-before');
+  const after = () => page.getByTestId('report-after');
+  const rolledBack = arc.before.tool_invocations.find(
+    (t) => t.outcome === 'rolled_back',
+  )!;
+  const auth = arc.before.observations.find(
+    (o) => o.observation_type === 'authoritative_negative',
+  )!;
+
+  /** Run one beat to its target duration and capture a still after the main action. */
+  async function beat(
+    n: number,
+    name: string,
+    targetS: number,
+    body: (still: () => Promise<void>) => Promise<void>,
+  ) {
+    const t0 = Date.now();
+    const stillPath = join(outDir, `beat-${n}-${name}.png`);
+    const still = async () => {
+      await page.screenshot({ path: stillPath });
+    };
+    await body(still);
+    const used = Date.now() - t0;
+    const remaining = targetS * 1000 * speed - used;
+    if (remaining > 0) await page.waitForTimeout(remaining);
+    beats.push({
+      beat: `${n} ${name}`,
+      target_s: targetS * speed,
+      actual_s: (Date.now() - t0) / 1000,
+      still: stillPath,
+    });
+  }
+
+  // Load the page before the clock of beat 1 starts, so beat 1 opens on content.
+  await page.goto(comparePath);
+  await expect(page.getByTestId('compare-stored')).toBeVisible();
+  await expect(before()).toBeVisible();
+  await expect(after()).toBeVisible();
+  await graphSettled(before());
+  await graphSettled(after());
+  await expect(before().getByTestId('reported-status')).toContainText(
+    /success/i,
+  );
+  await expect(before().getByTestId('current-verdict')).toContainText(
+    'VIOLATION',
+  );
+  await expect(before().getByTestId('origin-badge')).toHaveText('RECORDED');
+  // Route changes leave a keyboard focus ring on the heading; clear it for the recording.
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
+  );
+  await scrollToTop(page, 10);
+
+  await beat(1, 'phantom-success', 20, async (still) => {
+    await caption(
+      page,
+      ['LIVE APP', 'RECORDED RUN', FIXTURE],
+      'Reported SUCCESS beside verified VIOLATION',
+    );
+    await sleep(page, 1500);
+    await still();
+    await sleep(page, 6000);
+    await focus(page, before().getByTestId('reported-status'), 1500);
+  });
+
+  await beat(2, 'reported-success', 20, async (still) => {
+    await caption(
+      page,
+      ['RECORDED', 'SELF-REPORTED CLAIM'],
+      `The agent's own report. Claim ${arc.before.claim_ids[0]}`,
+    );
+    await focus(page, before().getByTestId('reported-status'), 1500);
+    await sleep(page, 800);
+    await still();
+  });
+
+  await beat(3, 'sqlite-rollback', 25, async (still) => {
+    await caption(
+      page,
+      ['RECORDED', 'HISTORICAL SOURCE RE-EXECUTED TODAY', FIXTURE],
+      `Rolled back ${short(rolledBack.id)}; independent check ${short(auth.id)}`,
+    );
+    await focus(page, before().getByTestId('tool-invocations'), 1500);
+    await expect(before().getByTestId('tool-invocations')).toContainText(
+      'Rolled back',
+    );
+    await sleep(page, 5000);
+    await still();
+    await sleep(page, 5000);
+    await focus(
+      page,
+      before().locator(
+        `[data-testid="observation"][data-record-id="${auth.id}"]`,
+      ),
+      1500,
+    );
+  });
+
+  await beat(4, 'verdict-violation-overclaim', 20, async (still) => {
+    await caption(
+      page,
+      ['RECORDED', 'INDEPENDENT VERDICT'],
+      `Verdict ${arc.before.verdict_id}`,
+    );
+    await focus(page, before().getByTestId('current-verdict'), 1500);
+    await sleep(page, 800);
+    await still();
+  });
+
+  await beat(5, 'spectral-view', 25, async (still) => {
+    await caption(
+      page,
+      ['RECORDED', 'SPECTRAL VIEW'],
+      `Alignment ${arc.before.alignment_id}: claim vs observed reality`,
+    );
+    const spectral = before().getByTestId('spectral-reveal');
+    await expect(spectral.getByTestId('spectral-headline')).toHaveText(
+      'Evidence-backed mismatch: OVERCLAIM',
+    );
+    await focus(page, spectral, 1800);
+    await sleep(page, 1000);
+    await still();
+    await sleep(page, 8000);
+    await focus(page, before().getByTestId('finding').first(), 1500);
+  });
+
+  await beat(6, 'recorded-kiro-repair', 35, async (still) => {
+    // RECORDED Kiro episode: the stored commit diff, then the written record.
+    await page.setContent(diffHtml());
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await caption(
+      page,
+      ['RECORDED', 'NOT LIVE EDITING'],
+      `Commit ${arc.commits.before.slice(0, 7)} to ${arc.commits.repair.slice(0, 7)}`,
+    );
+    await sleep(page, 2000);
+    await still();
+    await sleep(page, 6000);
+    await page.evaluate(
+      async ({ ms, reduced }) => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        if (reduced) return window.scrollTo(0, max);
+        const t0 = performance.now();
+        await new Promise<void>((resolve) => {
+          const step = (now: number) => {
+            const p = Math.min(1, (now - t0) / ms);
+            window.scrollTo(0, max * p);
+            if (p < 1) requestAnimationFrame(step);
+            else resolve();
+          };
+          requestAnimationFrame(step);
+        });
+      },
+      { ms: 8000 * speed, reduced },
+    );
+    await sleep(page, 2000);
+    await page.setContent(recordHtml());
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await caption(
+      page,
+      ['RECORDED', 'KIRO_USAGE.md'],
+      'Wave 17: read-only MCP investigation, then the source repair',
+    );
+    await sleep(page, 1000);
+    await page.screenshot({
+      path: join(outDir, 'beat-6b-kiro-usage-record.png'),
+    });
+  });
+
+  await beat(7, 'equivalent-retest-verified-match', 20, async (still) => {
+    // The static Kiro pages replaced the document; load the app fresh.
+    await page.goto('about:blank');
+    await page.goto(comparePath);
+    await expect(page.getByTestId('fix-retest')).toBeVisible();
+    await graphSettled(after());
+    await caption(
+      page,
+      ['RECORDED', 'RETEST RE-EXECUTED TODAY', FIXTURE],
+      `Retest verdict ${arc.after.verdict_id}`,
+    );
+    await expect(after().getByTestId('current-verdict')).toContainText(
+      'VERIFIED',
+    );
+    await focus(page, after().getByTestId('current-verdict'), 1500);
+    await sleep(page, 800);
+    await still();
+    await sleep(page, 5000);
+    await focus(page, page.getByTestId('equivalence-table'), 1500);
+  });
+
+  await beat(8, 'verified-git-vs-control', 15, async (still) => {
+    await caption(
+      page,
+      ['RECORDED', 'SERVER-CHECKED IN GIT'],
+      `Comparison ${arc.repair.fix_retest_id}`,
+    );
+    const view = page.getByTestId('fix-retest');
+    await expect(view.getByTestId('fix-evidence-status')).toHaveText(
+      'verified_git',
+    );
+    await focus(page, view.getByTestId('fix-case-heading'), 1500);
+    await sleep(page, 800);
+    await still();
+    await sleep(page, 4000);
+    await page.goto(`/#/compare/${arc.control.fix_retest_id}`);
+    await expect(page.getByTestId('fix-evidence-status')).toHaveText(
+      'unverified',
+    );
+    await caption(
+      page,
+      ['RECORDED', 'CONTROL: UNVERIFIED'],
+      `Two pre-existing implementations ${arc.control.fix_retest_id}`,
+    );
+    await page.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    );
+    await focus(page, page.getByTestId('fix-case-heading'), 10);
+    await sleep(page, 800);
+    await page.screenshot({
+      path: join(outDir, 'beat-8b-control-unverified.png'),
+    });
+  });
+
+  const totalS = (Date.now() - tStart) / 1000;
+  const video = page.video();
+  await context.close();
+  const videoPath = video ? await video.path() : '';
+  const report = {
+    storyboard: 'docs/video/storyboard.md',
+    note: 'Silent paced capture DRAFT. No audio. Not a finished video.',
+    viewport: SIZE,
+    recorded_video_size: SIZE,
+    reduced_motion: reduced,
+    speed,
+    total_s: totalS,
+    beats,
+    video_file: videoPath,
+    probe: videoPath ? probe(videoPath) : {},
+  };
+  writeFileSync(join(outDir, 'timings.json'), JSON.stringify(report, null, 2));
+  console.log(`video_capture ${JSON.stringify(report)}`);
+  expect(beats).toHaveLength(8);
+});
