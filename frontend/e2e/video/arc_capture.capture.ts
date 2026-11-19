@@ -8,10 +8,12 @@
  * timings.json. It is a draft for a human to narrate over; it is not a finished
  * video and has no audio.
  *
- * Honest labeling (see storyboard): the app is LIVE (a running local backend), the
- * data on the compare page is RECORDED (opened from storage, fixture data), the BEFORE
- * run is historical source re-executed today, and the Kiro episode is a RECORDED
- * development episode shown as a commit diff plus the KIRO_USAGE.md record. Nothing
+ * Honest labeling (see storyboard): the compare page carries its own "Recorded replay"
+ * notice ("Nothing is running"), so its captions say RECORDED, never LIVE APP; caption()
+ * fails the capture if a caption claims LIVE while that notice is shown (or claims
+ * RECORDED beside a "Live run" notice). The BEFORE run is historical source
+ * re-executed today, and the Kiro episode is RECORDED KIRO IDE ACTIVITY shown as a
+ * commit diff plus the KIRO_USAGE.md record. Nothing
  * here shows or implies live AI editing. A small caption bar injected into the page
  * by this script carries those labels; it adds no feature to the application.
  *
@@ -55,14 +57,49 @@ const REPAIR_FILE = 'backend/hauntgraph/faultlab/impl_kiro_repair_target.py';
 const beats: {
   beat: string;
   target_s: number;
+  start_offset_s: number;
   actual_s: number;
   still: string;
 }[] = [];
 
 const short = (id: string) => id;
 
+const captionChecks: { tags: string[]; notices: string[] }[] = [];
+
 /** Caption bar injected by the capture script (not application code). */
 async function caption(page: Page, tags: string[], text: string) {
+  await captionBar(page, tags, text);
+  // Label consistency: a caption must never contradict the page's own notice.
+  const notices = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('aside.hg-notice')).map(
+      (n) => n.getAttribute('data-kind') ?? '',
+    ),
+  );
+  const isApp = await page.evaluate(
+    () => document.getElementById('root') !== null,
+  );
+  captionChecks.push({ tags, notices });
+  const claimsLive = tags.some((t) => /\bLIVE\b/i.test(t));
+  const claimsRecorded = tags.some((t) => /^RECORDED\b/i.test(t));
+  if (claimsLive && notices.includes('recorded-replay'))
+    throw new Error(
+      `Caption [${tags.join(' | ')}] claims LIVE but the page shows the "Recorded replay" notice`,
+    );
+  if (claimsRecorded && notices.includes('live-run'))
+    throw new Error(
+      `Caption [${tags.join(' | ')}] claims RECORDED but the page shows the "Live run" notice`,
+    );
+  if (
+    isApp &&
+    page.url().includes('#/compare/') &&
+    !notices.includes('recorded-replay')
+  )
+    throw new Error(
+      `Compare page shows no "Recorded replay" notice; caption [${tags.join(' | ')}] cannot be verified`,
+    );
+}
+
+async function captionBar(page: Page, tags: string[], text: string) {
   await page.evaluate(
     ({ tags, text }) => {
       let bar = document.getElementById('hg-video-caption');
@@ -338,6 +375,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     beats.push({
       beat: `${n} ${name}`,
       target_s: targetS * speed,
+      start_offset_s: (t0 - tStart) / 1000,
       actual_s: (Date.now() - t0) / 1000,
       still: stillPath,
     });
@@ -366,7 +404,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
   await beat(1, 'phantom-success', 20, async (still) => {
     await caption(
       page,
-      ['LIVE APP', 'RECORDED RUN', FIXTURE],
+      ['RECORDED', FIXTURE],
       'Reported SUCCESS beside verified VIOLATION',
     );
     await sleep(page, 1500);
@@ -375,7 +413,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await focus(page, before().getByTestId('reported-status'), 1500);
   });
 
-  await beat(2, 'reported-success', 20, async (still) => {
+  await beat(2, 'reported-success', 14, async (still) => {
     await caption(
       page,
       ['RECORDED', 'SELF-REPORTED CLAIM'],
@@ -386,7 +424,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await still();
   });
 
-  await beat(3, 'sqlite-rollback', 25, async (still) => {
+  await beat(3, 'sqlite-rollback', 27, async (still) => {
     await caption(
       page,
       ['RECORDED', 'HISTORICAL SOURCE RE-EXECUTED TODAY', FIXTURE],
@@ -408,7 +446,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     );
   });
 
-  await beat(4, 'verdict-violation-overclaim', 20, async (still) => {
+  await beat(4, 'verdict-violation-overclaim', 17, async (still) => {
     await caption(
       page,
       ['RECORDED', 'INDEPENDENT VERDICT'],
@@ -419,7 +457,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await still();
   });
 
-  await beat(5, 'spectral-view', 25, async (still) => {
+  await beat(5, 'spectral-view', 19, async (still) => {
     await caption(
       page,
       ['RECORDED', 'SPECTRAL VIEW'],
@@ -432,17 +470,17 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await focus(page, spectral, 1800);
     await sleep(page, 1000);
     await still();
-    await sleep(page, 8000);
+    await sleep(page, 6000);
     await focus(page, before().getByTestId('finding').first(), 1500);
   });
 
-  await beat(6, 'recorded-kiro-repair', 35, async (still) => {
+  await beat(6, 'recorded-kiro-repair', 34, async (still) => {
     // RECORDED Kiro episode: the stored commit diff, then the written record.
     await page.setContent(diffHtml());
     await page.evaluate(() => window.scrollTo(0, 0));
     await caption(
       page,
-      ['RECORDED', 'NOT LIVE EDITING'],
+      ['RECORDED KIRO IDE ACTIVITY', 'NOT LIVE EDITING'],
       `Commit ${arc.commits.before.slice(0, 7)} to ${arc.commits.repair.slice(0, 7)}`,
     );
     await sleep(page, 2000);
@@ -470,7 +508,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await page.evaluate(() => window.scrollTo(0, 0));
     await caption(
       page,
-      ['RECORDED', 'KIRO_USAGE.md'],
+      ['RECORDED KIRO IDE ACTIVITY', 'KIRO_USAGE.md'],
       'Wave 17: read-only MCP investigation, then the source repair',
     );
     await sleep(page, 1000);
@@ -500,7 +538,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await focus(page, page.getByTestId('equivalence-table'), 1500);
   });
 
-  await beat(8, 'verified-git-vs-control', 15, async (still) => {
+  await beat(8, 'verified-git-vs-control', 21, async (still) => {
     await caption(
       page,
       ['RECORDED', 'SERVER-CHECKED IN GIT'],
@@ -548,6 +586,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     beats,
     video_file: videoPath,
     probe: videoPath ? probe(videoPath) : {},
+    caption_checks: captionChecks,
   };
   writeFileSync(join(outDir, 'timings.json'), JSON.stringify(report, null, 2));
   console.log(`video_capture ${JSON.stringify(report)}`);

@@ -1,0 +1,135 @@
+1
+00:00:00,800 --> 00:00:05,346
+AI agents often say a task worked when it did not.
+
+2
+00:00:05,396 --> 00:00:07,434
+I call that Phantom Success.
+
+3
+00:00:07,484 --> 00:00:11,612
+This is HauntGraph, a local build, showing recorded laboratory data.
+
+4
+00:00:11,662 --> 00:00:14,537
+On the left, an agent reports success.
+
+5
+00:00:14,587 --> 00:00:19,550
+On the right, an independent check of the database says the opposite.
+
+6
+00:00:20,800 --> 00:00:24,163
+Here is what the agent told us: success.
+
+7
+00:00:24,213 --> 00:00:28,003
+HauntGraph stores that as a claim, not as proof.
+
+8
+00:00:28,053 --> 00:00:33,550
+The agent grades its own work, so its word never decides the result.
+
+9
+00:00:34,800 --> 00:00:38,309
+The agent tried to save a report once.
+
+10
+00:00:38,359 --> 00:00:43,202
+The database rolled that write back, and the agent never retried.
+
+11
+00:00:43,252 --> 00:00:51,209
+A separate checker, which the agent cannot influence, looked in the SQLite database and found no committed row.
+
+12
+00:00:51,259 --> 00:00:57,881
+This run is the original buggy source, run again today, so it replays the bug.
+
+13
+00:00:57,931 --> 00:01:00,550
+It is not the first run.
+
+14
+00:01:01,800 --> 00:01:06,397
+The verdict comes only from what the checker saw: VIOLATION.
+
+15
+00:01:06,447 --> 00:01:09,650
+Then we compare it to the claim.
+
+16
+00:01:09,700 --> 00:01:15,691
+The agent said success, the evidence says violation, so the alignment is OVERCLAIM.
+
+17
+00:01:15,741 --> 00:01:17,550
+That is Phantom Success.
+
+18
+00:01:18,800 --> 00:01:23,836
+The Spectral View puts the claim over the observed reality.
+
+19
+00:01:23,886 --> 00:01:34,516
+Every item below is a stored record you can open by id: the observations, the finding, and the condition they support.
+
+20
+00:01:34,566 --> 00:01:36,550
+Nothing here is guessed.
+
+21
+00:01:37,800 --> 00:01:40,687
+Now the part that already happened.
+
+22
+00:01:40,737 --> 00:01:49,989
+During development, Kiro read this evidence through HauntGraph's read-only MCP server, and the code was repaired in one commit.
+
+23
+00:01:50,039 --> 00:01:53,905
+This is the recorded diff, not live editing.
+
+24
+00:01:53,955 --> 00:01:58,801
+The old code made one attempt and ignored the result.
+
+25
+00:01:58,851 --> 00:02:02,717
+The repaired code checks each attempt and retries.
+
+26
+00:02:02,767 --> 00:02:10,550
+The write-up in the repository also lists what was not verified, like the automatic save hook.
+
+27
+00:02:11,800 --> 00:02:17,305
+We ran the repaired code under the same task, contract, inputs and fault.
+
+28
+00:02:17,355 --> 00:02:26,277
+The first attempt still fails, because the fault is still injected, but now the agent retries and the second attempt commits.
+
+29
+00:02:26,327 --> 00:02:28,414
+The checker finds the row.
+
+30
+00:02:28,464 --> 00:02:30,550
+VERIFIED, and the claim matches.
+
+31
+00:02:31,800 --> 00:02:37,600
+The server confirmed in Git that the source changed, so this is verified_git.
+
+32
+00:02:37,650 --> 00:02:41,200
+Older implementations never checked in Git stay unverified.
+
+33
+00:02:41,250 --> 00:02:44,800
+Outcome verification already exists elsewhere, for example StateProof.
+
+34
+00:02:44,850 --> 00:02:51,550
+HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair.

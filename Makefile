@@ -183,3 +183,12 @@ ci: ## Run what CI runs: backend, frontend, then release gates
 video-capture: ## Record the silent paced demo capture draft (about 4 min; writes to /tmp/hg-video/<timestamp>/)
 	@test -x "$(VENV_PY)" || { echo "ERROR: backend venv missing; run 'make setup' first"; exit 1; }
 	@cd "$(FRONTEND)" && npx playwright test -c playwright.video.config.ts
+
+# ---- Task 19.3: narration-ready silent master and owner narration mux (outputs stay under /tmp/hg-video/) ----
+.PHONY: video-master video-mux
+video-master: ## Build the silent 1080p30 H.264 master from the latest capture (needs ffmpeg)
+	@bash scripts/video/build_master.sh
+
+video-mux: ## Mux owner narration into the master: make video-mux NARRATION=<audio file>
+	@test -n "$(NARRATION)" || { echo "usage: make video-mux NARRATION=<audio file>"; exit 2; }
+	@bash scripts/video/mux_narration.sh "$(NARRATION)"

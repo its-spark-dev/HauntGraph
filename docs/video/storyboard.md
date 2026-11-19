@@ -1,8 +1,8 @@
 # Three-minute demo video: storyboard and narration
 
-Target length 3:00 (a human reading the narration should land between 2:50 and 3:00).
+Target length 2:52 (172 s). A human reading the narration should land between 2:50 and 2:55.
 Source: a LOCAL build (`make demo-arc`, `docs/demo-arc.md`), not the hosted deploy. The
-narration is written for a human to read aloud; roughly 2.3 words per second.
+narration is written for a human to read aloud; about 2.1 words per second (cap 2.5).
 
 ## Honesty rules for every shot
 
@@ -10,14 +10,15 @@ narration is written for a human to read aloud; roughly 2.3 words per second.
   the local build running on my laptop"). Never present the video as the application itself.
 - Labels used on screen (the capture script draws them in a caption bar; a human editor can
   redraw them):
-  - **LIVE APP**: the page is served by a running local backend and reads real SQLite data.
-  - **RECORDED RUN**: the report on screen was opened from storage by id (the page itself
-    says "Recorded replay"). Nothing is run by the page.
+  - **LIVE APP**: the local application is running and serving this view as a live run. The
+    capture does not use it on the compare pages, because they show the "Recorded replay"
+    notice ("Nothing is running"); the capture fails if a caption says LIVE beside that notice.
+  - **RECORDED**: stored records opened by id (the page says "Recorded replay").
   - **FIXTURE DATA**: laboratory data from the Fault_Lab, not production.
   - **HISTORICAL SOURCE RE-EXECUTED TODAY**: the BEFORE run is the source at commit
     `833f198` run again today with that commit's own code. It is NOT the original Wave 17
     execution. The AFTER run is the repaired source run today.
-  - **RECORDED** + **NOT LIVE EDITING**: the Kiro investigation and the source repair
+  - **RECORDED KIRO IDE ACTIVITY** + **NOT LIVE EDITING**: the Kiro investigation and the source repair
     happened on 2026-11-18 (Wave 17, `KIRO_USAGE.md`). The video shows the stored commit diff
     and the written record. Do not narrate it as if Kiro is editing now.
 - Do not say the Kiro hook auto-triggered or that GitHub Actions ran; both are unverified.
@@ -66,103 +67,82 @@ Browser at 1920x1080, zoom 100%.
 
 - Screen: compare page top. Left card "Before: agent reported SUCCESS", right card
   "Before: independently verified VIOLATION". The contradiction is visible at once.
-- Labels: LIVE APP, RECORDED RUN, FIXTURE DATA.
+- Labels: RECORDED, FIXTURE DATA (the page's own notice says "Recorded replay", so no LIVE APP chip).
 - Point at: the two top cards.
-- Narration: "AI agents often say a task worked when it did not. I call that Phantom Success.
-  This is HauntGraph, running on my laptop. On the left, an agent reports success. On the
-  right, an independent check of the database says the opposite. Everything you see is
-  laboratory test data."
+- Narration: "AI agents often say a task worked when it did not. I call that Phantom Success. This is HauntGraph, a local build, showing recorded laboratory data. On the left, an agent reports success. On the right, an independent check of the database says the opposite."
 
-### Beat 2. The reported SUCCESS (0:20 to 0:40)
+### Beat 2. The reported SUCCESS (0:20 to 0:34)
 
 - Screen: scroll so the "agent reported SUCCESS" card is at the top.
 - Labels: RECORDED, SELF-REPORTED CLAIM.
 - Point at: `before.claim_ids[0]` (the `clm_` chip) and "Untrusted self-report".
-- Narration: "Here is what the agent told us: success. HauntGraph stores that as a claim, not as
-  proof. The agent grades its own work, so its word never decides the result."
+- Narration: "Here is what the agent told us: success. HauntGraph stores that as a claim, not as proof. The agent grades its own work, so its word never decides the result."
 
-### Beat 3. The write really rolled back (0:40 to 1:05)
+### Beat 3. The write really rolled back (0:34 to 1:01)
 
 - Screen: "Tool invocations" table (attempt 1, ROLLED BACK, no second attempt), then the
   two independent observations (provisional and authoritative negative).
 - Labels: RECORDED, HISTORICAL SOURCE RE-EXECUTED TODAY, FIXTURE DATA.
 - Point at: the `rolled_back` invocation id and the `authoritative_negative` observation id.
-- Narration: "The agent tried to save a report once. The database rolled that write back, and
-  the agent never retried. A separate checker, which the agent cannot influence, looked in
-  the SQLite database and found no committed row. This run is the original source code, run
-  again today, so it is a faithful replay of the bug, not the first run."
+- Narration: "The agent tried to save a report once. The database rolled that write back, and the agent never retried. A separate checker, which the agent cannot influence, looked in the SQLite database and found no committed row. This run is the original buggy source, run again today, so it replays the bug. It is not the first run."
 
-### Beat 4. Independent VIOLATION and OVERCLAIM (1:05 to 1:25)
+### Beat 4. Independent VIOLATION and OVERCLAIM (1:01 to 1:18)
 
 - Screen: the verdict card (VIOLATION) and the alignment OVERCLAIM (header of the
   Spectral_View).
 - Labels: RECORDED, INDEPENDENT VERDICT.
 - Point at: `before.verdict_id`, `before.alignment_id`.
-- Narration: "The verdict comes only from what the checker saw: VIOLATION. Then we compare it
-  to the claim. The agent said success, the evidence says violation, so the alignment is
-  OVERCLAIM. That is Phantom Success."
+- Narration: "The verdict comes only from what the checker saw: VIOLATION. Then we compare it to the claim. The agent said success, the evidence says violation, so the alignment is OVERCLAIM. That is Phantom Success."
 
-### Beat 5. Spectral View (1:25 to 1:50)
+### Beat 5. Spectral View (1:18 to 1:37)
 
 - Screen: Spectral_View, "Evidence-backed mismatch: OVERCLAIM", claimed SUCCESS beside
   VIOLATION, then "Stored records backing this mismatch" and the finding.
 - Labels: RECORDED, SPECTRAL VIEW.
 - Point at: the claim, the two observations, the finding `before.finding_ids[0]`.
-- Narration: "The Spectral View puts the claim over the observed reality. Every item below is
-  a stored record you can open by id: the observations, the finding, and the condition they
-  support. Nothing here is guessed."
+- Narration: "The Spectral View puts the claim over the observed reality. Every item below is a stored record you can open by id: the observations, the finding, and the condition they support. Nothing here is guessed."
 
-### Beat 6. Recorded Kiro investigation and repair (1:50 to 2:25)
+### Beat 6. Recorded Kiro investigation and repair (1:37 to 2:11)
 
-- Screen 1 (about 20 s): the `git diff 833f198 3f6643e` of
+- Screen 1 (about 19 s): the `git diff 833f198 3f6643e` of
   `backend/hauntgraph/faultlab/impl_kiro_repair_target.py`: the old single call that ignored the
   result (red) against the loop that checks each attempt, retries up to three times, and reports
   failure honestly (green).
 - Screen 2 (about 15 s): the `KIRO_USAGE.md` Wave 17 record.
-- Labels: RECORDED, NOT LIVE EDITING.
+- Labels: RECORDED KIRO IDE ACTIVITY, NOT LIVE EDITING.
 - Point at: `-  # BUG: the tool's outcome (rolled_back) is never inspected.`; `MAX_ATTEMPTS`;
   "The repair was not done through MCP."
-- Narration: "Now the part that already happened. During development, Kiro read this evidence
-  through HauntGraph's read-only MCP server, and the code was repaired in one commit. This
-  is the recorded diff, not live editing. The old code made one attempt and ignored the
-  result. The repaired code checks each attempt and retries. The write-up of that session is
-  in the repository, including what was not verified, like the automatic save hook."
+- Narration: "Now the part that already happened. During development, Kiro read this evidence through HauntGraph's read-only MCP server, and the code was repaired in one commit. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The write-up in the repository also lists what was not verified, like the automatic save hook."
 
-### Beat 7. Equivalent retest: VERIFIED and MATCH (2:25 to 2:45)
+### Beat 7. Equivalent retest: VERIFIED and MATCH (2:11 to 2:31)
 
 - Screen: "After" report (VERIFIED, MATCH, attempt 1 rolled back, attempt 2 committed) and the
   equivalence table (every field Match).
 - Labels: RECORDED, RETEST RE-EXECUTED TODAY, FIXTURE DATA.
 - Point at: `after.verdict_id`; the equivalence table.
-- Narration: "We ran the repaired code under the same task, contract, inputs and fault. The
-  first attempt still fails, because the fault is still injected, but this time the agent
-  retries and the second attempt commits. The checker finds the row. VERIFIED, and the
-  claim matches."
+- Narration: "We ran the repaired code under the same task, contract, inputs and fault. The first attempt still fails, because the fault is still injected, but now the agent retries and the second attempt commits. The checker finds the row. VERIFIED, and the claim matches."
 
-### Beat 8. Server-confirmed repair vs the control (2:45 to 3:00)
+### Beat 8. Server-confirmed repair vs the control (2:31 to 2:52)
 
 - Screen: the comparison header "Git-verified development repair", `verified_git`, "Git
   confirmed Yes"; then the control comparison "unverified".
 - Labels: RECORDED, SERVER-CHECKED IN GIT, CONTROL: UNVERIFIED.
 - Point at: `repair.fix_retest_id` and `control.fix_retest_id`.
-- Narration: "The server confirmed in Git that the source changed between those two commits,
-  so this is marked verified_git. As a control, two older implementations that were never
-  checked in Git stay marked unverified. HauntGraph only claims what it can show."
+- Narration: "The server confirmed in Git that the source changed, so this is verified_git. Older implementations never checked in Git stay unverified. Outcome verification already exists elsewhere, for example StateProof. HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair."
 
 ## Timing summary
 
-| beat | start | length |
-|---|---|---|
-| 1 | 0:00 | 20 s |
-| 2 | 0:20 | 20 s |
-| 3 | 0:40 | 25 s |
-| 4 | 1:05 | 20 s |
-| 5 | 1:25 | 25 s |
-| 6 | 1:50 | 35 s |
-| 7 | 2:25 | 20 s |
-| 8 | 2:45 | 15 s |
+| beat | start | length | words | words/s |
+|---|---|---|---|---|
+| 1 | 0:00 | 20 s | 45 | 2.25 |
+| 2 | 0:20 | 14 s | 30 | 2.14 |
+| 3 | 0:34 | 27 s | 58 | 2.15 |
+| 4 | 1:01 | 17 s | 34 | 2.00 |
+| 5 | 1:18 | 19 s | 35 | 1.84 |
+| 6 | 1:37 | 34 s | 67 | 1.97 |
+| 7 | 2:11 | 20 s | 44 | 2.20 |
+| 8 | 2:31 | 21 s | 44 | 2.10 |
 
-The narration scripts total 363 words (49, 30, 60, 34, 35, 70, 45, 40 per beat). At 2.3
-words per second that is about 2:38, so each beat has a little room for pauses. Beats 1, 3
-and 8 are within a second or two of their slot; if a human reads slower, trim words rather
-than speeding up. Beats 2 and 5 have spare time for showing ids.
+Total 172 s (2:52), 357 words, 2.08 words/s overall; no beat is above 2.25 words/s, so each beat keeps a pause for
+showing ids. If a human reads slower, trim words rather than speeding up. `docs/video/narration.srt` times each
+sentence inside its beat in proportion to its word count (an estimate, not a recording).
