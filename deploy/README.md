@@ -56,6 +56,20 @@ deploy-smoke:
 
 Documenting it here keeps the two tasks from colliding on the Makefile.
 
+## Task 19.1 additions (readiness only, nothing deployed)
+
+* `Dockerfile` now has two targets, `api` (default, non-root, single worker,
+  `HAUNTGRAPH_DEPLOYMENT=public`) and `web` (nginx + built frontend). `Dockerfile.dockerignore`
+  is an allowlist that keeps `.git`, `.kiro`, local DBs and venvs out of the images.
+* `proxy/nginx.conf`: edge limits, `X-Forwarded-For` handling, API path allowlist.
+* `compose.yaml`: private staging topology bound to `127.0.0.1:8080`, with CPU, memory, pid and
+  tmpfs limits and a read-only root filesystem.
+* `smoke.sh` takes a mode: `local` (default; no Docker; also checks the public profile starts and
+  refuses unsafe config) or `staging` (against the compose stack; loopback only).
+
+See `docs/deployment-readiness.md` for the checklist and procedures. The section below is the
+original Task 1.6 note and is partly superseded by the above.
+
 ## Container path (optional, currently blocked)
 
 `Dockerfile` is a minimal image that installs the backend and runs the same

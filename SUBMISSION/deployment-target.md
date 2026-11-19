@@ -85,6 +85,24 @@ Config placeholders to reserve (host side):
 
 ---
 
+## Task 19.1 readiness update
+
+**Status: PUBLIC DEPLOYMENT HOLD.** The platform is still not chosen. Hardened images, an nginx edge
+example, a compose reference topology, a production guard
+(`HAUNTGRAPH_DEPLOYMENT=public`) and operator procedures are written. See
+[`docs/deployment-readiness.md`](../docs/deployment-readiness.md) for the checklist, the
+owner's to-do list and the private-staging commands.
+
+The placeholder variables above predate the implementation. The real settings are:
+
+| Placeholder above | Actual |
+|---|---|
+| `HAUNTGRAPH_ENV` | `HAUNTGRAPH_DEPLOYMENT=public` (refuses unsafe config at startup) |
+| `HAUNTGRAPH_MAX_CONCURRENT_RUNS` etc. | fixed in code by the `public_demo` limits: 2 runs at once, 10 writes and 120 reads per minute per client, 4 KiB body |
+| `HAUNTGRAPH_STORED_RUNS_CAP` "FIFO eviction" | cap 200, **no eviction**: new runs get 503 `demo_storage_full`; operator-only offline reset |
+| `HAUNTGRAPH_FRONTEND_ORIGIN` | not needed: the frontend is same-origin behind the proxy (`HAUNTGRAPH_CORS_ORIGINS` unset) |
+| (new) | `HAUNTGRAPH_EVIDENCE_DB` (required, absolute), `HAUNTGRAPH_TRUSTED_PROXIES` |
+
 ## Explicit non-provisioning statement
 
 - No account has been provisioned.

@@ -16,7 +16,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from hauntgraph import __version__
-from hauntgraph.api.config import DEV_FRONTEND_ORIGIN, settings_from_env
+from hauntgraph.api.config import settings_from_env
 from hauntgraph.api.errors import install_error_handlers
 from hauntgraph.api.health import router as health_router
 from hauntgraph.api.limits import ApiLimits
@@ -60,7 +60,7 @@ def create_app(
     # Narrow CORS: only the Vite dev server, read/create verbs, JSON bodies.
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[DEV_FRONTEND_ORIGIN],
+        allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
         # Browser JS can only read Retry-After cross-origin if it is exposed.

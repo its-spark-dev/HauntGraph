@@ -1,0 +1,38 @@
+# Build-context exclusions for deploy/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
+# Allowlist style: ignore everything, then re-include only what the images need.
+*
+
+!backend/pyproject.toml
+!backend/README.md
+!backend/hauntgraph/**
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/*.json
+!frontend/*.ts
+!frontend/*.js
+!frontend/src/**
+!frontend/public/**
+!deploy/proxy/nginx.conf
+
+# Defence in depth: never let these in even if a pattern above widens.
+**/.git
+**/.git/**
+.kiro
+.kiro/**
+**/.venv
+**/node_modules
+backend/.hauntgraph-local
+backend/.hauntgraph-local/**
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite-wal
+**/*.sqlite-shm
+**/*.db
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+frontend/dist
+frontend/e2e
+frontend/test-results

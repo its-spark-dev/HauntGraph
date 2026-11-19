@@ -1,0 +1,80 @@
+# PRIVATE local staging / reference topology for HauntGraph (Task 19.1 readiness).
+#
+#   docker compose -f deploy/compose.yaml up --build -d     # needs a running Docker daemon
+#   curl -fsS http://127.0.0.1:8080/api/health               # via the edge proxy
+#
+# The ONLY published port is 127.0.0.1:8080 (loopback). Do not change it to 0.0.0.0 for
+# staging. The api service publishes nothing; it is reachable only through the proxy.
+# Run from the repo root (build context ".").
+
+name: hauntgraph-staging
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    image: hauntgraph-api:staging
+    restart: unless-stopped
+    # Trust X-Forwarded-For only from the proxy's pinned address (below).
+    environment:
+      HAUNTGRAPH_DEPLOYMENT: public
+      HAUNTGRAPH_EVIDENCE_DB: /data/evidence.sqlite3
+      HAUNTGRAPH_TRUSTED_PROXIES: 172.28.0.10
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777,noexec,nosuid
+      - /scratch:size=64m,uid=10001,gid=10001,mode=0700,noexec,nosuid   # per-run report DBs
+    volumes:
+      - evidence:/data            # the only writable persistent path
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Resource limits (CPU, memory, processes). Disk: tmpfs sizes above bound scratch space;
+    # bound the evidence volume with a quota (see docs/deployment-readiness.md).
+    cpus: 1.0
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    ulimits:
+      nofile: 1024
+    networks:
+      edge:
+        ipv4_address: 172.28.0.11
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    image: hauntgraph-web:staging
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"    # loopback only
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.5
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    networks:
+      edge:
+        ipv4_address: 172.28.0.10
+
+volumes:
+  evidence: {}
+
+networks:
+  edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
