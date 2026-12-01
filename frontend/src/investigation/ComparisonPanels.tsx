@@ -27,7 +27,6 @@ export function ComparisonPanels({
 }) {
   const current = verdict.current_verdict;
   const verdictValue = asVerdict(current?.verdict);
-  const perCondition = Object.entries(current?.per_condition ?? {});
   return (
     <ClaimOutcomePanels
       headingLevel={3}
@@ -39,16 +38,16 @@ export function ComparisonPanels({
               {reportedText(claim.reported_status)}
             </p>
             <p className="inv-meta">
-              Untrusted self-report. Claim{' '}
-              <IdChip value={claim.id} label="Claim id" />
+              Self-report, not proof. Claim{' '}
+              <IdChip value={claim.id} label="Claim id" />{' '}
+              <button
+                type="button"
+                className="inv-button inv-button--quiet"
+                onClick={() => onInspect(claim.id)}
+              >
+                Inspect claim {claim.id.slice(-6)}
+              </button>
             </p>
-            <button
-              type="button"
-              className="inv-button inv-button--quiet"
-              onClick={() => onInspect(claim.id)}
-            >
-              Inspect claim {claim.id.slice(-6)}
-            </button>
           </>
         ) : (
           <EmptyNotice>No claim was recorded.</EmptyNotice>
@@ -68,27 +67,17 @@ export function ComparisonPanels({
                 final outcome. This is not a pass and not a failure.
               </p>
             ) : null}
-            {perCondition.length > 0 ? (
-              <ul className="inv-list" data-testid="per-condition">
-                {perCondition.map(([conditionId, result]) => (
-                  <li key={conditionId}>
-                    <IdChip value={conditionId} label="Condition id" />{' '}
-                    <strong>{result}</strong>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
             <p className="inv-meta">
               Current verdict record{' '}
-              <IdChip value={current.id} label="Verdict record id" />
+              <IdChip value={current.id} label="Verdict record id" />{' '}
+              <button
+                type="button"
+                className="inv-button inv-button--quiet"
+                onClick={() => onInspect(current.id)}
+              >
+                Inspect verdict {current.id.slice(-6)}
+              </button>
             </p>
-            <button
-              type="button"
-              className="inv-button inv-button--quiet"
-              onClick={() => onInspect(current.id)}
-            >
-              Inspect verdict {current.id.slice(-6)}
-            </button>
           </>
         ) : (
           <EmptyNotice>No verdict has been evaluated yet.</EmptyNotice>

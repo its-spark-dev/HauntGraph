@@ -47,6 +47,9 @@ import { indexEvidence } from './evidenceIndex';
 import { EvidenceInspector } from './EvidenceInspector';
 import { EventTimeline } from './EventTimeline';
 import { deriveSpectral, reportedText } from './spectral/deriveSpectral';
+import { Disclosure } from './Disclosure';
+import { deriveKeyPath } from './keyPath';
+import { ResultSummary } from './ResultSummary';
 import { SpectralView } from './spectral/SpectralView';
 
 const EvidenceGraph = lazy(() => import('./EvidenceGraph'));
@@ -62,7 +65,7 @@ function ToolInvocations({
 }) {
   return (
     <section className="inv-section">
-      <h3>Tool invocations (agent-side events)</h3>
+      <h4>Tool invocations (agent-side events)</h4>
       {items.length === 0 ? (
         <EmptyNotice>No tool invocations were recorded.</EmptyNotice>
       ) : (
@@ -205,7 +208,7 @@ function Observations({
 }) {
   return (
     <section className="inv-section">
-      <h3>Observations (independent checks)</h3>
+      <h4>Observations (independent checks)</h4>
       {items.length === 0 ? (
         <EmptyNotice>No independent observations were recorded.</EmptyNotice>
       ) : (
@@ -235,7 +238,7 @@ function Findings({
 }) {
   return (
     <section className="inv-section">
-      <h3>Findings</h3>
+      <h4>Findings</h4>
       {evidence.findings.length === 0 ? (
         <EmptyNotice>No findings were recorded.</EmptyNotice>
       ) : (
@@ -289,7 +292,7 @@ function History({
 }) {
   return (
     <section className="inv-section">
-      <h3>Evaluation history</h3>
+      <h4>Evaluation history</h4>
       <p className="inv-meta">
         Only the row marked “Current” is this execution&apos;s verdict.
         Historical rows were superseded by a later evaluation and are kept as
@@ -472,6 +475,13 @@ export function ExecutionReport({
         : undefined,
     [spectral, spectralOn],
   );
+  const keyPath = useMemo(
+    () =>
+      graph.data && evidence.data
+        ? deriveKeyPath(graph.data, evidence.data, spectral)
+        : null,
+    [graph.data, evidence.data, spectral],
+  );
   /** The one selection every view shares. */
   const select = useCallback((id: string) => {
     setSelected(id);
@@ -570,8 +580,36 @@ export function ExecutionReport({
       aria-labelledby={`run-${executionId}`}
       data-testid={`report-${label.toLowerCase()}`}
     >
-      <h2 id={`run-${executionId}`}>{label} implementation</h2>
-      <p className="inv-meta">
+      <div className="inv-runhead">
+        <h2 id={`run-${executionId}`}>{label} implementation</h2>
+        <p className="inv-badges" data-testid={`badges-${label.toLowerCase()}`}>
+          <OriginBadge origin={origin} />
+          <LabTimeBadge clockBacking={d.clock_backing} />
+        </p>
+      </div>
+      {noEvidence ? (
+        <div data-testid="no-evidence">
+          <EmptyNotice>
+            No evidence was recorded for this execution: no claim, tool
+            invocation, observation or finding. Nothing can be verified from an
+            empty record.
+          </EmptyNotice>
+        </div>
+      ) : (
+        <ResultSummary
+          label={label}
+          verdict={v}
+          evidence={evidence.data}
+          graph={graph.data}
+        />
+      )}
+      <ComparisonPanels
+        label={label}
+        claim={claim}
+        verdict={v}
+        onInspect={select}
+      />
+      <p className="inv-meta inv-idline">
         Execution <IdChip value={executionId} label="Execution id" />{' '}
         {d.implementation_version_label ? (
           <>
@@ -586,26 +624,6 @@ export function ExecutionReport({
           Inspect execution {executionId.slice(-6)}
         </button>
       </p>
-      <p className="inv-badges" data-testid={`badges-${label.toLowerCase()}`}>
-        <OriginBadge origin={origin} />
-        <LabTimeBadge clockBacking={d.clock_backing} />
-      </p>
-      {noEvidence ? (
-        <div data-testid="no-evidence">
-          <EmptyNotice>
-            No evidence was recorded for this execution: no claim, tool
-            invocation, observation or finding. Nothing can be verified from an
-            empty record.
-          </EmptyNotice>
-        </div>
-      ) : null}
-      <ComparisonPanels
-        label={label}
-        claim={claim}
-        verdict={v}
-        onInspect={select}
-      />
-
       {d.is_fixture ? (
         <LabNotice kind="laboratory-fixture">
           {d.fixture_notice ??
@@ -627,21 +645,28 @@ export function ExecutionReport({
           isInspectable={(id) => index.has(id)}
         />
       ) : null}
-      <ToolInvocations
-        items={evidence.data.tool_invocations}
-        selectedId={selected}
-      />
-      <Observations
-        items={evidence.data.observations}
-        onInspect={select}
-        selectedId={selected}
-      />
-      <Findings
-        evidence={evidence.data}
-        onInspect={select}
-        selectedId={selected}
-      />
-      <History verdict={v} selectedId={selected} />
+      <Disclosure
+        testId="evidence-records"
+        summary={`Evidence records: ${evidence.data.tool_invocations.length} tool calls, ${evidence.data.observations.length} observations, ${evidence.data.findings.length} findings, ${v.evaluation_history.length} evaluations (detail)`}
+      >
+        <div className="inv-stack">
+          <ToolInvocations
+            items={evidence.data.tool_invocations}
+            selectedId={selected}
+          />
+          <Observations
+            items={evidence.data.observations}
+            onInspect={select}
+            selectedId={selected}
+          />
+          <Findings
+            evidence={evidence.data}
+            onInspect={select}
+            selectedId={selected}
+          />
+          <History verdict={v} selectedId={selected} />
+        </div>
+      </Disclosure>
 
       <section className="inv-section">
         <h3>Evidence inspector</h3>
@@ -677,6 +702,7 @@ export function ExecutionReport({
               selectedId={selected}
               onSelect={select}
               highlight={spectralHighlight}
+              keyPath={keyPath}
             />
           </Suspense>
         )}
@@ -712,6 +738,7 @@ export function ExecutionReport({
               selectedId={selected}
               onSelect={select}
               label={`${label} evidence timeline`}
+              clockBacking={d.clock_backing}
             />
           </>
         )}

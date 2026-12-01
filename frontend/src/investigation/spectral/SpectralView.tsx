@@ -27,6 +27,7 @@ import {
 } from '../../design';
 import type { ClaimAlignment } from '../../domain/types';
 import { KIND_LABEL, type InspectableKind } from '../evidenceIndex';
+import { Disclosure } from '../Disclosure';
 import { EmptyNotice } from '../StatusViews';
 import {
   reportedText,
@@ -415,6 +416,9 @@ export function SpectralView({
   );
   const group = (roles: BackingRole[]) =>
     model.backing.filter((b) => roles.includes(b.role));
+  const observationCount = model.backing.filter(
+    (b) => b.kind === 'observation',
+  ).length;
   return (
     <section
       className="spx"
@@ -535,74 +539,81 @@ export function SpectralView({
               selectedId={selectedId}
               highlight={mismatch}
             />
-            <BackingList
-              title="Findings"
-              items={model.backing.filter((b) => b.kind === 'finding')}
-              onInspect={onInspect}
-              selectedId={selectedId}
-              highlight={false}
-            />
-            <BackingList
-              title="Agent-side claim and tool attempts"
-              items={group(['agent-side'])}
-              onInspect={onInspect}
-              selectedId={selectedId}
-              highlight={false}
-            />
-            <BackingList
-              title="Current verdict and alignment records"
-              items={model.backing.filter(
-                (b) => b.kind === 'verdict' || b.kind === 'alignment',
-              )}
-              onInspect={onInspect}
-              selectedId={selectedId}
-              highlight={false}
-            />
-            <div className="spx__group">
-              <h5 className="spx__grouptitle">Stored graph relationships</h5>
-              {!graph ? (
-                <p className="inv-meta">The evidence graph is still loading.</p>
-              ) : model.relations.length === 0 ? (
-                <p className="inv-meta">
-                  The graph holds no stored edge between these records.
-                </p>
-              ) : (
-                <ul
-                  className="spx__records spx__relations"
-                  aria-label="Spectral_View relationships"
-                  data-testid="spectral-relations"
-                >
-                  {model.relations.map((e) => (
-                    <li
-                      key={e.id}
-                      className="spx__record"
-                      data-testid="spectral-relation"
-                      data-edge-id={e.id}
-                    >
-                      {labelOf(e.source)} <strong>{e.relation}</strong>{' '}
-                      {labelOf(e.target)}{' '}
-                      <span className="inv-meta">({e.basis_detail})</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {mismatch ? (
-                <p className="inv-meta">
-                  The same nodes and edges are outlined, and marked in text, in
-                  the evidence graph below.
-                </p>
-              ) : null}
-            </div>
-            <History
-              title="Verdict record history"
-              rows={model.verdictHistory}
-              currentId={model.verdictRecordId}
-            />
-            <History
-              title="Alignment record history"
-              rows={model.alignmentHistory}
-              currentId={model.alignmentRecordId}
-            />
+            <Disclosure
+              testId="spectral-more"
+              summary={`More backing detail: findings, tool attempts, current records, graph relationships, history (${model.backing.length - observationCount} records, ${model.relations.length} relationships)`}
+            >
+              <BackingList
+                title="Findings"
+                items={model.backing.filter((b) => b.kind === 'finding')}
+                onInspect={onInspect}
+                selectedId={selectedId}
+                highlight={false}
+              />
+              <BackingList
+                title="Agent-side claim and tool attempts"
+                items={group(['agent-side'])}
+                onInspect={onInspect}
+                selectedId={selectedId}
+                highlight={false}
+              />
+              <BackingList
+                title="Current verdict and alignment records"
+                items={model.backing.filter(
+                  (b) => b.kind === 'verdict' || b.kind === 'alignment',
+                )}
+                onInspect={onInspect}
+                selectedId={selectedId}
+                highlight={false}
+              />
+              <div className="spx__group">
+                <h5 className="spx__grouptitle">Stored graph relationships</h5>
+                {!graph ? (
+                  <p className="inv-meta">
+                    The evidence graph is still loading.
+                  </p>
+                ) : model.relations.length === 0 ? (
+                  <p className="inv-meta">
+                    The graph holds no stored edge between these records.
+                  </p>
+                ) : (
+                  <ul
+                    className="spx__records spx__relations"
+                    aria-label="Spectral_View relationships"
+                    data-testid="spectral-relations"
+                  >
+                    {model.relations.map((e) => (
+                      <li
+                        key={e.id}
+                        className="spx__record"
+                        data-testid="spectral-relation"
+                        data-edge-id={e.id}
+                      >
+                        {labelOf(e.source)} <strong>{e.relation}</strong>{' '}
+                        {labelOf(e.target)}{' '}
+                        <span className="inv-meta">({e.basis_detail})</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {mismatch ? (
+                  <p className="inv-meta">
+                    The same nodes and edges are outlined, and marked in text,
+                    in the evidence graph below.
+                  </p>
+                ) : null}
+              </div>
+              <History
+                title="Verdict record history"
+                rows={model.verdictHistory}
+                currentId={model.verdictRecordId}
+              />
+              <History
+                title="Alignment record history"
+                rows={model.alignmentHistory}
+                currentId={model.alignmentRecordId}
+              />
+            </Disclosure>
             {selectedId ? (
               <p
                 className="inv-meta"

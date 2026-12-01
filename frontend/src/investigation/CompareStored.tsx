@@ -3,6 +3,7 @@ import { useFixRetest } from '../api/hooks';
 import { ApiError } from '../api/client';
 import { LabNotice } from '../design';
 import { announce } from './announcer';
+import { BeforeAfterSummary } from './BeforeAfterSummary';
 import { Difference } from './Difference';
 import { ExecutionReport } from './ExecutionReport';
 import { ErrorNotice, LoadingNotice } from './StatusViews';
@@ -65,6 +66,15 @@ export default function CompareStored({
         <LoadingNotice what="stored comparison" />
       ) : (
         <>
+          <BeforeAfterSummary
+            beforeId={stored.data.before_execution_id}
+            afterId={stored.data.after_execution_id}
+            names={['Before', 'After']}
+            fixRetestId={fixRetestId}
+            onGoToComparison={() =>
+              document.getElementById('diff-h')?.focus({ preventScroll: false })
+            }
+          />
           <ExecutionReport
             executionId={stored.data.before_execution_id}
             label="Before"

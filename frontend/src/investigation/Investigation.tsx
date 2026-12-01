@@ -6,6 +6,7 @@ import { LabNotice } from '../design';
 import { describeError } from '../api/describeError';
 import { announce } from './announcer';
 import { COMPARE_ROUTE_PREFIX } from './compareRoute';
+import { BeforeAfterSummary } from './BeforeAfterSummary';
 import { Difference } from './Difference';
 import { ExecutionReport } from './ExecutionReport';
 import { EmptyNotice, ErrorNotice } from './StatusViews';
@@ -114,24 +115,21 @@ export default function Investigation() {
         <h1 tabIndex={-1} aria-describedby="inv-lede">
           HauntGraph
         </h1>
+        <p className="inv-tagline">
+          Did the AI agent really do what it said it did?
+        </p>
         <p className="inv-lede" id="inv-lede">
-          Reported success versus independently verified outcome.
+          HauntGraph compares what an agent <em>reports</em> with what an
+          independent check can <em>observe</em>. Run the buggy scenario to see
+          a reported SUCCESS contradicted.
         </p>
       </header>
-
       <LabNotice kind="laboratory-fixture">
         Every run here comes from the Fault_Lab&apos;s phantom_success scenario.
-        It is laboratory fixture data, not a real-world observation.
+        It is fixture data, not a real-world observation.
       </LabNotice>
-
-      <BackendStatus />
-
-      <section aria-labelledby="run-h" className="inv-section">
+      <section aria-labelledby="run-h" className="inv-section inv-runbar">
         <h2 id="run-h">Run the scenario</h2>
-        <p className="inv-meta">
-          Fault injection on, seed 1234. The backend runs the implementation,
-          then an independent checker reads the report database.
-        </p>
         <div className="inv-actions">
           <button
             type="button"
@@ -154,6 +152,13 @@ export default function Investigation() {
               : 'Run Corrected scenario'}
           </button>
         </div>
+        <div className="inv-runmeta">
+          <p className="inv-meta inv-hide-narrow">
+            Fault injection on, seed 1234. The backend runs the implementation,
+            then an independent checker reads the report database.
+          </p>
+          <BackendStatus />
+        </div>
         {buggy.isError ? (
           <ErrorNotice error={buggy.error} onRetry={() => run('buggy')} />
         ) : null}
@@ -164,7 +169,22 @@ export default function Investigation() {
           />
         ) : null}
       </section>
-
+      {buggyId && correctedId ? (
+        <BeforeAfterSummary
+          beforeId={buggyId}
+          afterId={correctedId}
+          fixRetestId={
+            comparison &&
+            comparison.before === buggyId &&
+            comparison.after === correctedId
+              ? comparison.id
+              : null
+          }
+          onGoToComparison={() =>
+            document.getElementById('diff-h')?.focus({ preventScroll: false })
+          }
+        />
+      ) : null}
       {!buggyId && !correctedId ? (
         <EmptyNotice>
           No executions yet. Run the Buggy scenario to see what the agent

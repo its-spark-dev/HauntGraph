@@ -25,6 +25,11 @@ export interface TimelineRowProps {
   timeLabel?: string;
   /** Extra line under the row: flags, sequence numbers. Text, never colour alone. */
   detail?: ReactNode;
+  /**
+   * Leave the timestamp and its basis out of the row line (the caller then
+   * shows them in `detail`). Default false: the row shows them.
+   */
+  hideTimestamp?: boolean;
   selected?: boolean;
   /** When set, the row body becomes a button (keyboard operable). */
   onSelect?: () => void;
@@ -44,21 +49,26 @@ export function TimelineRow({
   classification,
   timeLabel,
   detail,
+  hideTimestamp = false,
   selected = false,
   onSelect,
 }: TimelineRowProps) {
   const detailId = useId();
   const body = (
     <>
-      {timeLabel ? (
-        <span className="hg-timeline__basis">{timeLabel}</span>
-      ) : null}
-      {Number.isNaN(Date.parse(timestamp)) ? (
-        <span className="hg-timeline__ts">{timestamp}</span>
-      ) : (
-        <time className="hg-timeline__ts" dateTime={timestamp}>
-          {timestamp}
-        </time>
+      {hideTimestamp ? null : (
+        <>
+          {timeLabel ? (
+            <span className="hg-timeline__basis">{timeLabel}</span>
+          ) : null}
+          {Number.isNaN(Date.parse(timestamp)) ? (
+            <span className="hg-timeline__ts">{timestamp}</span>
+          ) : (
+            <time className="hg-timeline__ts" dateTime={timestamp}>
+              {timestamp}
+            </time>
+          )}
+        </>
       )}
       {marker ? <StateBadge state={marker} size="sm" /> : null}
       <span className="hg-timeline__what">{children}</span>

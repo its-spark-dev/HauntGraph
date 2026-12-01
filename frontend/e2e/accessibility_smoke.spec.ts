@@ -19,6 +19,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { showCompleteGraph } from './support/ui';
 
 const backend = `http://localhost:${process.env.E2E_BACKEND_PORT ?? '8765'}`;
 
@@ -252,6 +253,19 @@ function walk(width: number, height: number) {
 
     test('keyboard-select a Finding: focus enters the inspector, Escape returns it', async () => {
       const report = page.getByTestId('report-buggy');
+      // Findings are collapsed detail: open the "Evidence records" section
+      // with the keyboard first.
+      await tabTo(
+        page,
+        'summary',
+        '[data-testid="evidence-records"]',
+        /^Evidence records/,
+      );
+      await page.keyboard.press('Enter');
+      await expect(report.getByTestId('evidence-records')).toHaveAttribute(
+        'open',
+        '',
+      );
       await tabTo(
         page,
         'button',
@@ -298,6 +312,8 @@ function walk(width: number, height: number) {
 
     test('graph text alternative lists every node and edge, opened by keyboard', async () => {
       const report = page.getByTestId('report-buggy');
+      // The text version lists the complete graph.
+      await showCompleteGraph(report);
       const { nodes, edges } = await graphSettled(page, 'report-buggy');
       await tabTo(page, 'summary', '[data-testid="report-buggy"] .inv-details');
       await page.keyboard.press('Enter');
@@ -477,6 +493,13 @@ function walk(width: number, height: number) {
         document
           .getAnimations()
           .filter((a) => a.playState === 'running')
+          // Content inside a closed <details> is not rendered, so its
+          // animation objects are never updated; they cannot be seen moving.
+          .filter((a) =>
+            (
+              (a.effect as KeyframeEffect | null)?.target as Element | null
+            )?.checkVisibility(),
+          )
           .map((a) => {
             const t = (a.effect as KeyframeEffect | null)
               ?.target as Element | null;
@@ -543,7 +566,7 @@ function walk(width: number, height: number) {
       await expect(
         page.getByRole('heading', { level: 1 }),
       ).toHaveAccessibleDescription(
-        /Reported success versus independently verified outcome/,
+        /compares what an agent reports with what an independent check/,
       );
     });
   });

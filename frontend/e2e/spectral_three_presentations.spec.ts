@@ -14,6 +14,7 @@
  * stored-shape responses, and the distinctness of all three is checked there.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openDetails, showCompleteGraph } from './support/ui';
 
 const backend = `http://localhost:${process.env.E2E_BACKEND_PORT ?? '8765'}`;
 
@@ -170,8 +171,12 @@ test('OVERCLAIM: an evidence-backed mismatch whose every record is a stored one'
 
 test('OVERCLAIM: the same nodes and edges are marked in the evidence graph, in text as well as outline', async () => {
   const report = page.getByTestId('report-buggy');
+  // The lens lists records the compact key path leaves out; compare with the
+  // complete graph.
+  await showCompleteGraph(report);
   const graph = report.getByTestId('evidence-graph');
   const apiGraph = await api<ApiGraph>(`/executions/${ids.buggy}/graph`);
+  await graphSettled(report);
   const nodes = graph.locator('.react-flow__node.spx-node-hl');
   const marked = await nodes.evaluateAll((els) =>
     els.map((e) => e.getAttribute('data-id') ?? ''),
@@ -225,6 +230,8 @@ test('OVERCLAIM: every revealed record is keyboard-operable and opens its stored
   const spectral = report.getByTestId('spectral-reveal');
   const evidence = await api<ApiEvidence>(`/executions/${ids.buggy}/evidence`);
   await graphSettled(report);
+  // Records beyond the main observations sit in the collapsed detail section.
+  await openDetails(spectral);
   const records = spectral.getByTestId('spectral-record');
   const count = await records.count();
   expect(count).toBeGreaterThanOrEqual(6);

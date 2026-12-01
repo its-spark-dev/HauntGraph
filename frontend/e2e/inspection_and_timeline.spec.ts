@@ -10,6 +10,7 @@
  * (every id the page offers resolves); that state is also a unit test.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { openDetails, showCompleteGraph } from './support/ui';
 
 const backend = `http://localhost:${process.env.E2E_BACKEND_PORT ?? '8765'}`;
 
@@ -177,6 +178,7 @@ test.describe('inspection', () => {
     const ev = EVIDENCE;
     const finding = ev.findings.find((f) => f.observation_ids.length > 0)!;
     expect(finding, 'a finding that cites observations').toBeTruthy();
+    await openDetails(report());
     const button = report()
       .locator(`[data-testid="finding"][data-record-id="${finding.id}"]`)
       .getByRole('button', { name: /Inspect finding/ });
@@ -275,6 +277,10 @@ test.describe('inspection', () => {
   test('one selection is shown on the timeline, graph, lists and inspector by record id', async () => {
     const ev = EVIDENCE;
     const obsId = ev.observations[ev.observations.length - 1].id;
+    // Any stored record can be selected from the complete graph; the default
+    // key path only draws the records the finding rests on.
+    await showCompleteGraph(report());
+    await openDetails(report());
     const marked = async (id: string) =>
       report()
         .locator(`[aria-current="true"]`)

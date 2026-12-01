@@ -8,10 +8,11 @@
  * repository, to VISUAL_DIR, for a human to open and look at. It asserts
  * nothing about pixels; the checked-in design review is docs/design-review.md.
  */
-import { mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { lazyJson } from './support/lazyJson';
+import { openDetails } from './support/ui';
 
 const dir = process.env.VISUAL_DIR ?? '/tmp/hg-visual/default';
 mkdirSync(dir, { recursive: true });
@@ -23,7 +24,12 @@ const arc = lazyJson<{
   before: { finding_ids: string[] };
 }>('E2E_ARC_FILE');
 
+async function height(page: Page, name: string) {
+  const h = await page.evaluate(() => document.documentElement.scrollHeight);
+  appendFileSync(join(dir, 'heights.txt'), `${name}: ${h}px\n`);
+}
 async function shots(page: Page, name: string) {
+  await height(page, name);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(dir, `${name}-viewport.png`) });
   await page.screenshot({
@@ -84,6 +90,7 @@ test('desktop 1440x900: first screen, runs, spectral, compare, inspector', async
   await expect(page.getByTestId('fix-retest')).toBeVisible();
   await page.waitForTimeout(500);
   await element(page, 'fix-retest', '05-compare-live-fixretest');
+  await height(page, '05-desktop-after-both-and-compare');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: join(dir, '05-compare-live-full.png'),
@@ -92,6 +99,7 @@ test('desktop 1440x900: first screen, runs, spectral, compare, inspector', async
 
   // Inspector + timeline with a finding selected (buggy run).
   const buggy = page.getByTestId('report-buggy');
+  await openDetails(buggy);
   await buggy
     .getByTestId('finding')
     .first()
@@ -137,9 +145,16 @@ test('responsive: 375 mobile and 768 tablet', async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto('/');
     await shots(page, `${tag}-first`);
-    await runBoth(page);
+    await page.getByTestId('run-buggy').click();
+    await expect(page.getByTestId('report-buggy')).toBeVisible();
+    await graphSettled(page, 'report-buggy');
+    await shots(page, `${tag}-after-buggy`);
+    await page.getByTestId('run-corrected').click();
+    await expect(page.getByTestId('report-corrected')).toBeVisible();
+    await graphSettled(page, 'report-corrected');
     await shots(page, `${tag}-runs`);
     await element(page, 'spectral-reveal', `${tag}-spectral`);
+    await openDetails(page.getByTestId('report-buggy'));
     await page
       .getByTestId('report-buggy')
       .getByTestId('finding')

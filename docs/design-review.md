@@ -98,3 +98,45 @@ discriminate.
 - NOT_ASSESSABLE, PENDING, UNDERCLAIM, superseded/absent observations have no real path in the lab, so they were
   reviewed through unit tests and the specimen page, not real-run screenshots.
 - Only Chromium was used. No physical device, no grayscale/colour-blindness simulation beyond the existing tests.
+
+## 6. Usability polish (first-time judge)
+
+Goal: a first-time reader understands within about 10 seconds that the agent reported SUCCESS but
+an independent check found the database write had failed. All wording comes from the API response
+(`src/investigation/humanize.ts`, covered by `humanize.test.ts` and `e2e/usability.spec.ts`).
+
+Screenshots: `VISUAL_REVIEW=1` harness, real stack, `/tmp/hg-visual/usability-before/` and
+`/tmp/hg-visual/usability-20261201-021750/` (outside the repository).
+
+| # | Defect found | Fix |
+| --- | --- | --- |
+| U1 | The header said only "Reported success versus independently verified outcome"; nothing told a newcomer what the tool does | Tagline "Did the AI agent really do what it said it did?" plus a one-sentence purpose |
+| U2 | After Run Buggy at 1440x900 the first viewport showed the panels but no sentence linking them, and OVERCLAIM appeared only far below in the Spectral_View | One-sentence result box per run ("The agent reported SUCCESS, but an independent check found no committed row in the report database."), with OVERCLAIM, Phantom Success and VIOLATION each explained in plain words, and the stored tool and check facts. All of it is in the first viewport |
+| U3 | Ids, version and Inspect buttons sat above the result | Moved below the panels in a smaller id line. Still present and inspectable |
+| U4 | The same records were listed up to four times (Spectral backing, tool table, observation cards, findings, two histories, relationships) | Spectral_View shows the observations behind the mismatch; findings, tool attempts, current records, relationships and history moved into "More backing detail". Tool table, observation cards, findings and evaluation history moved into "Evidence records". Nothing was removed |
+| U5 | The graph drew all 10 to 14 nodes with crossing edges | The key evidence path is the default (claim, tool calls, cited observation, finding, current verdict and alignment, execution) with only API edges between them. "Show complete graph" restores everything. Plain kind labels ("Agent tool call", "Independent check"), larger text, a thicker selected outline, named zoom controls |
+| U6 | Timeline rows began with raw `2025-01-01T12:00:00Z` timestamps and internal labels | Plain labels; exact time, `time_basis` and `ingestion_seq` are in a per-row disclosure. Notes say these are deterministic laboratory clock values and that the order is not causation |
+| U7 | The before/after result was at the very bottom (about 12,000px down) | A "Before and after" summary sits under the run controls once both runs exist (and at the top of a stored comparison): verdict and alignment badges, attempts per run, last independent check, and the stored fix label from `presentFix` |
+| U8 | Space on any `<summary>` did nothing while a graph was mounted (React Flow pan key) | `panActivationKeyCode={null}` |
+
+Document scroll height (`document.documentElement.scrollHeight`), before → after:
+
+| State | Before | After |
+| --- | --- | --- |
+| 1440x900, after Run Buggy | 5,870px | 3,981px (−32%) |
+| 1440x900, both runs + Compare | 13,063px | 8,566px (−34%) |
+| 1440x900, stored Git-verified comparison | 12,741px | 8,278px (−35%) |
+| 768, both runs | 14,850px | 9,105px (−39%) |
+| 375, both runs | 27,805px | 13,856px (−50%) |
+| 375, stored comparison | 35,338px | 15,159px (−57%) |
+
+Remaining:
+
+- At 375px the headline starts in the first viewport, but the OVERCLAIM explanation line starts at
+  about 782px of 812, so it is only partly visible. The badges and the panels follow below the fold.
+- The stored-comparison page still has a short lede ("A stored before and after comparison, opened
+  by id"), not the full purpose sentence.
+- The key path drops the contract condition node, because its many edges crossed the compact view.
+  It is still in the complete graph, in `Graph as text`, and in the Spectral_View condition list.
+- The verdict and alignment nodes have no stored edge to the finding, so the key path shows them
+  connected only to the execution. No edge is invented.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openDetails } from './support/ui';
 
 test('buggy run shows reported SUCCESS beside independent VIOLATION/OVERCLAIM; corrected run verifies', async ({
   page,
@@ -25,6 +26,9 @@ test('buggy run shows reported SUCCESS beside independent VIOLATION/OVERCLAIM; c
   );
   await expect(buggy.getByTestId('alignment-text')).toHaveText('OVERCLAIM');
   await expect(buggy.getByTestId('unmet-condition').first()).toBeVisible();
+  // Tool calls, observations, findings and history are collapsed detail.
+  await expect(buggy.getByTestId('tool-invocations')).toBeHidden();
+  await openDetails(buggy);
   await expect(
     buggy.getByTestId('tool-invocations').getByText('Rolled back').first(),
   ).toBeVisible();

@@ -9,6 +9,7 @@
  * (src/investigation/investigation.test.tsx).
  */
 import { expect, test, type Page } from '@playwright/test';
+import { showCompleteGraph } from './support/ui';
 
 const backend = `http://localhost:${process.env.E2E_BACKEND_PORT ?? '8765'}`;
 
@@ -150,6 +151,9 @@ test('corrected run shows the failed write and the successful retry', async () =
 for (const kind of ['buggy', 'corrected'] as const) {
   test(`${kind} graph: nodes and edges are exactly the API's, ToolInvocation nodes included`, async () => {
     const api = await graphOf(ids[kind]);
+    // The default view is the key evidence path; this test checks the
+    // complete graph, so switch to it first.
+    await showCompleteGraph(page.getByTestId(`report-${kind}`));
     const graph = page
       .getByTestId(`report-${kind}`)
       .getByTestId('evidence-graph');
@@ -168,7 +172,8 @@ for (const kind of ['buggy', 'corrected'] as const) {
     expect(tools.length).toBeGreaterThanOrEqual(kind === 'corrected' ? 2 : 1);
     for (const t of tools) {
       const node = graph.locator(`.react-flow__node[data-id="${t.id}"]`);
-      await expect(node).toContainText('Tool invocation');
+      // Plain-language kind label (the stored kind stays in the aria name).
+      await expect(node).toContainText('Agent tool call');
       await expect(node).toContainText(ROLE_LABEL[t.evidence_role]);
     }
     // Every node names its kind and evidence role in text; verdict and

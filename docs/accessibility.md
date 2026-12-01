@@ -33,12 +33,15 @@ serves the test.
 | Escape (focus inside the Evidence Inspector) | Return focus to the control or graph node that selected the record |
 | Enter on `Back to where I selected this (Esc)` | Same as Escape |
 | Enter on the `Graph as text` summary | Open or close the text version of the graph |
+| Enter or Space on any detail summary (`Evidence records…`, `More backing detail…`, `How the order is decided`, `Exact record time and sequence`, `Field-by-field table…`, `Manifest equivalence…`) | Open or close that collapsible section (native `<details>/<summary>`) |
+| Enter or Space on `Show complete graph (…)` / `Show key evidence path only` | Switch the evidence graph between the key evidence path and the complete graph |
+| Enter on `Go to the comparison details` | Move focus to the "What changed between the runs" heading |
 | Enter in `Show timeline as of ingestion_seq` | Show the historical timeline; `Back to current timeline` returns, and focus stays in the form |
 
 Ways to select a record without the mouse:
 
 - Execution: `Inspect execution <id>` button in the run report, or its graph node.
-- Finding: `Inspect finding <id>` button, a timeline row, or its graph node.
+- Finding: `Inspect finding <id>` button (inside the `Evidence records` or `More backing detail` section), a timeline row, or its graph node.
 - Graph node: Tab to the node, Enter.
 
 ## Announcements
@@ -65,6 +68,29 @@ The Run and Compare buttons use `aria-disabled` while a request is pending
 7. The design-system specimen page had no `main` landmark.
 8. There was no keyboard-reachable control to select an Execution outside the graph. Added `Inspect execution <id>`.
 9. Returning focus to a control or graph node is retried over the next frames until focus is really accepted (hardening for the intermittent `inspection_and_timeline.spec.ts` failure; that failure was not reproduced, so this is not a confirmed root cause).
+
+## Usability polish: structure changes
+
+- Detail is in native `<details>/<summary>` sections, closed by default. Everything stays in the
+  DOM, and the `Inspect …` buttons work once a section is open. The summaries are keyboard stops
+  with a visible focus ring.
+- New page order on the investigation page: `h1` → tagline and purpose → laboratory notice → run
+  controls → (after both runs) `h2 Before and after` → each run report (`h2`, then a
+  visually hidden `h3 "<run>: what happened"` for the one-sentence result, then the panels). The
+  record lists inside `Evidence records` use `h4`. There is still one `main` and one `h1`.
+- The evidence graph shows the key evidence path by default. The graph region's accessible name
+  says whether it is the key path or the complete graph, with node and edge counts. `Graph as text`
+  always lists the complete graph. The zoom controls are named `Graph zoom and fit controls` and
+  contain React Flow's named `Zoom In`, `Zoom Out` and `Fit View` buttons.
+- Fixed: React Flow's default Space-to-pan key (`panActivationKeyCode`) listens on the whole
+  document. While a graph was mounted it stopped Space from opening or closing every `<summary>` on
+  the page. It is now off; panning still works by drag, scroll and the controls.
+- Timeline rows read in plain words (for example "Agent called persist_report (attempt 1) — rolled
+  back"). Each row has an `Exact record time and sequence` disclosure with the logical timestamp,
+  `time_basis`, `ingestion_seq`, and the stored kind and label. The row button's description still
+  carries the time basis for screen readers.
+- At widths under 720px, the run description ("Fault injection on, seed 1234 …") is visually
+  hidden but still read by screen readers.
 
 ## Manual pass
 

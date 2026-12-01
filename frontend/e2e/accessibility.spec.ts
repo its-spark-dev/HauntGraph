@@ -11,6 +11,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { lazyJson } from './support/lazyJson';
+import { openDetails, showCompleteGraph } from './support/ui';
 
 /** See the contrast test for what this computes. Returns failures and runs examined. */
 async function contrastReport(p: Page, scope = 'body') {
@@ -269,6 +270,8 @@ test.describe('evidence graph', () => {
 
   test('a text alternative lists every node and edge', async () => {
     const report = page.getByTestId('report-buggy');
+    // The text alternative lists the complete graph, so compare it with that.
+    await showCompleteGraph(report);
     // The previous test selected a node, which makes React Flow re-measure.
     const { nodes: nodeCount, edges: edgeCount } =
       await graphSettled('report-buggy');
@@ -314,6 +317,8 @@ test.describe('comparison panels and graph roles', () => {
 
   test('the stored comparison tables have captions', async () => {
     const view = page.getByTestId('fix-retest');
+    // The tables sit in the collapsed "Manifest equivalence" detail section.
+    await openDetails(view);
     await expect(
       view.getByRole('table', { name: /Run manifest fields/ }),
     ).toBeVisible();
@@ -432,6 +437,8 @@ test.describe('Spectral_View accessibility', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Space');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    // Findings, relationships and history sit in the collapsed detail section.
+    await openDetails(spectral);
     const names = await spectral.locator('button').evaluateAll((els) =>
       els.map((e) => ({
         name: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim(),
@@ -501,6 +508,8 @@ test.describe('timeline and evidence inspector accessibility', () => {
 
   test('axe finds no violations in the timeline or the inspector', async () => {
     const report = page.getByTestId('report-buggy');
+    // Open every detail section so axe also checks the exact-time rows.
+    await openDetails(report);
     await report
       .locator('[data-testid="finding"]')
       .first()
@@ -589,6 +598,9 @@ test.describe('reduced motion', () => {
       const running = document
         .getAnimations()
         .filter((a) => a.playState === 'running')
+        // Content inside a closed <details> is not rendered, so its animation
+        // objects are never updated; nothing there can be seen moving.
+        .filter((a) => (a.effect?.target as Element | null)?.checkVisibility())
         .map((a) => (a.effect?.target as Element | null)?.className ?? '');
       const selectors = [
         'button',

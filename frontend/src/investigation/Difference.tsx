@@ -27,6 +27,7 @@ import {
   trustFromFixEvidence,
 } from '../design';
 import { announce } from './announcer';
+import { Disclosure } from './Disclosure';
 import { presentFix, type Origin } from './fixLabeling';
 import { LabTimeBadge, OriginBadge } from './RunBadges';
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './StatusViews';
@@ -338,25 +339,6 @@ export function FixRetestView({
         </span>
         <SideVerdict title="After" side={r.after} />
       </div>
-      <div className="inv-tablewrap">
-        <table className="inv-table" data-testid="fix-retest-sides">
-          <caption>The two compared executions, as stored</caption>
-          <thead>
-            <tr>
-              <th scope="col">Side</th>
-              <th scope="col">Execution</th>
-              <th scope="col">Implementation</th>
-              <th scope="col">Verdict</th>
-              <th scope="col">Alignment</th>
-            </tr>
-          </thead>
-          <tbody>
-            {side('Before', r.before)}
-            {side('After', r.after)}
-          </tbody>
-        </table>
-      </div>
-      <RetestCompletion r={r} executions={executions} />
       <dl className="inv-dl">
         <dt>Fix case</dt>
         <dd data-testid="fix-case">{r.fix_case.replace(/_/g, ' ')}</dd>
@@ -383,7 +365,33 @@ export function FixRetestView({
             : 'No: inputs differ, so the comparison is not like for like'}
         </dd>
       </dl>
-      <EquivalenceTable equivalence={r.equivalence} />
+      <Disclosure
+        testId="comparison-details"
+        summary="Manifest equivalence, compared executions and retest completion (detail)"
+      >
+        <div className="inv-stack">
+          <div className="inv-tablewrap">
+            <table className="inv-table" data-testid="fix-retest-sides">
+              <caption>The two compared executions, as stored</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Side</th>
+                  <th scope="col">Execution</th>
+                  <th scope="col">Implementation</th>
+                  <th scope="col">Verdict</th>
+                  <th scope="col">Alignment</th>
+                </tr>
+              </thead>
+              <tbody>
+                {side('Before', r.before)}
+                {side('After', r.after)}
+              </tbody>
+            </table>
+          </div>
+          <RetestCompletion r={r} executions={executions} />
+          <EquivalenceTable equivalence={r.equivalence} />
+        </div>
+      </Disclosure>
     </div>
   );
 }
@@ -540,62 +548,78 @@ export function Difference({
       aria-labelledby="diff-h"
       data-testid="difference"
     >
-      <h2 id="diff-h">What changed between the runs</h2>
+      <h2 id="diff-h" tabIndex={-1}>
+        What changed between the runs
+      </h2>
       <p data-testid="difference-text">
         {explainDifference(a, b, [
           beforeName.toLowerCase(),
           afterName.toLowerCase(),
         ])}
       </p>
-      <div className="inv-tablewrap">
-        <table className="inv-table">
-          <caption>
-            Current verdicts of two stored executions (from persisted evidence)
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Field</th>
-              <th scope="col">{beforeName}</th>
-              <th scope="col">{afterName}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Agent reported</th>
-              <td>{a.reported}</td>
-              <td>{b.reported}</td>
-            </tr>
-            <tr>
-              <th scope="row">Tool invocations</th>
-              <td>{a.tools}</td>
-              <td>{b.tools}</td>
-            </tr>
-            <tr>
-              <th scope="row">Independent observations</th>
-              <td>{a.observations}</td>
-              <td>{b.observations}</td>
-            </tr>
-            <tr>
-              <th scope="row">Current verdict</th>
-              <td>
-                {av ? <VerdictBadge verdict={av} size="sm" /> : a.verdict}
-              </td>
-              <td>
-                {bv ? <VerdictBadge verdict={bv} size="sm" /> : b.verdict}
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Claim alignment</th>
-              <td>
-                {aa ? <AlignmentBadge alignment={aa} size="sm" /> : a.alignment}
-              </td>
-              <td>
-                {ba ? <AlignmentBadge alignment={ba} size="sm" /> : b.alignment}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <Disclosure
+        testId="difference-table"
+        summary="Field-by-field table of the two runs (detail)"
+      >
+        <div className="inv-tablewrap">
+          <table className="inv-table">
+            <caption>
+              Current verdicts of two stored executions (from persisted
+              evidence)
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Field</th>
+                <th scope="col">{beforeName}</th>
+                <th scope="col">{afterName}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Agent reported</th>
+                <td>{a.reported}</td>
+                <td>{b.reported}</td>
+              </tr>
+              <tr>
+                <th scope="row">Tool invocations</th>
+                <td>{a.tools}</td>
+                <td>{b.tools}</td>
+              </tr>
+              <tr>
+                <th scope="row">Independent observations</th>
+                <td>{a.observations}</td>
+                <td>{b.observations}</td>
+              </tr>
+              <tr>
+                <th scope="row">Current verdict</th>
+                <td>
+                  {av ? <VerdictBadge verdict={av} size="sm" /> : a.verdict}
+                </td>
+                <td>
+                  {bv ? <VerdictBadge verdict={bv} size="sm" /> : b.verdict}
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Claim alignment</th>
+                <td>
+                  {aa ? (
+                    <AlignmentBadge alignment={aa} size="sm" />
+                  ) : (
+                    a.alignment
+                  )}
+                </td>
+                <td>
+                  {ba ? (
+                    <AlignmentBadge alignment={ba} size="sm" />
+                  ) : (
+                    b.alignment
+                  )}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </Disclosure>
 
       <FixRetestSection
         buggyId={buggyId}

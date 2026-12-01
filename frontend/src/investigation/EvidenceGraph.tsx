@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from 'react';
+import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import {
   Background,
   Controls,
@@ -30,6 +30,8 @@ import {
   type StateRef,
 } from '../design';
 import { EmptyNotice } from './StatusViews';
+import { PLAIN_KIND, plainTitle } from './humanize';
+import type { KeyPath } from './keyPath';
 
 /** Left-to-right order: what was recorded, then what was derived from it. */
 const ROLE_COLUMN: Record<GraphEvidenceRole, number> = {
@@ -146,7 +148,8 @@ interface EvidenceNodeData extends Record<string, unknown> {
 function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
   const { graphNode: n, selected, spectral } = data;
   const state = stateOf(n);
-  const kindLabel = KIND_LABEL[n.kind] ?? n.kind;
+  const kindLabel = PLAIN_KIND[n.kind] ?? KIND_LABEL[n.kind] ?? n.kind;
+  const title = plainTitle(n.kind, n.data, n.label);
   return (
     <>
       <Handle type="target" position={Position.Left} isConnectable={false} />
@@ -154,7 +157,7 @@ function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
         <ReactFlowNodeFrame
           state={state}
           kind={kindLabel}
-          title={n.label}
+          title={title}
           recordId={n.id}
           selected={selected}
         >
@@ -163,7 +166,7 @@ function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
       ) : (
         <div className="inv-node" data-selected={selected ? 'true' : 'false'}>
           <span className="inv-node__kind">{kindLabel}</span>
-          <span className="inv-node__title">{n.label}</span>
+          <span className="inv-node__title">{title}</span>
           <RoleLine node={n} spectral={spectral} />
           <IdChip value={n.id} label={`${kindLabel} id`} copyable={false} />
         </div>
@@ -176,12 +179,15 @@ function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
 const nodeTypes = { evidence: EvidenceNode };
 
 export default function EvidenceGraph({
-  graph,
+  graph: full,
   selectedId,
   onSelect,
   highlight,
+  keyPath = null,
 }: {
   graph: GraphView;
+  /** Compact key evidence path (a subset of `graph`); the complete graph is on demand. */
+  keyPath?: KeyPath | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** Stored node/edge ids the active Spectral_View marks as backing a mismatch. */
@@ -190,6 +196,10 @@ export default function EvidenceGraph({
     edges: ReadonlySet<string>;
   };
 }) {
+  const toggleId = useId();
+  const [showFull, setShowFull] = useState(false);
+  const compact = keyPath !== null && !showFull;
+  const graph = compact ? keyPath.graph : full;
   const nodes = useMemo<Node<EvidenceNodeData>[]>(() => {
     const rowsUsed = new Map<number, number>();
     return graph.nodes.map((n) => {
@@ -217,12 +227,12 @@ export default function EvidenceGraph({
   }, [graph.nodes, selectedId, highlight]);
 
   const labelOf = useMemo(() => {
-    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    const byId = new Map(full.nodes.map((n) => [n.id, n]));
     return (id: string) => {
       const n = byId.get(id);
       return n ? `${KIND_LABEL[n.kind] ?? n.kind} ${n.label}` : id;
     };
-  }, [graph.nodes]);
+  }, [full.nodes]);
   const edges = useMemo<Edge[]>(
     () =>
       graph.edges.map((e) => ({
@@ -262,14 +272,36 @@ export default function EvidenceGraph({
 
   return (
     <div>
+      {keyPath ? (
+        <div className="inv-graphbar">
+          <p className="inv-meta" id={toggleId}>
+            {compact
+              ? `Key evidence path: ${graph.nodes.length} of ${full.nodes.length} stored nodes and ${graph.edges.length} of ${full.edges.length} stored edges. Only edges the API returned are drawn; nodes without a stored edge between them stay unconnected.`
+              : `Complete graph: all ${full.nodes.length} stored nodes and ${full.edges.length} stored edges.`}
+          </p>
+          <button
+            type="button"
+            className="inv-button inv-button--quiet"
+            aria-describedby={toggleId}
+            data-testid="graph-scope-toggle"
+            data-scope={compact ? 'key' : 'full'}
+            onClick={() => setShowFull((v) => !v)}
+          >
+            {compact
+              ? `Show complete graph (${full.nodes.length} nodes, ${full.edges.length} edges)`
+              : 'Show key evidence path only'}
+          </button>
+        </div>
+      ) : null}
       <div
         className="inv-graph"
         data-testid="evidence-graph"
         role="group"
-        aria-label={`Evidence graph with ${graph.nodes.length} nodes and ${graph.edges.length} edges. Tab moves between nodes and edges; Enter inspects the focused node. The same content is listed as text below.`}
+        aria-label={`${compact ? 'Key evidence path' : 'Evidence graph'} with ${graph.nodes.length} nodes and ${graph.edges.length} edges. Tab moves between nodes and edges; Enter inspects the focused node. The same content is listed as text below.`}
         onKeyDown={onKeyDown}
       >
         <ReactFlow
+          key={compact ? 'key' : 'full'}
           id={`graph-${graph.execution_id}`}
           nodes={nodes}
           edges={edges}
@@ -280,20 +312,28 @@ export default function EvidenceGraph({
           nodesConnectable={false}
           onNodeClick={(_, node) => onSelect(node.id)}
           proOptions={{ hideAttribution: true }}
+          // React Flow's default Space-to-pan key listens on the whole
+          // document and swallowed Space on every <summary> on the page
+          // (native disclosure toggling). Panning stays available by drag,
+          // scroll and the zoom/fit controls.
+          panActivationKeyCode={null}
           minZoom={0.2}
         >
           <Background />
-          <Controls showInteractive={false} />
+          <Controls
+            showInteractive={false}
+            aria-label="Graph zoom and fit controls"
+          />
         </ReactFlow>
       </div>
       <details className="inv-details">
         <summary>
-          Graph as text ({graph.nodes.length} nodes, {graph.edges.length}{' '}
-          edges). Every edge is a stored reference.
+          Graph as text ({full.nodes.length} nodes, {full.edges.length} edges).
+          Every edge is a stored reference.
         </summary>
         <p className="inv-subhead">Nodes</p>
         <ul className="inv-list" aria-label="Graph nodes">
-          {graph.nodes.map((n) => (
+          {full.nodes.map((n) => (
             <li key={n.id}>
               {labelOf(n.id)}{' '}
               <span>
@@ -310,7 +350,7 @@ export default function EvidenceGraph({
         </ul>
         <p className="inv-subhead">Relationships</p>
         <ul className="inv-list" aria-label="Graph relationships">
-          {graph.edges.map((e) => (
+          {full.edges.map((e) => (
             <li key={e.id}>
               {labelOf(e.source)} <strong>{e.relation}</strong>{' '}
               {labelOf(e.target)} (<span>{e.basis_detail}</span>)

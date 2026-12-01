@@ -19,6 +19,7 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { expect, test, type Page } from '@playwright/test';
+import { openDetails } from './support/ui';
 import { lazyJson } from './support/lazyJson';
 
 interface ArcRun {
@@ -141,6 +142,8 @@ test('beat 3: the rolled-back write and the authoritative-negative observation',
     expect(arc.before.tool_invocations.map((t) => t.outcome)).not.toContain(
       'committed',
     );
+    // Tool calls and observation cards are collapsed detail by default.
+    await openDetails(before());
     const table = before().getByTestId('tool-invocations');
     await expect(table).toContainText('Rolled back');
     await expect(table).not.toContainText('Committed');
@@ -256,6 +259,7 @@ test('beat 6-7: repair comparison, VIOLATION to VERIFIED, with the Git-verified 
       'data-presentation',
       'no-mismatch',
     );
+    await openDetails(after());
     await expect(after().getByTestId('tool-invocations')).toContainText(
       'Committed',
     );
