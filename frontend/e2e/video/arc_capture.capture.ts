@@ -150,17 +150,17 @@ async function captionBar(page: Page, tags: string[], text: string) {
 }
 
 /** Scroll so `el` sits near the top of the viewport (instant under reduced motion). */
-async function focus(page: Page, el: Locator, ms = 1500) {
+async function focus(page: Page, el: Locator, ms = 1500, offset = 90) {
   await el.first().waitFor({ state: 'attached' });
   await page.evaluate(
-    async ({ sel, ms, reduced }) => {
+    async ({ sel, ms, reduced, offset }) => {
       const node = sel
         ? (document.querySelector(sel) as HTMLElement | null)
         : null;
       if (!node) return;
       const target = Math.max(
         0,
-        node.getBoundingClientRect().top + window.scrollY - 90,
+        node.getBoundingClientRect().top + window.scrollY - offset,
       );
       if (reduced) {
         window.scrollTo(0, target);
@@ -179,8 +179,65 @@ async function focus(page: Page, el: Locator, ms = 1500) {
         requestAnimationFrame(step);
       });
     },
-    { sel: await tagElement(el), ms: ms * speed, reduced },
+    { sel: await tagElement(el), ms: ms * speed, reduced, offset },
   );
+}
+
+const CAPTION_BAR_PX = 56;
+
+/**
+ * Fail the capture unless `el` is really on screen: its box must start inside
+ * the viewport, above the caption bar, with enough of it visible. A hidden
+ * (zero-size, closed disclosure) or off-frame target fails here.
+ */
+async function assertInFrame(
+  page: Page,
+  el: Locator,
+  captionBarPx = CAPTION_BAR_PX,
+) {
+  const target = el.first();
+  await expect(target).toBeVisible();
+  const box = await target.boundingBox();
+  const vh = page.viewportSize()?.height ?? SIZE.height;
+  const label = await target.evaluate(
+    (n) =>
+      (n as HTMLElement).dataset.testid ??
+      (n as HTMLElement).tagName.toLowerCase(),
+  );
+  if (!box) throw new Error(`assertInFrame: ${label} has no bounding box`);
+  const usable = vh - captionBarPx;
+  const visible = Math.min(box.y + box.height, usable) - Math.max(box.y, 0);
+  if (!(box.y >= 0 && box.y < usable && visible >= Math.min(48, box.height)))
+    throw new Error(
+      `assertInFrame: ${label} not in frame (top=${box.y}, height=${box.height}, visible=${visible}, usable=${usable})`,
+    );
+}
+
+/** Fail the capture if any part of `el` is inside the viewport (beat 1 spoiler guard). */
+async function assertNotInViewport(page: Page, el: Locator) {
+  if ((await el.count()) === 0) return;
+  const box = await el.first().boundingBox();
+  const vh = page.viewportSize()?.height ?? SIZE.height;
+  if (box && box.y < vh && box.y + box.height > 0)
+    throw new Error(
+      `assertNotInViewport: element is on screen (top=${box.y}, height=${box.height})`,
+    );
+}
+
+/**
+ * Open a collapsed Disclosure (the <details> itself, then any nested <details>,
+ * as e2e/support/ui.ts openDetails does) and require its body to be visible.
+ */
+async function openDisclosure(disclosure: Locator, body: Locator) {
+  const d = disclosure.first();
+  await d.waitFor({ state: 'attached' });
+  await d.evaluate((n) => {
+    (n as HTMLDetailsElement).open = true;
+  });
+  await d.locator('details').evaluateAll((els) => {
+    for (const el of els) (el as HTMLDetailsElement).open = true;
+  });
+  await expect(body.first()).toBeVisible();
 }
 
 /** Give `el` a temporary attribute so the page-side scroller can find it. */
@@ -399,7 +456,12 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
   await page.evaluate(() =>
     (document.activeElement as HTMLElement | null)?.blur(),
   );
+  const summary = () => before().getByTestId('result-summary').first();
+  const baSummary = () => page.getByTestId('before-after-summary');
+  // Beat 1 opens on the plain-language sentence, not the page top, so the
+  // Before/After box (which spoils the repair) stays off screen.
   await scrollToTop(page, 10);
+  await focus(page, summary(), 10, 20);
 
   await beat(1, 'phantom-success', 20, async (still) => {
     await caption(
@@ -407,10 +469,16 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       ['RECORDED', FIXTURE],
       'Reported SUCCESS beside verified VIOLATION',
     );
+    await assertInFrame(page, summary());
+    await assertNotInViewport(page, baSummary());
     await sleep(page, 1500);
     await still();
     await sleep(page, 6000);
     await focus(page, before().getByTestId('reported-status'), 1500);
+    await assertInFrame(page, before().getByTestId('reported-status'));
+    await assertInFrame(page, before().getByTestId('current-verdict'));
+    await assertNotInViewport(page, baSummary());
+    await sleep(page, 2500);
   });
 
   await beat(2, 'reported-success', 14, async (still) => {
@@ -420,6 +488,10 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       `The agent's own report. Claim ${arc.before.claim_ids[0]}`,
     );
     await focus(page, before().getByTestId('reported-status'), 1500);
+    await assertInFrame(page, before().getByTestId('reported-status'));
+    await expect(
+      before().getByText('Self-report, not proof').first(),
+    ).toBeVisible();
     await sleep(page, 800);
     await still();
   });
@@ -430,20 +502,24 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       ['RECORDED', 'HISTORICAL SOURCE RE-EXECUTED TODAY', FIXTURE],
       `Rolled back ${short(rolledBack.id)}; independent check ${short(auth.id)}`,
     );
-    await focus(page, before().getByTestId('tool-invocations'), 1500);
-    await expect(before().getByTestId('tool-invocations')).toContainText(
-      'Rolled back',
-    );
+    // The tool table and observations live in the closed "Evidence records" disclosure.
+    const tools = before().getByTestId('tool-invocations').first();
+    await openDisclosure(before().getByTestId('evidence-records'), tools);
+    await focus(page, tools, 1500);
+    await expect(tools).toContainText('Rolled back');
+    const rbRow = tools.locator(`tr[data-record-id="${rolledBack.id}"]`);
+    await assertInFrame(page, tools);
+    await assertInFrame(page, rbRow);
     await sleep(page, 5000);
     await still();
     await sleep(page, 5000);
-    await focus(
-      page,
-      before().locator(
-        `[data-testid="observation"][data-record-id="${auth.id}"]`,
-      ),
-      1500,
-    );
+    const authObs = before()
+      .locator(`[data-testid="observation"][data-record-id="${auth.id}"]`)
+      .first();
+    await expect(authObs).toBeVisible();
+    await focus(page, authObs, 1500);
+    await assertInFrame(page, authObs);
+    await sleep(page, 4000);
   });
 
   await beat(4, 'verdict-violation-overclaim', 17, async (still) => {
@@ -452,9 +528,20 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       ['RECORDED', 'INDEPENDENT VERDICT'],
       `Verdict ${arc.before.verdict_id}`,
     );
-    await focus(page, before().getByTestId('current-verdict'), 1500);
-    await sleep(page, 800);
+    // Plain-language lines first (alignment OVERCLAIM, Phantom Success), then the
+    // verdict card, so the derived Verdict vs Alignment distinction stays on screen.
+    await expect(summary().getByTestId('alignment-plain')).toContainText(
+      /overclaim/i,
+    );
+    await focus(page, summary(), 1500);
+    await assertInFrame(page, summary().getByTestId('alignment-plain'));
+    await assertInFrame(page, summary().getByTestId('phantom-explainer'));
+    await sleep(page, 4500);
     await still();
+    await sleep(page, 1500);
+    await focus(page, before().getByTestId('current-verdict'), 1500);
+    await assertInFrame(page, before().getByTestId('current-verdict'));
+    await sleep(page, 800);
   });
 
   await beat(5, 'spectral-view', 19, async (still) => {
@@ -468,10 +555,22 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       'Evidence-backed mismatch: OVERCLAIM',
     );
     await focus(page, spectral, 1800);
+    await assertInFrame(page, spectral.getByTestId('spectral-headline'));
+    await assertInFrame(page, spectral.getByTestId('spectral-claimed'));
     await sleep(page, 1000);
     await still();
-    await sleep(page, 6000);
-    await focus(page, before().getByTestId('finding').first(), 1500);
+    await sleep(page, 5000);
+    // The finding is inside the closed "More backing detail" disclosure.
+    const more = spectral.getByTestId('spectral-more');
+    const finding = more
+      .locator(
+        `[data-testid="spectral-record"][data-record-kind="finding"][data-record-id="${arc.before.finding_ids[0]}"]`,
+      )
+      .first();
+    await openDisclosure(more, finding);
+    await focus(page, finding, 1500);
+    await assertInFrame(page, finding);
+    await sleep(page, 3000);
   });
 
   await beat(6, 'recorded-kiro-repair', 34, async (still) => {
@@ -523,6 +622,10 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await page.goto(comparePath);
     await expect(page.getByTestId('fix-retest')).toBeVisible();
     await graphSettled(after());
+    // Route loads leave a keyboard focus ring on the heading; clear it for the recording.
+    await page.evaluate(() =>
+      (document.activeElement as HTMLElement | null)?.blur(),
+    );
     await caption(
       page,
       ['RECORDED', 'RETEST RE-EXECUTED TODAY', FIXTURE],
@@ -531,11 +634,22 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await expect(after().getByTestId('current-verdict')).toContainText(
       'VERIFIED',
     );
-    await focus(page, after().getByTestId('current-verdict'), 1500);
+    // Before/After box first: attempt 1 rolled back, attempt 2 committed.
+    const ba = baSummary().first();
+    await expect(ba).toBeVisible();
+    await expect(ba).toContainText(/violation.*overclaim/i);
+    await expect(ba).toContainText(/verified.*match/i);
+    await expect(ba).toContainText(/attempt 2 committed/i);
+    await focus(page, ba, 1500);
+    await assertInFrame(page, ba);
     await sleep(page, 800);
     await still();
-    await sleep(page, 5000);
-    await focus(page, page.getByTestId('equivalence-table'), 1500);
+    await sleep(page, 6500);
+    // The equivalence table sits in the closed comparison details; it is the final frame.
+    const table = page.getByTestId('equivalence-table').first();
+    await openDisclosure(page.getByTestId('comparison-details'), table);
+    await focus(page, table, 1500);
+    await assertInFrame(page, table);
   });
 
   await beat(8, 'verified-git-vs-control', 21, async (still) => {

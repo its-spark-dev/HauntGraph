@@ -1,12 +1,35 @@
 # Demo video (Task 19.3)
 
-## STATUS: silent master ready; NOT a submission-ready video (no narration yet)
+## STATUS: silent master V2 ready; NOT a submission-ready video (no narration yet)
 
 Task 19.3 stays IN PROGRESS until the owner records narration, the final MP4 is muxed, and the
 owner has watched it with sound. The video is a recording of the LOCAL build; never present it
 as the working application.
 
-### What exists
+### Silent master V2 (2026-12-01), use this one for narration
+
+V2 fixes the V1 shots so each narrated subject is actually on screen: beat 1 opens on the
+plain-language result sentence and never shows the "Before and after" box; beat 3 opens the
+Evidence records disclosure (rolled-back tool call, authoritative observation); beat 4 shows the
+OVERCLAIM and Phantom Success lines; beat 5 opens "More backing detail" for the finding; beat 7 shows
+the "Before and after" box and ends on the equivalence table. The capture now fails if a subject is
+hidden or off frame (`assertInFrame`). One narration phrase changed in beat 5 ("sets the claim
+beside the observed reality", same word count).
+
+| item | where |
+|---|---|
+| V2 master (1920x1080, 30 fps, H.264 High, yuv420p, no audio, 172.07 s) | `video-out/2026-12-01-silent-master-v2/hauntgraph-demo-silent-master.mp4` (gitignored; with `timings.json` and beat PNGs) |
+| V2 SHA-256 | `17ad5c32f81a9ea21d288a0e4deee3581ce20b40538b3d555b91d29728e36fd1` |
+| V2 capture (outside the repo) | `/tmp/hg-video/v2-20261201T083027/` (`frames/` holds 24 sampled frames) |
+
+Verified for V2: the capture passed with the in-frame assertions and caption checks; beat lengths
+20.002, 14.001, 27.001, 17.001, 19.002, 34.002, 20.001, 21.001 s (slots unchanged); `ffprobe` shows
+h264 High 1920x1080 30/1 yuv420p, no audio; 24 frames (start +1 s, middle, end -1 s of each beat)
+were opened and looked at. Not verified: narration, mux, real playback with sound, human timing.
+V1 (`video-out/2026-11-19-silent-master/`, SHA-256 below) is retained unchanged. Rebuild with
+`MASTER_OUT_DIR=video-out/<new-folder> scripts/video/build_master.sh <capture dir>` (refuses to overwrite).
+
+### What exists (V1 record)
 
 | item | where |
 |---|---|

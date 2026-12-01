@@ -4,6 +4,7 @@
 # (1920x1080, 30 fps CFR, H.264 high, yuv420p, faststart, no audio), plus timings.json and beat PNGs.
 # video-out/ is gitignored. Refuses to overwrite an existing master.
 # Usage: build_master.sh [capture_dir]
+# Env MASTER_OUT_DIR=<dir> directs output to an explicit new folder (default as above).
 set -euo pipefail
 FFMPEG="${FFMPEG:-$(command -v ffmpeg || echo /opt/homebrew/bin/ffmpeg)}"
 [ -x "$FFMPEG" ] || { echo "ERROR: ffmpeg not found (brew install ffmpeg)"; exit 1; }
@@ -19,7 +20,7 @@ start=$(python3 -c "import json,sys;print(json.load(open('$dir/timings.json'))['
 # End at the last beat's end so the context-close tail is not included.
 len=$(python3 -c "import json;t=json.load(open('$dir/timings.json'))['beats'];print(round(t[-1]['start_offset_s']+t[-1]['actual_s']-t[0]['start_offset_s'],3))")
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-odir="$root/video-out/$(basename "$dir")-silent-master"
+odir="${MASTER_OUT_DIR:-$root/video-out/$(basename "$dir")-silent-master}"
 out="$odir/hauntgraph-demo-silent-master.mp4"
 [ ! -e "$out" ] || { echo "ERROR: $out already exists; refusing to overwrite"; exit 1; }
 mkdir -p "$odir"

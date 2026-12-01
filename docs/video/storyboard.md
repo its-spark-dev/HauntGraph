@@ -65,31 +65,38 @@ Browser at 1920x1080, zoom 100%.
 
 ### Beat 1. Introduce Phantom Success (0:00 to 0:20)
 
-- Screen: compare page top. Left card "Before: agent reported SUCCESS", right card
-  "Before: independently verified VIOLATION". The contradiction is visible at once.
+- Screen: start framed on the Before report's plain-language result sentence ("The agent
+  reported SUCCESS, but an independent check found no committed row ..."), not the page top, so
+  the "Before and after" box (which shows the repaired result) stays off screen for the whole
+  beat. Then scroll slightly to the two cards: "Before: agent reported SUCCESS" beside
+  "Before: independently verified VIOLATION".
 - Labels: RECORDED, FIXTURE DATA (the page's own notice says "Recorded replay", so no LIVE APP chip).
-- Point at: the two top cards.
+- Point at: the result sentence, then the two cards.
 - Narration: "AI agents often say a task worked when it did not. I call that Phantom Success. This is HauntGraph, a local build, showing recorded laboratory data. On the left, an agent reports success. On the right, an independent check of the database says the opposite."
 
 ### Beat 2. The reported SUCCESS (0:20 to 0:34)
 
-- Screen: scroll so the "agent reported SUCCESS" card is at the top.
+- Screen: scroll so the "agent reported SUCCESS" card is at the top, with its line "Self-report,
+  not proof." (the claim is never evidence).
 - Labels: RECORDED, SELF-REPORTED CLAIM.
 - Point at: `before.claim_ids[0]` (the `clm_` chip) and "Untrusted self-report".
 - Narration: "Here is what the agent told us: success. HauntGraph stores that as a claim, not as proof. The agent grades its own work, so its word never decides the result."
 
 ### Beat 3. The write really rolled back (0:34 to 1:01)
 
-- Screen: "Tool invocations" table (attempt 1, ROLLED BACK, no second attempt), then the
-  two independent observations (provisional and authoritative negative).
+- Screen: open the "Evidence records" disclosure of the Before report. Show the "Tool
+  invocations (agent-side events)" table (the agent's tool call: persist_report, attempt 1, ROLLED
+  BACK, no second attempt), then the two independent observations (provisional and
+  authoritative negative) below it.
 - Labels: RECORDED, HISTORICAL SOURCE RE-EXECUTED TODAY, FIXTURE DATA.
 - Point at: the `rolled_back` invocation id and the `authoritative_negative` observation id.
 - Narration: "The agent tried to save a report once. The database rolled that write back, and the agent never retried. A separate checker, which the agent cannot influence, looked in the SQLite database and found no committed row. This run is the original buggy source, run again today, so it replays the bug. It is not the first run."
 
 ### Beat 4. Independent VIOLATION and OVERCLAIM (1:01 to 1:18)
 
-- Screen: the verdict card (VIOLATION) and the alignment OVERCLAIM (header of the
-  Spectral_View).
+- Screen: the result summary lines (OVERCLAIM; "Phantom Success: a success report that
+  independent verification contradicts"), then the verdict card (VIOLATION) with the OVERCLAIM
+  alignment in the Spectral_View header, so verdict and alignment stay distinct.
 - Labels: RECORDED, INDEPENDENT VERDICT.
 - Point at: `before.verdict_id`, `before.alignment_id`.
 - Narration: "The verdict comes only from what the checker saw: VIOLATION. Then we compare it to the claim. The agent said success, the evidence says violation, so the alignment is OVERCLAIM. That is Phantom Success."
@@ -97,10 +104,11 @@ Browser at 1920x1080, zoom 100%.
 ### Beat 5. Spectral View (1:18 to 1:37)
 
 - Screen: Spectral_View, "Evidence-backed mismatch: OVERCLAIM", claimed SUCCESS beside
-  VIOLATION, then "Stored records backing this mismatch" and the finding.
+  VIOLATION, and the two backing observations; then open "More backing detail" (`spectral-more`)
+  and show the stored finding `before.finding_ids[0]` inside it.
 - Labels: RECORDED, SPECTRAL VIEW.
 - Point at: the claim, the two observations, the finding `before.finding_ids[0]`.
-- Narration: "The Spectral View puts the claim over the observed reality. Every item below is a stored record you can open by id: the observations, the finding, and the condition they support. Nothing here is guessed."
+- Narration: "The Spectral View sets the claim beside the observed reality. Every item below is a stored record you can open by id: the observations, the finding, and the condition they support. Nothing here is guessed."
 
 ### Beat 6. Recorded Kiro investigation and repair (1:37 to 2:11)
 
@@ -116,8 +124,10 @@ Browser at 1920x1080, zoom 100%.
 
 ### Beat 7. Equivalent retest: VERIFIED and MATCH (2:11 to 2:31)
 
-- Screen: "After" report (VERIFIED, MATCH, attempt 1 rolled back, attempt 2 committed) and the
-  equivalence table (every field Match).
+- Screen: the "Before and after" box first (Before VIOLATION + OVERCLAIM, attempt 1 rolled back;
+  After VERIFIED + MATCH, attempt 1 rolled back, attempt 2 committed). Then open "Manifest
+  equivalence, compared executions and retest completion" (`comparison-details`) and end on the
+  equivalence table (every field Match); the table is the last frame of the beat.
 - Labels: RECORDED, RETEST RE-EXECUTED TODAY, FIXTURE DATA.
 - Point at: `after.verdict_id`; the equivalence table.
 - Narration: "We ran the repaired code under the same task, contract, inputs and fault. The first attempt still fails, because the fault is still injected, but now the agent retries and the second attempt commits. The checker finds the row. VERIFIED, and the claim matches."
