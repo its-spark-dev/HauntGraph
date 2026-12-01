@@ -390,7 +390,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P1
     - **Depends on:** 19.1
     - _Requirements: R11_
-  - [-] 19.3 Local-build demonstration video production
+  - [ ] 19.3 Local-build demonstration video production
     - Produce the three-minute demo VIDEO from a FUNCTIONING LOCAL build (via `make demo`/local build passing the local three-minute-arc E2E), NOT from the hosted deploy, so a hosting failure can never delete the video. This is independently producible from Task 18.2's local arc and does not depend on hosting (19.1). A video is NEVER misrepresented as a functioning application
     - **Completion check:** a recorded YouTube-ready three-minute video captured from a local `make demo`/local build passing the three-minute arc, uploadable even if the hosted deploy fails
     - **Priority:** P1
@@ -404,7 +404,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P0
     - **Depends on:** 11.1, 10.1
     - _Requirements: R11_
-  - [-] 20.2 Clean-clone reproduction and 3-minute E2E gates in CI
+  - [ ] 20.2 Clean-clone reproduction and 3-minute E2E gates in CI
     - CI runs the documented clean-clone setup to a returned verdict and the full three-minute arc E2E as blocking gates
     - **Completion check (RELEASE GATE):** `clean_clone_repro_gate` and `three_minute_arc_gate` pass in CI
     - **Priority:** P0
