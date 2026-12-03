@@ -390,7 +390,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P1
     - **Depends on:** 19.1
     - _Requirements: R11_
-  - [-] 19.3 Local-build demonstration video production
+  - [ ] 19.3 Local-build demonstration video production
     - Produce the three-minute demo VIDEO from a FUNCTIONING LOCAL build (via `make demo`/local build passing the local three-minute-arc E2E), NOT from the hosted deploy, so a hosting failure can never delete the video. This is independently producible from Task 18.2's local arc and does not depend on hosting (19.1). A video is NEVER misrepresented as a functioning application
     - **Completion check:** a recorded YouTube-ready three-minute video captured from a local `make demo`/local build passing the three-minute arc, uploadable even if the hosted deploy fails
     - **Priority:** P1
