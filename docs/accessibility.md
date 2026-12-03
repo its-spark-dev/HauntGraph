@@ -92,6 +92,24 @@ The Run and Compare buttons use `aria-disabled` while a request is pending
 - At widths under 720px, the run description ("Fault injection on, seed 1234 …") is visually
   hidden but still read by screen readers.
 
+## Halloween identity: structure changes
+
+- New decorative nodes are all `aria-hidden`: `.hg-atmosphere` (fixed, `pointer-events: none`), the
+  `SpectralTrace`, `GhostOutline`, `ForensicLens`, `EvidenceChain`, `VerifiedSeal` motifs, and the CSS
+  pseudo-elements (timeline markers, interference boundary, section dots). None is focusable.
+- The `h1` is still the single `HauntGraph` heading (its text is uppercased by CSS only) and is still
+  described by the lede, which now starts with the plain purpose sentence and keeps the "compares what an
+  agent reports with what an independent check can observe" sentence. At <=480px the second and third
+  sentences are visually hidden but still read.
+- New text: investigation messages in `.rs__state` (two spans with test ids), "Ghost layer" and
+  "Independent witness" captions in the Spectral_View, the before/after "Exposed phantom" line, and a
+  Git-versus-behaviour note on the verified comparison. All are real text, not generated content.
+- Contrast: tokens re-checked by `contrast.test.ts` (4.5:1 text, 3:1 UI) and the computed worst-gradient
+  check; thresholds unchanged. Reveal and glow animations never touch opacity (the check reads animated
+  opacity at its worst value).
+- Motion: every effect animation is finite (1 to 3 iterations); `prefers-reduced-motion` and
+  `data-motion="reduced"` still set `animation: none; transition: none` for everything.
+
 ## Manual pass
 
 **Status: not yet performed by a person.** This task was done by an automated agent that has no screen reader, no display to look at and no OS settings access. The list below is the checklist for the human pass. Tick it off and date it here when done.
@@ -104,6 +122,8 @@ The Run and Compare buttons use `aria-disabled` while a request is pending
 - [ ] Windows High Contrast / forced colors: glyphs and focus rings remain visible.
 
 ## Known limitations
+- The former 375px limitation (OVERCLAIM explanation below the first viewport) is closed; `usability.spec`
+  asserts it.
 
 - **No screen reader was run.** I did not run VoiceOver, NVDA, JAWS or TalkBack. Accessible names, roles and live-region text are verified through the browser's accessibility tree and axe, which is not the same as hearing them. Announcement wording and ordering are untested with real speech output.
 - **Chromium only.** Firefox and WebKit are not run. Focus behaviour of `summary`, `tabindex` and SVG elements differs between engines.

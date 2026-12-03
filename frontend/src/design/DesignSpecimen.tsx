@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   CLAIM_ALIGNMENT_VALUES,
   EVIDENCE_CLASSIFICATION_VALUES,
@@ -13,10 +13,21 @@ import {
   verdictPresentation,
 } from './states';
 import { hauntingIntensity, metaphors, type BoundState } from './metaphors';
+import {
+  ALIGNMENT_STATE_MESSAGE,
+  VERDICT_STATE_MESSAGE,
+} from '../investigation/humanize';
 import { AlignmentBadge } from './components/AlignmentBadge';
 import { EvidenceClassTag } from './components/EvidenceClassTag';
 import { IdChip } from './components/IdChip';
 import { LabNotice, type LabNoticeKind } from './components/LabNotice';
+import {
+  EvidenceChain,
+  ForensicLens,
+  GhostOutline,
+  SpectralTrace,
+  VerifiedSeal,
+} from './components/Motifs';
 import { ClaimOutcomePanels, PanelFrame } from './components/PanelFrame';
 import { ProvenanceSeal } from './components/ProvenanceSeal';
 import { ReactFlowNodeFrame } from './components/ReactFlowNodeFrame';
@@ -116,6 +127,89 @@ export default function DesignSpecimen() {
           <strong>{osReduced ? 'reduce' : 'no preference'}</strong>
         </span>
       </div>
+
+      <Section title="Identity: wordmark and motifs">
+        <p className="hg-wordmark">
+          <SpectralTrace size={30} />
+          HauntGraph
+        </p>
+        <p className="hg-specimen__desc">
+          Every success leaves a trace. Some are ghosts.
+        </p>
+        <ul className="hg-specimen__grid">
+          <Cell note="Spectral trace: the brand mark">
+            <SpectralTrace size={32} />
+          </Cell>
+          <Cell note="Ghost outline: what the agent reported (the ghost layer)">
+            <GhostOutline size={32} />
+          </Cell>
+          <Cell note="Forensic lens: the Spectral_View reveal">
+            <ForensicLens size={32} />
+          </Cell>
+          <Cell note="Evidence chain: records linked by stored references">
+            <EvidenceChain size={32} />
+          </Cell>
+          <Cell note="Verified seal: what the independent witness observed">
+            <VerifiedSeal size={32} />
+          </Cell>
+        </ul>
+      </Section>
+
+      <Section title="Surfaces and glow levels">
+        <ul className="hg-specimen__grid">
+          {(['sunken', 'base', 'raised', 'overlay'] as const).map((n) => (
+            <li key={n}>
+              <div
+                className="hg-specimen__cell"
+                style={{ background: `var(--hg-color-surface-${n})` }}
+              >
+                Surface {n}
+              </div>
+            </li>
+          ))}
+          {(['soft', 'medium', 'strong'] as const).map((g) => (
+            <li key={g}>
+              <div
+                className={`hg-specimen__cell hg-glow-${g}`}
+                style={
+                  {
+                    '--hg-s-fg': 'var(--hg-color-alignment-overclaim-fg)',
+                  } as CSSProperties
+                }
+              >
+                Glow {g}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="State messages (each shown only for its stored state)">
+        <div className="hg-specimen__tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Stored state</th>
+                <th scope="col">Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CLAIM_ALIGNMENT_VALUES.map((a) => (
+                <tr key={a}>
+                  <th scope="row">{a}</th>
+                  <td>{ALIGNMENT_STATE_MESSAGE[a]}</td>
+                </tr>
+              ))}
+              {VERDICT_VALUES.map((v) => (
+                <tr key={v}>
+                  <th scope="row">{v}</th>
+                  <td>{VERDICT_STATE_MESSAGE[v]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Section>
 
       <Section title="Verdict">
         <ul className="hg-specimen__grid">

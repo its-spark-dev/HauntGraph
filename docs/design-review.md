@@ -65,7 +65,7 @@ discriminate.
 | Contrast | Tokens unchanged; `contrast.test.ts` and axe (`accessibility.spec`) green with unchanged thresholds |
 | Hierarchy | Claimed vs independent panels sit directly under the run heading and fit in the first 1440x900 viewport after a run (D2). One emphasised primary action per state (D8) |
 | Ghost vs solid | Dashed translucent violet vs solid framed; labels "Self-reported · unverified" / "Independently verified" |
-| Central mismatch in first viewport | Desktop and tablet yes. 375px: no, see "not fixed" |
+| Central mismatch in first viewport | Desktop, tablet and 375px yes (375px closed by the identity pass, section 7; asserted in `usability.spec.ts`) |
 | Selected record visibility | Inspector scrolls into view on selection; selected row marked with a yellow bar in the timeline and lists |
 | Badges | No overlap; long clock badge wraps. Header kind labels in graph nodes wrap by word (D5) |
 | Graph and timeline | Nodes no longer overlap (D5). Timeline is a single column at all widths |
@@ -90,8 +90,7 @@ discriminate.
 
 ## 5. Not fixed / not verified
 
-- 375px: after pressing Run the contradiction is about one screen below the fold (page-level notice,
-  controls and the run header precede it). Left as is; auto-scrolling to a new run would change behaviour.
+- ~~375px: contradiction below the fold~~ Closed in section 7 (compact hero and notice at 375px).
 - Stored comparison pages show the two reports first and the fix-evidence section last, following the
   storyboard order. The fix evidence is not in the first viewport.
 - The graph uses React Flow's default curved edges; edge crossings remain. The text alternative lists every edge.
@@ -132,11 +131,76 @@ Document scroll height (`document.documentElement.scrollHeight`), before → aft
 
 Remaining:
 
-- At 375px the headline starts in the first viewport, but the OVERCLAIM explanation line starts at
-  about 782px of 812, so it is only partly visible. The badges and the panels follow below the fold.
+- ~~At 375px the OVERCLAIM explanation was only partly visible.~~ Closed in section 7.
 - The stored-comparison page still has a short lede ("A stored before and after comparison, opened
   by id"), not the full purpose sentence.
 - The key path drops the contract condition node, because its many edges crossed the compact view.
   It is still in the complete graph, in `Graph as text`, and in the Spectral_View condition list.
 - The verdict and alignment nodes have no stored edge to the finding, so the key path shows them
   connected only to the execution. No edge is invented.
+
+## 7. Halloween identity: "the haunted forensic observatory"
+
+Specification: `docs/visual-identity.md`. Presentation only: no API, evidence, provenance or verdict
+logic changed, and no `data-testid` was removed or renamed. Real-browser review: baseline
+`/tmp/hg-visual/halloween-baseline-20261203-162216/`, after
+`/tmp/hg-visual/halloween-after-20261203-164756/` (1440x900, 1920x1080, 768, 375, reduced motion,
+theme off, stored `verified_git`, live unverified control, graph, timeline). Every PNG was opened and
+compared. Chromium only.
+
+### Element to state binding (identity layer)
+
+| Element | Bound to (stored state) | Static meaning that survives theme-off |
+| --- | --- | --- |
+| Result summary accent rail + glow (`.rs`) | Alignment, else verdict. OVERCLAIM: strong glow; UNDERCLAIM: soft; MATCH: none; NOT_ASSESSABLE: dotted rail; PENDING: dashed; INCONCLUSIVE: dotted | Headline sentence, alignment badge, state message, verdict line |
+| State message line (`state-message-*`) | One message per stored alignment and per stored verdict (table in visual-identity.md section 7) | The text itself |
+| Spectral ghost layer (dashed violet) | Claim present (always a self-report) | "Self-reported · unverified", dashed frame, ghost glyph |
+| Interference boundary (dashed line, alignment colour) | Alignment OVERCLAIM or UNDERCLAIM (`spx__stage--mismatch`) | Mismatch banner, thick solid frame, "Evidence-backed mismatch" |
+| Banner glow / thick frame | Mismatch presentation only | Banner text and glyph |
+| MATCH banner (calm blue, 1px, no glow) | Alignment MATCH | "No verified mismatch" |
+| Dotted frame + hatch | NOT_ASSESSABLE | "insufficient or pending verification" text |
+| Before/after rails (dashed ember / solid teal) and "Exposed phantom, then verified outcome" line | Before = VIOLATION + OVERCLAIM, After = VERIFIED + MATCH, and `equivalence_ok` not false | The two badge rows and attempts |
+| Fix case left rail (teal solid / amber dashed) | Server fix fields via `presentFix` | Heading, `verified_git`/`unverified`, seal text |
+| Git-vs-behaviour note | `presentFix(...).verified` only | The sentence |
+| Graph node rails by kind | Stored node kind | Role text and kind label in each node |
+| Graph selected-path edges | Edges whose source or target is the selected record | Inspector text |
+| Timeline trace markers (hollow = claim, filled = observation/finding, large = verdict/alignment, rotated square = tool call) | Stored event kind | Row text, badges, ids |
+| Atmosphere (haze, grid, vignette, grain) | None (ambient). Decoration only, aria-hidden, removed at `?halloween=off` | n/a |
+| Wordmark, tagline, motifs | None (brand). Motifs are aria-hidden | n/a |
+
+### Removal-of-theme check
+
+`theme_off.spec.ts` (both tests) passes unchanged. With `data-halloween="off"` the atmosphere, glows,
+reveal animation, hero rule, section markers, interference boundary and timeline marker shadows are
+removed. The wordmark spacing, serif tagline, borders, badges, glyphs and all text remain. Captured
+as `12-theme-off-*.png`.
+
+### Defects found and fixed in this pass
+
+| # | Found by looking | Fix |
+| --- | --- | --- |
+| H1 | Baseline: flat, one border treatment everywhere, brand is a plain heading, graph nodes triple-outlined | New tokens, surface hierarchy, one border per level, rails by kind, single double-outline for highlighted nodes |
+| H2 | 375px: result sentence and OVERCLAIM explanation below the fold | Compact hero, notice and run header at <=480px. `usability.spec` now asserts headline, state message, alignment line and Phantom Success line are inside 375x812, and no horizontal scroll |
+| H3 | First attempt thinned the highlighted condition and banner frames to 1-1.5px; `accessibility.spec` (non-colour cue: border >= 3px, solid) and `spectral_three_presentations.spec` (double outline) failed | Kept thick solid frames and the double outline on the central contradiction only. Tests unchanged |
+| H4 | Taller hero pushed the reported status below 900px at 1440x900 (`usability.spec`) | Wider lede measure, tighter hero and summary padding |
+| H5 | Glow tokens containing `var(--hg-s-fg)` resolve at `:root`, so every glow would be violet | Glow tokens are geometry only; the state tint is applied at each use site |
+| H6 | Wordmark focus ring spanned the full row | `width: fit-content` |
+| H7 | Dashed claim marker on the timeline looked like a scribble at 9px | Hollow solid marker |
+| H8 | Interference line sat under the overlapping ghost layer and was invisible | Drawn on the ghost layer's edge |
+| H9 | Opacity keyframes would make the computed-contrast check read worst-case alpha 0 | Reveal uses transform only; no effect animates text opacity |
+| H10 | Specimen lacked the new identity | Specimen shows wordmark, motifs, surfaces, glow levels, state messages |
+
+### Known limits of this pass
+
+- Palette distinctness: coverage tests require delta-E >= 30 between alignment accents and verdict
+  accents. NOT_ASSESSABLE stayed warm bone and INCONCLUSIVE became a grey mauve to satisfy it, so
+  "neutral silver" for NOT_ASSESSABLE was not used.
+- The atmosphere layer is outside the ancestor chain the computed-contrast script walks; it is kept
+  below a 14% haze lift so text stays well above 7:1 on it by construction, not by measurement.
+- PENDING, INCONCLUSIVE, UNDERCLAIM and NOT_ASSESSABLE still have no real lab path. They are covered by
+  `stateMessages.test.tsx` (stored-shape responses) and the specimen, not by real-run screenshots.
+- No screen reader, no physical device, Chromium only.
+
+Document scroll height after the identity pass (before = section 6 "after"): 1440 after Run Buggy
+3,981 -> 4,053px; both runs + Compare 8,566 -> 8,739px; stored Git-verified 8,278 -> 8,465px; 768 both
+runs 9,105 -> 9,330px; 375 both runs 13,876 -> 13,426px; 375 stored 15,179 -> 14,544px.

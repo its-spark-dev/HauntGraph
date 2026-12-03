@@ -159,6 +159,7 @@ export function EventTimeline({
               hideTimestamp
               recordId={e.record_id}
               marker={markerOf(e)}
+              kind={e.kind}
               classification={cls ?? undefined}
               selected={e.record_id === selectedId}
               onSelect={() => onSelect(e.record_id)}

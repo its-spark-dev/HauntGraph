@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import DesignSpecimen from './design/DesignSpecimen';
+import { Atmosphere } from './design';
 import CompareStored from './investigation/CompareStored';
 import { compareIdFromHash } from './investigation/compareRoute';
 import Investigation from './investigation/Investigation';
@@ -50,6 +51,7 @@ function App() {
   }, [hash, title]);
   return (
     <>
+      <Atmosphere />
       <LiveAnnouncer />
       {isSpecimen ? (
         <DesignSpecimen />

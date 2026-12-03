@@ -1,8 +1,8 @@
 import { useId } from 'react';
-import { asAlignment } from '../api/guards';
+import { asAlignment, asVerdict } from '../api/guards';
 import type { EvidenceView, GraphView, VerdictView } from '../api/types';
 import { AlignmentBadge } from '../design';
-import { explainResult } from './humanize';
+import { explainResult, stateMessages } from './humanize';
 
 /**
  * The plain-language answer to "what happened in this run": one sentence,
@@ -25,12 +25,17 @@ export function ResultSummary({
   const headingId = useId();
   const x = explainResult(verdict, evidence, graph);
   const alignment = asAlignment(verdict.current_alignment?.alignment);
+  const state = stateMessages(
+    asVerdict(verdict.current_verdict?.verdict),
+    alignment,
+  );
   return (
     <section
       className="rs"
       aria-labelledby={headingId}
       data-testid="result-summary"
       data-alignment={alignment ?? 'none'}
+      data-verdict={asVerdict(verdict.current_verdict?.verdict) ?? 'none'}
     >
       <h3 id={headingId} className="hg-sr-only">
         {label}: what happened
@@ -38,6 +43,17 @@ export function ResultSummary({
       <p className="rs__headline" data-testid="result-headline">
         {x.headline}
       </p>
+      {state.alignment || state.verdict ? (
+        <p className="rs__state">
+          {state.alignment ? (
+            <span data-testid="state-message-alignment">{state.alignment}</span>
+          ) : null}
+          {state.alignment && state.verdict ? ' ' : null}
+          {state.verdict ? (
+            <span data-testid="state-message-verdict">{state.verdict}</span>
+          ) : null}
+        </p>
+      ) : null}
       {x.alignmentLine && alignment ? (
         <p className="rs__line">
           <AlignmentBadge alignment={alignment} size="sm" />{' '}

@@ -32,20 +32,20 @@ export interface StateColor {
 export const tokens = {
   color: {
     surface: {
-      sunken: '#08070d',
-      base: '#0b0a12',
-      raised: '#14121f',
-      overlay: '#1c1930',
+      sunken: '#05050a',
+      base: '#08080f',
+      raised: '#100f1b',
+      overlay: '#181629',
     },
     text: {
-      primary: '#ece9f5',
-      secondary: '#b4afc8',
-      muted: '#8f8aa6',
+      primary: '#eeebf8',
+      secondary: '#b9b5d0',
+      muted: '#948fb0',
     },
     border: {
-      subtle: '#2e2a44',
+      subtle: '#2a2742',
       /** Meets 3:1 against `surface.base` for UI component boundaries. */
-      strong: '#6b6590',
+      strong: '#6f6a9a',
     },
     focus: {
       /** Visible focus ring; 3:1+ against every surface and tint. */
@@ -53,33 +53,38 @@ export const tokens = {
     },
     /** Verdict severity set. VERIFIED calm teal -> VIOLATION red. */
     verdict: {
-      VERIFIED: { fg: '#4fd1a5', tint: '#1d3134' },
-      VIOLATION: { fg: '#ff6b78', tint: '#3a202d' },
-      PENDING: { fg: '#f2b84b', tint: '#382d26' },
-      INCONCLUSIVE: { fg: '#a9b4c8', tint: '#2c2c3a' },
+      VERIFIED: { fg: '#3fe0b5', tint: '#0f2a2c' },
+      VIOLATION: { fg: '#ff7a5c', tint: '#35170f' },
+      PENDING: { fg: '#e6b85c', tint: '#2d2410' },
+      INCONCLUSIVE: { fg: '#b9a0c4', tint: '#252033' },
     } satisfies Record<Verdict, StateColor>,
     /** INDEPENDENT set: hues never reused from `verdict`. */
     alignment: {
-      MATCH: { fg: '#5ab0ff', tint: '#1f2b43' },
-      OVERCLAIM: { fg: '#f06bff', tint: '#372043' },
-      UNDERCLAIM: { fg: '#9d8cff', tint: '#2a2643' },
-      NOT_ASSESSABLE: { fg: '#d8cfa8', tint: '#333035' },
+      MATCH: { fg: '#7cc8ff', tint: '#10253a' },
+      OVERCLAIM: { fg: '#eb78f7', tint: '#2e1238' },
+      UNDERCLAIM: { fg: '#a597ff', tint: '#201c40' },
+      NOT_ASSESSABLE: { fg: '#d8cfa8', tint: '#2a2720' },
     } satisfies Record<ClaimAlignment, StateColor>,
     evidence: {
-      Recorded_Fact: { fg: '#cfe3f7', tint: '#323342' },
-      Deterministic_Finding: { fg: '#6fd0e0', tint: '#23303e' },
-      Hypothesis: { fg: '#e0a96d', tint: '#352a2b' },
-      Unknown: { fg: '#9a96b0', tint: '#292736' },
+      Recorded_Fact: { fg: '#cfe3f7', tint: '#22263a' },
+      Deterministic_Finding: { fg: '#6fd0e0', tint: '#14283a' },
+      Hypothesis: { fg: '#e0a96d', tint: '#2d2220' },
+      Unknown: { fg: '#9a96b0', tint: '#1f1d30' },
     } satisfies Record<EvidenceClassification, StateColor>,
     provenance: {
-      verified: { fg: '#4fd1a5', tint: '#1d3134' },
-      unverified: { fg: '#e0a96d', tint: '#352a2b' },
+      verified: { fg: '#3fe0b5', tint: '#0f2a2c' },
+      unverified: { fg: '#e0a96d', tint: '#2d2220' },
     } satisfies Record<'verified' | 'unverified', StateColor>,
     /** Translucent layers for the self-reported claim "ghost". */
     spectral: {
       ghostFill: 'rgba(157, 140, 255, 0.12)',
       ghostBorder: 'rgba(157, 140, 255, 0.85)',
-      glow: 'rgba(240, 107, 255, 0.45)',
+      glow: 'rgba(235, 120, 247, 0.4)',
+      /** Decoration only (atmosphere layer); never behind text at > 8% lift. */
+      haze: 'rgba(106, 77, 255, 0.14)',
+      deep: 'rgba(60, 30, 140, 0.18)',
+      grid: 'rgba(157, 140, 255, 0.055)',
+      line: 'rgba(157, 140, 255, 0.35)',
     },
   },
   space: {
@@ -96,15 +101,33 @@ export const tokens = {
     sm: '0.25rem',
     md: '0.5rem',
     lg: '0.875rem',
+    xl: '1.125rem',
     pill: '999px',
   },
   elevation: {
     flat: 'none',
-    raised: '0 1px 2px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.35)',
-    floating: '0 8px 28px rgba(0, 0, 0, 0.6)',
+    raised:
+      'inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.35)',
+    floating:
+      'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 36px rgba(0, 0, 0, 0.65)',
+    /** Inner top highlight only, for nested surfaces. */
+    inset: 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
+  },
+  /**
+   * Three named glow strengths (geometry only). The state tint is applied at
+   * the use site: `box-shadow: var(--hg-glow-soft) <glowTint(26)>`, because a
+   * `var(--hg-s-fg)` inside a root token would resolve at :root, not on the
+   * element that carries the state.
+   */
+  glow: {
+    soft: '0 0 10px 0',
+    medium: '0 0 16px 1px',
+    strong: '0 0 28px 2px',
   },
   font: {
     ui: "'Avenir Next', 'Segoe UI', Optima, Candara, system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif",
+    serif:
+      "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif",
     mono: "ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
   },
   type: {
@@ -113,6 +136,12 @@ export const tokens = {
       line: '1.15',
       weight: '700',
       tracking: '-0.01em',
+    },
+    wordmark: {
+      size: '1.625rem',
+      line: '1.1',
+      weight: '600',
+      tracking: '0.34em',
     },
     title: { size: '1.375rem', line: '1.3', weight: '650', tracking: '0' },
     body: { size: '1rem', line: '1.55', weight: '400', tracking: '0' },
@@ -127,6 +156,7 @@ export const tokens = {
   motion: {
     fast: '120ms',
     base: '220ms',
+    reveal: '280ms',
     slow: '600ms',
     pulse: '1800ms',
     flicker: '2400ms',

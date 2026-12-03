@@ -41,6 +41,36 @@ export const VERDICT_MEANING: Record<Verdict, string> = {
     'Not enough independent evidence to decide. Missing evidence is not treated as a failure.',
 };
 
+/**
+ * One-line investigation messages, each tied to ONE stored state. They are
+ * shown only when the stored alignment or verdict is exactly that state; the
+ * closed-set names stay printed verbatim elsewhere.
+ */
+export const ALIGNMENT_STATE_MESSAGE: Record<ClaimAlignment, string> = {
+  OVERCLAIM: 'A phantom success has been exposed.',
+  MATCH: 'No phantom detected. The claim matches the evidence.',
+  UNDERCLAIM: 'The agent reported less than the evidence shows.',
+  NOT_ASSESSABLE: 'The claim cannot be compared with the evidence yet.',
+};
+
+export const VERDICT_STATE_MESSAGE: Record<Verdict, string> = {
+  VERIFIED: 'The independent witness confirmed the required outcome.',
+  VIOLATION: 'The independent witness found a broken outcome.',
+  PENDING: 'The investigation is still gathering evidence.',
+  INCONCLUSIVE: 'The available evidence cannot establish a verdict.',
+};
+
+/** The state messages for a stored verdict and alignment (null when absent). */
+export function stateMessages(
+  verdict: Verdict | null,
+  alignment: ClaimAlignment | null,
+): { alignment: string | null; verdict: string | null } {
+  return {
+    alignment: alignment ? ALIGNMENT_STATE_MESSAGE[alignment] : null,
+    verdict: verdict ? VERDICT_STATE_MESSAGE[verdict] : null,
+  };
+}
+
 export const PHANTOM_SUCCESS_TEXT =
   'Phantom Success: a success report that independent verification contradicts.';
 

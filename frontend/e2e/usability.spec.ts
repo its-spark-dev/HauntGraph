@@ -110,6 +110,21 @@ test('first screen after Run Buggy: headline, reported SUCCESS, independent VIOL
   await expect(report.getByTestId('phantom-explainer')).toContainText(
     'Phantom Success',
   );
+  // The investigation messages mirror the stored state, and only that state.
+  const verdictNow = await api<{
+    current_verdict: { verdict: string };
+    current_alignment: { alignment: string };
+  }>(`/executions/${ids.buggy}/verdict`);
+  expect(verdictNow.current_alignment.alignment).toBe('OVERCLAIM');
+  expect(verdictNow.current_verdict.verdict).toBe('VIOLATION');
+  await expect(report.getByTestId('state-message-alignment')).toHaveText(
+    'A phantom success has been exposed.',
+  );
+  await expect(report.getByTestId('state-message-verdict')).toHaveText(
+    'The independent witness found a broken outcome.',
+  );
+  await expect(report.getByText('No phantom detected')).toHaveCount(0);
+  await expect(report.getByText('still gathering evidence')).toHaveCount(0);
   // LIVE and laboratory labels are still stated.
   await expect(report.getByTestId('origin-badge')).toHaveText('LIVE');
   await expect(page.getByText('Laboratory fixture.').first()).toBeVisible();
@@ -355,6 +370,14 @@ test('stored Git-verified comparison shows verified_git in the summary only beca
   await expect(page.getByTestId('fix-evidence-status')).toHaveText(
     'verified_git',
   );
+  // A Git-verified source change is not, by itself, behavioural proof.
+  await expect(page.getByTestId('git-not-behavioural-proof')).toContainText(
+    'does not by itself show that the behaviour satisfies every contract',
+  );
+  // The exposed-phantom framing appears only because the two stored runs say so.
+  await expect(page.getByTestId('ba-arc')).toContainText(
+    'Exposed phantom, then verified outcome',
+  );
 });
 
 test('375px: the result is stated near the top of the page', async () => {
@@ -366,12 +389,20 @@ test('375px: the result is stated near the top of the page', async () => {
   expect(await startsInViewport(report.getByTestId('result-headline'))).toBe(
     true,
   );
-  // At 375px the OVERCLAIM line follows just below the first viewport; its
-  // position is recorded for the design review rather than asserted.
-  const y = (await report.getByTestId('alignment-plain').boundingBox())!.y;
-  test.info().annotations.push({
-    type: 'alignment-plain-y-375',
-    description: String(Math.round(y)),
-  });
-  console.log(`alignment-plain top at 375px: ${Math.round(y)}px`);
+  // The result sentence AND the OVERCLAIM explanation are fully inside the
+  // first 375x812 viewport (the former 375px limitation, now closed).
+  for (const id of [
+    'result-headline',
+    'state-message-alignment',
+    'alignment-plain',
+    'phantom-explainer',
+  ]) {
+    expect(await startsInViewport(report.getByTestId(id)), id).toBe(true);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    'no horizontal page scroll at 375px',
+  ).toBe(true);
 });

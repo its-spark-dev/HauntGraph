@@ -251,6 +251,8 @@ test.describe('case 2: existing implementations compared, made live', () => {
     await expect(
       view.getByText('Verified provenance', { exact: true }),
     ).toHaveCount(0);
+    // The Git-vs-behaviour note belongs to the verified case only.
+    await expect(page.getByTestId('git-not-behavioural-proof')).toHaveCount(0);
     // verified_git appears nowhere on the page for an unverified comparison.
     expect(await page.locator('body').innerText()).not.toMatch(/verified_git/);
     await expect(view.getByTestId('origin-badge')).toHaveText('LIVE');

@@ -170,6 +170,27 @@ test('responsive: 375 mobile and 768 tablet', async ({ page }) => {
   }
 });
 
+test('wide 1920x1080 and the unverified control (existing implementations compared)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/');
+  await shots(page, '13-wide-first');
+  await page.getByTestId('run-buggy').click();
+  await expect(page.getByTestId('report-buggy')).toBeVisible();
+  await graphSettled(page, 'report-buggy');
+  await shots(page, '13-wide-after-buggy');
+  await page.getByTestId('run-corrected').click();
+  await expect(page.getByTestId('report-corrected')).toBeVisible();
+  await graphSettled(page, 'report-corrected');
+  await page.getByTestId('compare-runs').click();
+  await expect(page.getByTestId('fix-retest')).toBeVisible();
+  await page.waitForTimeout(500);
+  // The live Compare of the two pre-existing implementations is unverified.
+  await element(page, 'fix-retest', '14-unverified-control');
+  await element(page, 'before-after-summary', '14-before-after-summary');
+});
+
 test('prefers-reduced-motion', async ({ browser }) => {
   const ctx = await browser.newContext({
     viewport: { width: 1440, height: 900 },

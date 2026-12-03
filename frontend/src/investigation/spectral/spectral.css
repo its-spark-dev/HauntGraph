@@ -268,3 +268,185 @@
     font-size: 1.125rem;
   }
 }
+
+/* Haunted forensic observatory identity -------------------------------------
+   Ghost layer = translucent violet, dashed. Independent reality = solid.
+   Mismatch = a controlled interference boundary in the alignment colour.
+   Strongest emphasis stays on the banner (the central contradiction). */
+.spx {
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-xl);
+  background: var(--hg-color-surface-sunken);
+  box-shadow: var(--hg-elevation-raised);
+}
+.spx[data-presentation='mismatch'] {
+  border-style: dashed;
+  border-width: 1px;
+  border-color: var(--hg-s-fg);
+}
+.spx[data-presentation='no-mismatch'] {
+  border-style: solid;
+}
+.spx[data-presentation='not-assessable'] {
+  border-style: dotted;
+  border-width: 2px;
+  border-color: var(--hg-s-fg);
+}
+.spx__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+}
+.spx__title .hg-motif {
+  color: var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg));
+}
+.spx__toggle[aria-pressed='true'] {
+  border-width: 1px;
+  border-color: var(--hg-s-fg);
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-soft) color-mix(in srgb, var(--hg-s-fg) 28%, transparent);
+}
+.spx__banner {
+  border: 1.5px solid var(--hg-s-fg);
+  border-radius: var(--hg-radius-lg);
+  background-image: linear-gradient(100deg, var(--hg-s-tint), transparent 85%);
+  background-color: var(--hg-color-surface-raised);
+  animation: hg-reveal var(--hg-motion-reveal) ease-out;
+}
+.spx__banner.hg-fx-highlight {
+  /* thick solid frame: a non-colour cue, only on the stored contradiction */
+  border-width: 3px;
+  border-style: solid;
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-strong) color-mix(in srgb, var(--hg-s-fg) 48%, transparent);
+}
+.spx__banner--no-mismatch {
+  border-width: 1px;
+  box-shadow: var(--hg-elevation-inset);
+}
+.spx__banner--not-assessable {
+  border-style: dashed;
+}
+.spx__headline {
+  letter-spacing: 0.005em;
+}
+.spx__layer {
+  position: relative;
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-lg);
+  box-shadow: var(--hg-elevation-inset);
+}
+.spx__layer--claim {
+  border-style: dashed;
+  border-color: var(--hg-color-spectral-ghost-border);
+}
+.spx__layer--reality {
+  border-style: solid;
+  border-color: var(--hg-color-border-strong);
+  background-color: var(--hg-color-surface-raised);
+}
+.spx__layername {
+  display: flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  font-family: var(--hg-font-serif);
+  font-style: italic;
+  font-size: 0.9375rem;
+  color: var(--hg-color-text-secondary);
+}
+.spx__layername .hg-motif {
+  color: var(--hg-color-spectral-ghost-border);
+}
+.spx__layer--reality .spx__layername .hg-motif {
+  color: var(--hg-color-verdict-verified-fg);
+}
+.spx__stage--no-mismatch .spx__layer--claim {
+  border-style: solid;
+  border-color: var(--hg-color-border-strong);
+}
+.spx__stage--not-assessable .spx__layer--claim {
+  border-style: dotted;
+}
+/* Interference boundary: a dashed line in the alignment colour on the edge
+   of the ghost layer where it meets reality. Only on a stored mismatch. */
+.spx__stage--mismatch .spx__layer--claim::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -2px;
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--hg-s-fg) 0 7px,
+    transparent 7px 11px
+  );
+  box-shadow: var(--hg-glow-soft)
+    color-mix(in srgb, var(--hg-s-fg) 40%, transparent);
+}
+@media (min-width: 720px) {
+  .spx__stage--mismatch .spx__layer--claim::after {
+    top: 8%;
+    bottom: 8%;
+    left: auto;
+    right: -2px;
+    width: 3px;
+    height: auto;
+    background: repeating-linear-gradient(
+      180deg,
+      var(--hg-s-fg) 0 7px,
+      transparent 7px 11px
+    );
+  }
+}
+.spx__cond,
+.spx__record {
+  border-radius: var(--hg-radius-md);
+  box-shadow: var(--hg-elevation-inset);
+}
+.spx__cond--hl,
+.spx__record--hl {
+  border: 1px solid var(--hg-s-fg);
+  border-left-width: 4px;
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-soft) color-mix(in srgb, var(--hg-s-fg) 28%, transparent);
+}
+.spx .hg-fx-highlight.spx__cond--hl {
+  border-width: 3px;
+  border-style: solid;
+}
+.spx__lens {
+  animation: hg-reveal var(--hg-motion-reveal) ease-out;
+}
+/* Graph: backing nodes get one outline plus a thicker edge (no stacked rings). */
+.react-flow__node.spx-node-hl {
+  /* a double line is the non-colour cue; one outline, no extra rings */
+  outline: 4px double var(--hg-color-alignment-overclaim-fg, currentColor);
+  outline-offset: 3px;
+  border-radius: var(--hg-radius-md);
+}
+.react-flow__edge.spx-edge-hl .react-flow__edge-path {
+  stroke-width: 3;
+}
+@media (max-width: 480px) {
+  .spx__layername {
+    font-size: 0.8125rem;
+  }
+}
+[data-halloween='off'] .spx,
+[data-halloween='off'] .spx__banner,
+[data-halloween='off'] .spx__toggle,
+[data-halloween='off'] .spx__cond--hl,
+[data-halloween='off'] .spx__record--hl {
+  box-shadow: none;
+  animation: none;
+}
+[data-halloween='off'] .spx__layer--claim::after {
+  display: none;
+}
+[data-halloween='off'] .spx__lens {
+  animation: none;
+}

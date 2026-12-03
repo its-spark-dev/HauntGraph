@@ -1,47 +1,51 @@
 /* GENERATED from tokens.ts by `npm run tokens:css`. Do not edit by hand;
    tokens.sync.test.ts fails if this drifts from tokens.ts. */
 :root {
-  --hg-color-surface-sunken: #08070d;
-  --hg-color-surface-base: #0b0a12;
-  --hg-color-surface-raised: #14121f;
-  --hg-color-surface-overlay: #1c1930;
-  --hg-color-text-primary: #ece9f5;
-  --hg-color-text-secondary: #b4afc8;
-  --hg-color-text-muted: #8f8aa6;
-  --hg-color-border-subtle: #2e2a44;
-  --hg-color-border-strong: #6b6590;
+  --hg-color-surface-sunken: #05050a;
+  --hg-color-surface-base: #08080f;
+  --hg-color-surface-raised: #100f1b;
+  --hg-color-surface-overlay: #181629;
+  --hg-color-text-primary: #eeebf8;
+  --hg-color-text-secondary: #b9b5d0;
+  --hg-color-text-muted: #948fb0;
+  --hg-color-border-subtle: #2a2742;
+  --hg-color-border-strong: #6f6a9a;
   --hg-color-focus-ring: #ffd166;
-  --hg-color-verdict-verified-fg: #4fd1a5;
-  --hg-color-verdict-verified-tint: #1d3134;
-  --hg-color-verdict-violation-fg: #ff6b78;
-  --hg-color-verdict-violation-tint: #3a202d;
-  --hg-color-verdict-pending-fg: #f2b84b;
-  --hg-color-verdict-pending-tint: #382d26;
-  --hg-color-verdict-inconclusive-fg: #a9b4c8;
-  --hg-color-verdict-inconclusive-tint: #2c2c3a;
-  --hg-color-alignment-match-fg: #5ab0ff;
-  --hg-color-alignment-match-tint: #1f2b43;
-  --hg-color-alignment-overclaim-fg: #f06bff;
-  --hg-color-alignment-overclaim-tint: #372043;
-  --hg-color-alignment-underclaim-fg: #9d8cff;
-  --hg-color-alignment-underclaim-tint: #2a2643;
+  --hg-color-verdict-verified-fg: #3fe0b5;
+  --hg-color-verdict-verified-tint: #0f2a2c;
+  --hg-color-verdict-violation-fg: #ff7a5c;
+  --hg-color-verdict-violation-tint: #35170f;
+  --hg-color-verdict-pending-fg: #e6b85c;
+  --hg-color-verdict-pending-tint: #2d2410;
+  --hg-color-verdict-inconclusive-fg: #b9a0c4;
+  --hg-color-verdict-inconclusive-tint: #252033;
+  --hg-color-alignment-match-fg: #7cc8ff;
+  --hg-color-alignment-match-tint: #10253a;
+  --hg-color-alignment-overclaim-fg: #eb78f7;
+  --hg-color-alignment-overclaim-tint: #2e1238;
+  --hg-color-alignment-underclaim-fg: #a597ff;
+  --hg-color-alignment-underclaim-tint: #201c40;
   --hg-color-alignment-not-assessable-fg: #d8cfa8;
-  --hg-color-alignment-not-assessable-tint: #333035;
+  --hg-color-alignment-not-assessable-tint: #2a2720;
   --hg-color-evidence-recorded-fact-fg: #cfe3f7;
-  --hg-color-evidence-recorded-fact-tint: #323342;
+  --hg-color-evidence-recorded-fact-tint: #22263a;
   --hg-color-evidence-deterministic-finding-fg: #6fd0e0;
-  --hg-color-evidence-deterministic-finding-tint: #23303e;
+  --hg-color-evidence-deterministic-finding-tint: #14283a;
   --hg-color-evidence-hypothesis-fg: #e0a96d;
-  --hg-color-evidence-hypothesis-tint: #352a2b;
+  --hg-color-evidence-hypothesis-tint: #2d2220;
   --hg-color-evidence-unknown-fg: #9a96b0;
-  --hg-color-evidence-unknown-tint: #292736;
-  --hg-color-provenance-verified-fg: #4fd1a5;
-  --hg-color-provenance-verified-tint: #1d3134;
+  --hg-color-evidence-unknown-tint: #1f1d30;
+  --hg-color-provenance-verified-fg: #3fe0b5;
+  --hg-color-provenance-verified-tint: #0f2a2c;
   --hg-color-provenance-unverified-fg: #e0a96d;
-  --hg-color-provenance-unverified-tint: #352a2b;
+  --hg-color-provenance-unverified-tint: #2d2220;
   --hg-color-spectral-ghost-fill: rgba(157, 140, 255, 0.12);
   --hg-color-spectral-ghost-border: rgba(157, 140, 255, 0.85);
-  --hg-color-spectral-glow: rgba(240, 107, 255, 0.45);
+  --hg-color-spectral-glow: rgba(235, 120, 247, 0.4);
+  --hg-color-spectral-haze: rgba(106, 77, 255, 0.14);
+  --hg-color-spectral-deep: rgba(60, 30, 140, 0.18);
+  --hg-color-spectral-grid: rgba(157, 140, 255, 0.055);
+  --hg-color-spectral-line: rgba(157, 140, 255, 0.35);
   --hg-space-1: 0.25rem;
   --hg-space-2: 0.5rem;
   --hg-space-3: 0.75rem;
@@ -53,14 +57,24 @@
   --hg-radius-sm: 0.25rem;
   --hg-radius-md: 0.5rem;
   --hg-radius-lg: 0.875rem;
+  --hg-radius-xl: 1.125rem;
   --hg-radius-pill: 999px;
   --hg-elevation-flat: none;
   --hg-elevation-raised:
-    0 1px 2px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.35);
-  --hg-elevation-floating: 0 8px 28px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.6),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+  --hg-elevation-floating:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 36px rgba(0, 0, 0, 0.65);
+  --hg-elevation-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --hg-glow-soft: 0 0 10px 0;
+  --hg-glow-medium: 0 0 16px 1px;
+  --hg-glow-strong: 0 0 28px 2px;
   --hg-font-ui:
     'Avenir Next', 'Segoe UI', Optima, Candara, system-ui, -apple-system,
     Roboto, 'Helvetica Neue', sans-serif;
+  --hg-font-serif:
+    'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia,
+    serif;
   --hg-font-mono:
     ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas,
     'DejaVu Sans Mono', monospace;
@@ -68,6 +82,10 @@
   --hg-type-display-line: 1.15;
   --hg-type-display-weight: 700;
   --hg-type-display-tracking: -0.01em;
+  --hg-type-wordmark-size: 1.625rem;
+  --hg-type-wordmark-line: 1.1;
+  --hg-type-wordmark-weight: 600;
+  --hg-type-wordmark-tracking: 0.34em;
   --hg-type-title-size: 1.375rem;
   --hg-type-title-line: 1.3;
   --hg-type-title-weight: 650;
@@ -86,6 +104,7 @@
   --hg-type-mono-tracking: 0;
   --hg-motion-fast: 120ms;
   --hg-motion-base: 220ms;
+  --hg-motion-reveal: 280ms;
   --hg-motion-slow: 600ms;
   --hg-motion-pulse: 1800ms;
   --hg-motion-flicker: 2400ms;

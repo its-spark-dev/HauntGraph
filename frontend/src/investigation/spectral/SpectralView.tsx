@@ -16,11 +16,14 @@ import type {
 import {
   AlignmentBadge,
   EvidenceClassTag,
+  ForensicLens,
+  GhostOutline,
   GlyphSvg,
   IdChip,
   PANEL_LABELS,
   StateBadge,
   VerdictBadge,
+  VerifiedSeal,
   alignmentPresentation,
   effectClass,
   stateColorStyle,
@@ -430,7 +433,10 @@ export function SpectralView({
       style={style}
     >
       <header className="spx__head">
-        <h3 id={headingId}>Spectral_View</h3>
+        <h3 id={headingId} className="spx__title">
+          <ForensicLens size={22} />
+          Spectral_View
+        </h3>
         <button
           type="button"
           className="inv-button spx__toggle"
@@ -477,6 +483,10 @@ export function SpectralView({
               <p className="spx__layerlabel">
                 {PANEL_LABELS['reported-claim']}
               </p>
+              <p className="spx__layername">
+                <GhostOutline size={16} />
+                Ghost layer: what the agent says happened
+              </p>
               {model.claim ? (
                 <>
                   <p className="spx__big" data-testid="spectral-claimed">
@@ -502,6 +512,10 @@ export function SpectralView({
             >
               <p className="spx__layerlabel">
                 {PANEL_LABELS['verified-outcome']}
+              </p>
+              <p className="spx__layername">
+                <VerifiedSeal size={16} />
+                Independent witness: what the checker observed
               </p>
               <p className="spx__big">
                 {model.verdict ? (

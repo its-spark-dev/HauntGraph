@@ -31,6 +31,8 @@ export interface TimelineRowProps {
    */
   hideTimestamp?: boolean;
   selected?: boolean;
+  /** Stored event kind (claim, observation, verdict, ...); styling hook only. */
+  kind?: string;
   /** When set, the row body becomes a button (keyboard operable). */
   onSelect?: () => void;
 }
@@ -51,6 +53,7 @@ export function TimelineRow({
   detail,
   hideTimestamp = false,
   selected = false,
+  kind,
   onSelect,
 }: TimelineRowProps) {
   const detailId = useId();
@@ -78,6 +81,7 @@ export function TimelineRow({
     <li
       className={`hg-timeline__row ${marker ? effectClass(effectFor(marker)) : ''}`}
       data-selected={selected ? 'true' : 'false'}
+      data-kind={kind}
       data-record-id={recordId}
       aria-current={selected ? 'true' : undefined}
       style={marker ? stateColorStyle(marker) : undefined}

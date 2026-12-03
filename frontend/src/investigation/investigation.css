@@ -8,8 +8,6 @@
 }
 .inv-shell h1 {
   margin: 0;
-  font-size: var(--hg-type-display-size);
-  line-height: var(--hg-type-display-line);
 }
 .inv-lede {
   margin: 0;
@@ -20,9 +18,11 @@
   gap: var(--hg-space-4);
   padding: var(--hg-space-4);
   border: 1px solid var(--hg-color-border-subtle);
-  border-radius: var(--hg-radius-lg);
+  border-radius: var(--hg-radius-xl);
   background: var(--hg-color-surface-raised);
+  box-shadow: var(--hg-elevation-raised);
   min-width: 0;
+  animation: hg-reveal var(--hg-motion-reveal) ease-out;
 }
 .inv-run h2,
 .inv-section h2 {
@@ -64,12 +64,22 @@
   border: 1px solid var(--hg-color-border-strong);
   border-radius: var(--hg-radius-md);
   background: var(--hg-color-surface-overlay);
+  box-shadow: var(--hg-elevation-inset);
   color: var(--hg-color-text-primary);
   font: inherit;
   cursor: pointer;
 }
 .inv-button:hover:not(:disabled):not([aria-disabled='true']) {
-  border-color: var(--hg-color-text-primary);
+  --hg-s-fg: var(--hg-color-alignment-underclaim-fg);
+  border-color: var(--hg-color-alignment-underclaim-fg);
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-soft)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 28%,
+        transparent
+      );
 }
 .inv-button:disabled,
 .inv-button[aria-disabled='true'] {
@@ -132,6 +142,7 @@
   border: 1px solid var(--hg-color-border-subtle);
   border-radius: var(--hg-radius-md);
   background: var(--hg-color-surface-base);
+  box-shadow: var(--hg-elevation-inset);
   min-width: 0;
 }
 .inv-card p {
@@ -202,15 +213,16 @@
 .inv-graph {
   height: 36rem;
   border: 1px solid var(--hg-color-border-subtle);
-  border-radius: var(--hg-radius-md);
+  border-radius: var(--hg-radius-lg);
   background: var(--hg-color-surface-sunken);
+  overflow: hidden;
 }
 .inv-node {
   display: grid;
   gap: var(--hg-space-1);
   width: 15rem;
   padding: var(--hg-space-2) var(--hg-space-3);
-  border: 2px solid var(--hg-color-border-strong);
+  border: 1px solid var(--hg-color-border-strong);
   border-radius: var(--hg-radius-md);
   background: var(--hg-color-surface-overlay);
   color: var(--hg-color-text-primary);
@@ -297,13 +309,15 @@
   display: grid;
   gap: var(--hg-space-2);
   padding: var(--hg-space-3) var(--hg-space-4);
-  border: 1px solid var(--hg-color-border-strong);
-  border-left-width: 6px;
-  border-radius: var(--hg-radius-md);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-left: 4px solid var(--hg-color-provenance-verified-fg);
+  border-radius: var(--hg-radius-lg);
   background: var(--hg-color-surface-overlay);
+  box-shadow: var(--hg-elevation-inset);
 }
 .inv-fixcase[data-verified='false'] {
   border-left-style: dashed;
+  border-left-color: var(--hg-color-provenance-unverified-fg);
 }
 .inv-fixcase p {
   margin: 0;
@@ -349,9 +363,10 @@
 
 /* Task 20.3 visual polish ------------------------------------------------ */
 .inv-button--primary {
-  border-width: 2px;
-  border-color: var(--hg-color-text-primary);
+  border-color: var(--hg-color-alignment-underclaim-fg);
+  background: var(--hg-color-alignment-underclaim-tint);
   font-weight: 650;
+  letter-spacing: 0.01em;
 }
 .inv-input--short {
   width: 6rem;
@@ -454,31 +469,102 @@
   min-height: 2rem;
 }
 
-/* The one-sentence result. */
+/* The one-sentence result: the central contradiction. The accent follows the
+   stored alignment (or the verdict when no alignment exists); only OVERCLAIM
+   carries the strong glow. */
 .rs {
+  --hg-s-fg: var(--hg-color-border-strong);
+  --rs-tint: var(--hg-color-surface-overlay);
   display: grid;
-  gap: var(--hg-space-2);
-  padding: var(--hg-space-3) var(--hg-space-4);
-  border: 1px solid var(--hg-color-border-strong);
-  border-left-width: 6px;
-  border-radius: var(--hg-radius-md);
-  background: var(--hg-color-surface-overlay);
+  gap: var(--hg-space-1);
+  padding: var(--hg-space-3) var(--hg-space-5);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-left: 4px solid var(--hg-s-fg);
+  border-radius: var(--hg-radius-lg);
+  background-color: var(--hg-color-surface-overlay);
+  background-image: linear-gradient(100deg, var(--rs-tint), transparent 70%);
+  box-shadow: var(--hg-elevation-inset);
+  animation: hg-reveal var(--hg-motion-reveal) ease-out;
 }
-.rs[data-alignment='OVERCLAIM'],
+.rs[data-verdict='VERIFIED'] {
+  --hg-s-fg: var(--hg-color-verdict-verified-fg);
+  --rs-tint: var(--hg-color-verdict-verified-tint);
+}
+.rs[data-verdict='VIOLATION'] {
+  --hg-s-fg: var(--hg-color-verdict-violation-fg);
+  --rs-tint: var(--hg-color-verdict-violation-tint);
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-soft)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 28%,
+        transparent
+      );
+}
+.rs[data-verdict='PENDING'] {
+  --hg-s-fg: var(--hg-color-verdict-pending-fg);
+  --rs-tint: var(--hg-color-verdict-pending-tint);
+  border-left-style: dashed;
+}
+.rs[data-verdict='INCONCLUSIVE'] {
+  --hg-s-fg: var(--hg-color-verdict-inconclusive-fg);
+  --rs-tint: var(--hg-color-verdict-inconclusive-tint);
+  border-left-style: dotted;
+}
+.rs[data-alignment='MATCH'] {
+  --hg-s-fg: var(--hg-color-alignment-match-fg);
+  --rs-tint: var(--hg-color-alignment-match-tint);
+  box-shadow: var(--hg-elevation-inset);
+}
+.rs[data-alignment='OVERCLAIM'] {
+  --hg-s-fg: var(--hg-color-alignment-overclaim-fg);
+  --rs-tint: var(--hg-color-alignment-overclaim-tint);
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-strong)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 48%,
+        transparent
+      );
+}
 .rs[data-alignment='UNDERCLAIM'] {
-  border-left-style: solid;
-  border-color: var(--hg-color-verdict-violation-fg);
+  --hg-s-fg: var(--hg-color-alignment-underclaim-fg);
+  --rs-tint: var(--hg-color-alignment-underclaim-tint);
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-soft)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 28%,
+        transparent
+      );
 }
 .rs[data-alignment='NOT_ASSESSABLE'] {
+  --hg-s-fg: var(--hg-color-alignment-not-assessable-fg);
+  --rs-tint: var(--hg-color-alignment-not-assessable-tint);
   border-left-style: dotted;
+  box-shadow: var(--hg-elevation-inset);
 }
 .rs p {
   margin: 0;
 }
 .rs__headline {
   font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1.3;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+.rs__state {
+  font-family: var(--hg-font-serif);
+  font-style: italic;
+  font-size: 1.125rem;
+  color: var(--hg-color-text-primary);
+}
+.rs__state > span:first-child {
+  color: var(--hg-s-fg);
+  font-weight: 650;
 }
 .rs__facts {
   margin: 0;
@@ -492,7 +578,14 @@
   border: 1px solid var(--hg-color-border-subtle);
   border-radius: var(--hg-radius-md);
   background: var(--hg-color-surface-base);
+  box-shadow: var(--hg-elevation-inset);
   min-width: 0;
+}
+.inv-disclosure[open] > summary {
+  border-bottom: 1px solid var(--hg-color-border-subtle);
+}
+.inv-disclosure > summary:hover {
+  background: var(--hg-color-surface-overlay);
 }
 .inv-disclosure > summary {
   cursor: pointer;
@@ -511,14 +604,17 @@
   min-width: 0;
 }
 
-/* Before / after summary. */
+/* Before / after: an exposed phantom becoming a verified outcome. Restrained:
+   one tinted rail per side, a thin trace between them. */
 .ba {
   display: grid;
   gap: var(--hg-space-3);
-  padding: var(--hg-space-4);
-  border: 1px solid var(--hg-color-border-strong);
-  border-radius: var(--hg-radius-lg);
+  padding: var(--hg-space-4) var(--hg-space-5);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-xl);
   background: var(--hg-color-surface-raised);
+  box-shadow: var(--hg-elevation-raised);
+  animation: hg-reveal var(--hg-motion-reveal) ease-out;
 }
 .ba h2 {
   margin: 0;
@@ -527,17 +623,44 @@
 .ba p {
   margin: 0;
 }
+.ba__arc {
+  font-family: var(--hg-font-serif);
+  font-style: italic;
+  color: var(--hg-color-text-secondary);
+}
 .ba__pair {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--hg-space-4);
+  align-items: stretch;
+  gap: var(--hg-space-3);
 }
 .ba__side {
   display: grid;
   gap: var(--hg-space-1);
+  align-content: start;
   flex: 1 1 16rem;
   min-width: 0;
+  padding: var(--hg-space-3) var(--hg-space-4);
+  border: 1px solid var(--hg-color-border-subtle);
+  border-left: 3px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-base);
+}
+.ba__side[data-verdict='VIOLATION'] {
+  border-left: 3px dashed var(--hg-color-verdict-violation-fg);
+  background-image: linear-gradient(
+    100deg,
+    var(--hg-color-verdict-violation-tint),
+    transparent 70%
+  );
+}
+.ba__side[data-verdict='VERIFIED'] {
+  border-left: 3px solid var(--hg-color-verdict-verified-fg);
+  background-image: linear-gradient(
+    100deg,
+    var(--hg-color-verdict-verified-tint),
+    transparent 70%
+  );
 }
 .ba__facts {
   margin: 0;
@@ -546,6 +669,7 @@
 }
 .ba .inv-beforeafter__arrow {
   align-self: center;
+  color: var(--hg-color-spectral-ghost-border);
 }
 
 /* Graph. */
@@ -645,4 +769,289 @@
 
 .inv-runbar > .inv-error {
   flex: 1 1 100%;
+}
+
+/* Haunted forensic observatory identity (docs/visual-identity.md) ---------- */
+
+/* Hero */
+.inv-hero {
+  display: grid;
+  gap: var(--hg-space-1);
+  padding: 0;
+}
+.inv-hero .inv-tagline {
+  font-family: var(--hg-font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  color: var(--hg-color-text-primary);
+}
+.inv-hero .inv-lede {
+  text-wrap: pretty;
+  max-width: 64rem;
+  color: var(--hg-color-text-secondary);
+}
+.inv-hero::after {
+  content: '';
+  height: 1px;
+  margin-top: var(--hg-space-1);
+  background: linear-gradient(
+    90deg,
+    var(--hg-color-spectral-line),
+    transparent 70%
+  );
+}
+.inv-lede__how {
+  display: inline;
+}
+
+/* Run bar: the one primary action glows softly; nothing else does. */
+.inv-runbar > h2 {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: var(--hg-type-label-size);
+  color: var(--hg-color-text-secondary);
+}
+.inv-runhead h2 {
+  letter-spacing: 0.005em;
+}
+.inv-section h3,
+.inv-section h4 {
+  letter-spacing: 0.005em;
+}
+.inv-section > h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+}
+.inv-section > h3::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 2px solid var(--hg-color-spectral-ghost-border);
+}
+
+/* Status views */
+.inv-status {
+  padding: var(--hg-space-3) var(--hg-space-4);
+  border: 1px dashed var(--hg-color-border-subtle);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-color-surface-raised);
+}
+.inv-status__mark {
+  color: var(--hg-color-spectral-ghost-border);
+}
+.inv-error {
+  border-width: 1px;
+  border-left-width: 4px;
+  border-radius: var(--hg-radius-lg);
+}
+
+/* Graph: spectral rails by stored node kind, a quiet dotted field, legible
+   controls. Rails are presentation; every node and edge is a stored record. */
+.inv-graph {
+  background:
+    radial-gradient(
+      60% 80% at 20% 0%,
+      var(--hg-color-spectral-haze),
+      transparent 70%
+    ),
+    var(--hg-color-surface-sunken);
+}
+.react-flow__node {
+  --hg-kind: var(--hg-color-border-strong);
+}
+.react-flow__node[data-kind='claim'] {
+  --hg-kind: var(--hg-color-spectral-ghost-border);
+}
+.react-flow__node[data-kind='tool_invocation'] {
+  --hg-kind: var(--hg-color-text-muted);
+}
+.react-flow__node[data-kind='observation'] {
+  --hg-kind: var(--hg-color-evidence-recorded-fact-fg);
+}
+.react-flow__node[data-kind='finding'] {
+  --hg-kind: var(--hg-color-evidence-deterministic-finding-fg);
+}
+.react-flow__node[data-kind='verdict'],
+.react-flow__node[data-kind='alignment'] {
+  --hg-kind: var(--hg-s-fg);
+}
+.hg-node,
+.inv-node {
+  border-left: 4px solid var(--hg-kind);
+  border-radius: var(--hg-radius-md);
+}
+.react-flow__node[data-kind='claim'] .inv-node {
+  border-style: dashed;
+  border-left-style: dashed;
+  border-color: var(--hg-color-spectral-ghost-border);
+  background-color: var(--hg-color-surface-raised);
+  background-image: linear-gradient(
+    var(--hg-color-spectral-ghost-fill),
+    var(--hg-color-spectral-ghost-fill)
+  );
+}
+.react-flow__node[data-kind='observation'] .hg-node,
+.react-flow__node[data-kind='observation'] .inv-node {
+  border-left-style: solid;
+}
+.react-flow__edge-path {
+  stroke: var(--hg-color-border-strong);
+  stroke-width: 1.5;
+}
+.react-flow__edge.inv-edge-sel .react-flow__edge-path {
+  stroke: var(--hg-color-focus-ring);
+  stroke-width: 3;
+  transition: stroke-width var(--hg-motion-base) ease;
+}
+.react-flow__edge-text {
+  fill: var(--hg-color-text-primary);
+}
+.react-flow__edge-textbg {
+  fill: var(--hg-color-surface-sunken);
+}
+.react-flow__controls {
+  box-shadow: var(--hg-elevation-raised);
+  border-radius: var(--hg-radius-md);
+  overflow: hidden;
+}
+.react-flow__controls-button {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--hg-color-surface-overlay);
+  border-bottom: 1px solid var(--hg-color-border-subtle);
+  color: var(--hg-color-text-primary);
+}
+.react-flow__controls-button:hover {
+  background: var(--hg-color-surface-raised);
+  color: var(--hg-color-alignment-underclaim-fg);
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
+  width: 1rem;
+  height: 1rem;
+}
+.react-flow__node:focus-visible,
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 3px;
+}
+.hg-node[data-selected='true'],
+.inv-node[data-selected='true'] {
+  box-shadow: var(--hg-glow-medium)
+    color-mix(in srgb, var(--hg-color-focus-ring) 38%, transparent);
+}
+
+/* Narrow screens: the hero shrinks so the result stays in the first view. */
+@media (max-width: 480px) {
+  .inv-shell {
+    padding: var(--hg-space-3) var(--hg-space-3) var(--hg-space-7);
+    gap: var(--hg-space-2);
+  }
+  .inv-hero {
+    gap: var(--hg-space-1);
+    padding: 0;
+  }
+  .hg-wordmark {
+    font-size: 1.125rem;
+    letter-spacing: 0.26em;
+    gap: var(--hg-space-2);
+  }
+  .hg-wordmark .hg-motif {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .inv-hero .inv-tagline {
+    font-size: 1rem;
+  }
+  .inv-hero .inv-lede {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  .inv-lede__how {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .inv-hero::after {
+    display: none;
+  }
+  .hg-notice {
+    gap: var(--hg-space-2);
+    padding: var(--hg-space-2) var(--hg-space-3);
+  }
+  .hg-notice .hg-glyph {
+    display: none;
+  }
+  .hg-notice__text {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+  .inv-runbar {
+    gap: var(--hg-space-1) var(--hg-space-3);
+  }
+  .inv-runbar > h2 {
+    display: none;
+  }
+  .inv-runbar .inv-button {
+    min-height: 2.5rem;
+  }
+  .inv-run {
+    padding: var(--hg-space-3);
+    gap: var(--hg-space-2);
+    border-radius: var(--hg-radius-lg);
+  }
+  .inv-runhead {
+    gap: var(--hg-space-1) var(--hg-space-2);
+  }
+  .inv-runhead h2 {
+    font-size: 1.0625rem;
+  }
+  .inv-runhead .hg-badge {
+    font-size: 0.6875rem;
+    padding-block: 0;
+  }
+  .rs {
+    padding: var(--hg-space-3);
+    gap: var(--hg-space-1);
+    border-radius: var(--hg-radius-md);
+  }
+  .rs__headline {
+    font-size: 1.0625rem;
+  }
+  .rs__state {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .rs .rs__line {
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+  .rs .hg-badge {
+    font-size: 0.6875rem;
+  }
+}
+
+[data-halloween='off'] .rs,
+[data-halloween='off'] .inv-button,
+[data-halloween='off'] .hg-node[data-selected='true'] {
+  box-shadow: none;
+}
+[data-halloween='off'] .inv-run,
+[data-halloween='off'] .ba,
+[data-halloween='off'] .rs {
+  animation: none;
+}
+[data-halloween='off'] .inv-hero::after,
+[data-halloween='off'] .inv-section > h3::before {
+  display: none;
+}
+[data-halloween='off'] .inv-graph {
+  background: var(--hg-color-surface-sunken);
 }

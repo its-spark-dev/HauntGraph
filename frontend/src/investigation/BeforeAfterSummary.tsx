@@ -19,15 +19,22 @@ function sideFacts(e: EvidenceView, v: VerdictView) {
 
 function Side({
   name,
+  phase,
   facts,
 }: {
   name: string;
+  phase: 'before' | 'after';
   facts: ReturnType<typeof sideFacts>;
 }) {
   const verdict = asVerdict(facts.verdict);
   const alignment = asAlignment(facts.alignment);
   return (
-    <div className="ba__side" data-testid={`summary-${name.toLowerCase()}`}>
+    <div
+      className="ba__side"
+      data-phase={phase}
+      data-verdict={verdict ?? 'none'}
+      data-testid={`summary-${name.toLowerCase()}`}
+    >
       <p className="inv-subhead">{name}</p>
       <p>
         {verdict ? (
@@ -78,6 +85,14 @@ export function BeforeAfterSummary({
   const before = sideFacts(be.data, bv.data);
   const after = sideFacts(ae.data, av.data);
   const fix = stored.data ? presentFix(stored.data) : null;
+  // Only when the two stored runs really are a contradicted claim followed by
+  // a confirmed one. Names the two recorded runs; claims nothing about code.
+  const exposedThenVerified =
+    before.verdict === 'VIOLATION' &&
+    before.alignment === 'OVERCLAIM' &&
+    after.verdict === 'VERIFIED' &&
+    after.alignment === 'MATCH' &&
+    stored.data?.equivalence_ok !== false;
   return (
     <section
       className="ba"
@@ -85,12 +100,18 @@ export function BeforeAfterSummary({
       data-testid="before-after-summary"
     >
       <h2 id={headingId}>Before and after</h2>
+      {exposedThenVerified ? (
+        <p className="ba__arc" data-testid="ba-arc">
+          Exposed phantom, then verified outcome: in these two runs the first
+          success claim was contradicted and the second was confirmed.
+        </p>
+      ) : null}
       <div className="ba__pair">
-        <Side name={names[0]} facts={before} />
+        <Side name={names[0]} phase="before" facts={before} />
         <span aria-hidden="true" className="inv-beforeafter__arrow">
           →
         </span>
-        <Side name={names[1]} facts={after} />
+        <Side name={names[1]} phase="after" facts={after} />
       </div>
       {fix ? (
         <p data-testid="summary-fix-label">

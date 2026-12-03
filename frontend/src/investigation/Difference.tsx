@@ -313,6 +313,13 @@ export function FixRetestView({
           <span data-testid="fix-case-heading">{fix.heading}</span>
         </h4>
         <p data-testid="fix-case-detail">{fix.detail}</p>
+        {fix.verified ? (
+          <p className="inv-meta" data-testid="git-not-behavioural-proof">
+            Git evidence covers the source change only. It does not by itself
+            show that the behaviour satisfies every contract: the After run and
+            its verdict are the behavioural evidence.
+          </p>
+        ) : null}
         <p>
           <ProvenanceSeal
             trust={trustFromFixEvidence(fix.statusText)}

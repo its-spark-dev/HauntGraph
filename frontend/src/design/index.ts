@@ -30,3 +30,12 @@ export { ReactFlowNodeFrame } from './components/ReactFlowNodeFrame';
 export type { ReactFlowNodeFrameProps } from './components/ReactFlowNodeFrame';
 export { TimelineRow } from './components/TimelineRow';
 export type { TimelineRowProps } from './components/TimelineRow';
+export { Atmosphere } from './components/Atmosphere';
+export {
+  SpectralTrace,
+  GhostOutline,
+  ForensicLens,
+  EvidenceChain,
+  VerifiedSeal,
+} from './components/Motifs';
+export type { MotifProps } from './components/Motifs';

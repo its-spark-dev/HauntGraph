@@ -20,6 +20,8 @@
 
 html {
   background: var(--hg-color-surface-base);
+  /* The page background is a flat tone: the atmosphere is a separate,
+     aria-hidden layer (.hg-atmosphere) that the theme-off hook removes. */
 }
 
 body {
@@ -29,18 +31,25 @@ body {
   font-size: var(--hg-type-body-size);
   line-height: var(--hg-type-body-line);
   color: var(--hg-color-text-primary);
-  background:
-    radial-gradient(
-      900px 420px at 15% -8%,
-      var(--hg-color-surface-overlay),
-      transparent 70%
-    ),
-    var(--hg-color-surface-base);
+  /* transparent: html paints the base tone, so the atmosphere layer (z -1)
+     shows between the page tone and the content. */
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
 }
 
 :focus-visible {
   outline: 3px solid var(--hg-color-focus-ring);
   outline-offset: 2px;
+}
+
+button,
+summary,
+a {
+  transition:
+    border-color var(--hg-motion-fast) ease,
+    background-color var(--hg-motion-fast) ease,
+    box-shadow var(--hg-motion-fast) ease,
+    color var(--hg-motion-fast) ease;
 }
 
 .hg-sr-only {
@@ -95,6 +104,7 @@ body {
   border: 1px solid var(--hg-s-fg);
   border-radius: var(--hg-radius-pill);
   background-color: var(--hg-s-tint);
+  box-shadow: var(--hg-elevation-inset);
   color: var(--hg-s-fg);
   font-size: var(--hg-type-label-size);
   line-height: var(--hg-type-label-line);
@@ -115,19 +125,33 @@ body {
   font-size: 0.9375rem;
 }
 
-/* Haunting intensity (Verdict severity): static border weight, 0 calm to 3. */
+/* Haunting intensity (Verdict severity): static border weight and glow
+   level, 0 calm to 3. The glow is static (meaning survives without motion);
+   an emphasis animation plays once when the badge appears. */
 .hg-fx-haunt[data-intensity='1'] {
-  border-width: 1.5px;
+  border-width: 1px;
 }
 
 .hg-fx-haunt[data-intensity='2'] {
-  border-width: 2px;
-  animation: hg-breathe var(--hg-motion-pulse) ease-in-out infinite;
+  border-width: 1.5px;
+  box-shadow: var(--hg-glow-soft)
+    color-mix(
+      in srgb,
+      var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 28%,
+      transparent
+    );
+  animation: hg-breathe var(--hg-motion-pulse) ease-in-out 2;
 }
 
 .hg-fx-haunt[data-intensity='3'] {
-  border-width: 3px;
-  animation: hg-breathe var(--hg-motion-pulse) ease-in-out infinite;
+  border-width: 1.5px;
+  box-shadow: var(--hg-glow-medium)
+    color-mix(
+      in srgb,
+      var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 38%,
+      transparent
+    );
+  animation: hg-breathe var(--hg-motion-pulse) ease-in-out 2;
 }
 
 /* 3. Themed effects (static pattern first, motion second) ---------------- */
@@ -142,22 +166,22 @@ body {
     transparent 65%
   );
   background-size: 250% 100%;
-  animation: hg-shimmer var(--hg-motion-drift) linear infinite;
+  animation: hg-shimmer var(--hg-motion-drift) linear 1;
 }
 
-/* seancePulse: dotted double ring; the ring pulses when motion is allowed. */
+/* seancePulse: dotted ring; the ring pulses (three times) when motion is allowed. */
 .hg-fx-pulse {
-  border-style: double;
-  border-width: 3px;
-  animation: hg-pulse var(--hg-motion-pulse) ease-out infinite;
+  border-style: dotted;
+  border-width: 2px;
+  animation: hg-pulse var(--hg-motion-pulse) ease-out 3;
 }
 
 /* flicker: offset echo outline (static); opacity flicker (motion). */
 .hg-fx-flicker {
   box-shadow:
-    4px 4px 0 0 var(--hg-color-surface-base),
-    4px 4px 0 1px var(--hg-s-fg);
-  animation: hg-flicker var(--hg-motion-flicker) steps(1, end) infinite;
+    3px 3px 0 0 var(--hg-color-surface-base),
+    3px 3px 0 1px var(--hg-s-fg);
+  animation: hg-flicker var(--hg-motion-flicker) steps(1, end) 1;
 }
 
 /* fog: diagonal hatch (static); slow drift (motion). MATCH has no hatch. */
@@ -168,14 +192,20 @@ body {
     rgba(216, 207, 168, 0.16) 6px 7px
   );
   background-size: 28px 28px;
-  animation: hg-drift var(--hg-motion-drift) linear infinite;
+  animation: hg-drift var(--hg-motion-drift) linear 1;
 }
 
 /* spectralHighlight: thick solid outline (static); glow pulse (motion). */
 .hg-fx-highlight {
-  border-width: 3px;
+  border-width: 2px;
   border-style: solid;
-  animation: hg-glow var(--hg-motion-pulse) ease-in-out infinite;
+  box-shadow: var(--hg-glow-soft)
+    color-mix(
+      in srgb,
+      var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 28%,
+      transparent
+    );
+  animation: hg-glow var(--hg-motion-pulse) ease-in-out 2;
 }
 
 /* fadingNode: dashed outline and a fading background. Text stays opaque so
@@ -230,18 +260,18 @@ body {
   78%,
   100% {
     box-shadow:
-      4px 4px 0 0 var(--hg-color-surface-base),
-      4px 4px 0 1px var(--hg-s-fg);
+      3px 3px 0 0 var(--hg-color-surface-base),
+      3px 3px 0 1px var(--hg-s-fg);
   }
   46% {
     box-shadow:
-      4px 4px 0 0 var(--hg-color-surface-base),
-      4px 4px 0 1px transparent;
+      3px 3px 0 0 var(--hg-color-surface-base),
+      3px 3px 0 1px transparent;
   }
   82% {
     box-shadow:
-      4px 4px 0 0 transparent,
-      4px 4px 0 1px var(--hg-s-fg);
+      3px 3px 0 0 transparent,
+      3px 3px 0 1px var(--hg-s-fg);
   }
 }
 @keyframes hg-drift {
@@ -261,7 +291,7 @@ body {
   }
 
   50% {
-    box-shadow: 0 0 14px 2px var(--hg-color-spectral-glow);
+    box-shadow: 0 0 16px 1px var(--hg-color-spectral-glow);
   }
 }
 
@@ -272,7 +302,12 @@ body {
   }
 
   50% {
-    box-shadow: 0 0 10px 0 var(--hg-s-fg);
+    box-shadow: var(--hg-glow-medium)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 38%,
+        transparent
+      );
   }
 }
 
@@ -294,29 +329,52 @@ body {
   box-sizing: border-box;
   min-width: 0;
   padding: var(--hg-space-4) var(--hg-space-5);
-  border: 2px solid var(--hg-color-border-strong);
+  border: 1px solid var(--hg-color-border-strong);
   border-radius: var(--hg-radius-lg);
   background-color: var(--hg-color-surface-raised);
-  box-shadow: var(--hg-elevation-raised);
+  box-shadow: var(--hg-elevation-inset);
 }
 
 .hg-panel--verified-outcome {
   border-style: solid;
+  border-width: 1.5px;
   border-color: var(--hg-color-verdict-verified-fg);
+  background-image: linear-gradient(
+    180deg,
+    var(--hg-color-verdict-verified-tint),
+    transparent 55%
+  );
 }
 
 /* The verified-outcome frame takes the colour of the verdict it holds, so a
    VIOLATION is never framed in the "all good" green. Shape stays solid. */
 .hg-panel--verified-outcome[data-verdict='VIOLATION'] {
   border-color: var(--hg-color-verdict-violation-fg);
+  background-image: linear-gradient(
+    180deg,
+    var(--hg-color-verdict-violation-tint),
+    transparent 55%
+  );
 }
 
 .hg-panel--verified-outcome[data-verdict='PENDING'] {
   border-color: var(--hg-color-verdict-pending-fg);
+  border-style: dashed;
+  background-image: linear-gradient(
+    180deg,
+    var(--hg-color-verdict-pending-tint),
+    transparent 55%
+  );
 }
 
 .hg-panel--verified-outcome[data-verdict='INCONCLUSIVE'] {
   border-color: var(--hg-color-verdict-inconclusive-fg);
+  border-style: dotted;
+  background-image: linear-gradient(
+    180deg,
+    var(--hg-color-verdict-inconclusive-tint),
+    transparent 55%
+  );
 }
 
 .hg-panel--reported-claim {
@@ -352,6 +410,7 @@ body {
 
 .hg-panel__title {
   margin: 0;
+  letter-spacing: 0.005em;
   font-size: var(--hg-type-title-size);
   line-height: var(--hg-type-title-line);
   font-weight: var(--hg-type-title-weight);
@@ -380,10 +439,11 @@ body {
   align-items: flex-start;
   gap: var(--hg-space-3);
   padding: var(--hg-space-3) var(--hg-space-4);
-  border: 1px solid var(--hg-color-border-strong);
-  border-left-width: 6px;
+  border: 1px solid var(--hg-color-border-subtle);
+  border-left: 4px solid var(--hg-color-spectral-ghost-border);
   border-radius: var(--hg-radius-md);
   background-color: var(--hg-color-surface-overlay);
+  box-shadow: var(--hg-elevation-inset);
   color: var(--hg-color-text-primary);
 }
 
@@ -460,6 +520,7 @@ body {
   border: 1px solid var(--hg-s-fg);
   border-radius: var(--hg-radius-md);
   background-color: var(--hg-s-tint);
+  box-shadow: var(--hg-elevation-inset);
   color: var(--hg-color-text-primary);
   display: grid;
   gap: var(--hg-space-2);
@@ -492,10 +553,10 @@ body {
 
 /* Timeline row */
 .hg-timeline {
-  margin: 0;
+  margin: 0 0 0 6px;
   padding: 0;
   list-style: none;
-  border-left: 2px solid var(--hg-color-border-strong);
+  border-left: 1px solid var(--hg-color-spectral-line);
 }
 
 .hg-timeline__row {
@@ -711,5 +772,232 @@ body {
 }
 
 body[data-halloween='off'] {
+  background: var(--hg-color-surface-base);
+}
+
+/* 7. Haunted forensic observatory identity --------------------------------
+ * See docs/visual-identity.md. Everything here is decoration or emphasis that
+ * is bound to a state; [data-halloween='off'] strips it (section 8).
+ */
+
+/* Atmosphere: static haze, ghosted grid, vignette, grain. Behind content,
+   never over text or controls. No animation, no filter, no blur. */
+.hg-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      64rem 34rem at 10% -12%,
+      var(--hg-color-spectral-haze),
+      transparent 70%
+    ),
+    radial-gradient(
+      52rem 40rem at 108% 104%,
+      var(--hg-color-spectral-deep),
+      transparent 70%
+    ),
+    radial-gradient(130% 100% at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.55));
+}
+
+.hg-atmosphere::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--hg-color-spectral-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hg-color-spectral-grid) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 80% 70% at 50% 0%,
+    #000,
+    transparent 75%
+  );
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000, transparent 75%);
+}
+
+.hg-atmosphere::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .7 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 719px) {
+  /* Cheap on small screens: haze and vignette only. */
+  .hg-atmosphere::before,
+  .hg-atmosphere::after {
+    display: none;
+  }
+}
+
+/* Brand */
+.hg-wordmark {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--hg-space-3);
+  margin: 0;
+  font-size: var(--hg-type-wordmark-size);
+  line-height: var(--hg-type-wordmark-line);
+  font-weight: var(--hg-type-wordmark-weight);
+  letter-spacing: var(--hg-type-wordmark-tracking);
+  text-transform: uppercase;
+  color: var(--hg-color-text-primary);
+  text-shadow: 0 0 22px var(--hg-color-spectral-line);
+}
+
+.hg-wordmark .hg-motif {
+  flex: none;
+  color: var(--hg-color-alignment-underclaim-fg);
+}
+
+.hg-motif {
+  flex: none;
+}
+
+/* Named glow levels (colour follows --hg-s-fg when a state sets it). */
+.hg-glow-soft {
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-soft)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 28%,
+        transparent
+      );
+}
+
+.hg-glow-medium {
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-medium)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 38%,
+        transparent
+      );
+}
+
+.hg-glow-strong {
+  box-shadow:
+    var(--hg-elevation-inset),
+    var(--hg-glow-strong)
+      color-mix(
+        in srgb,
+        var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 48%,
+        transparent
+      );
+}
+
+/* Short section reveal: transform only (never opacity, so text contrast is
+   constant). Plays once when the section mounts. */
+.hg-reveal {
+  animation: hg-reveal var(--hg-motion-reveal) ease-out;
+}
+
+@keyframes hg-reveal {
+  from {
+    transform: translateY(6px);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+/* Timeline: trace markers on a spectral line. The marker colour is the row's
+   state colour; hollow = reported by the agent, solid = independent. */
+.hg-timeline__row {
+  position: relative;
+}
+
+.hg-timeline__row::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: 1.15rem;
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--hg-s-fg);
+  background: var(--hg-color-surface-base);
+}
+
+.hg-timeline__row[data-kind='claim'] {
+  --hg-s-fg: var(--hg-color-spectral-ghost-border);
+}
+
+.hg-timeline__row[data-kind='claim']::before {
+  /* hollow: reported by the agent, not an independent fact */
+  background: transparent;
+}
+
+.hg-timeline__row[data-kind='observation'] {
+  --hg-s-fg: var(--hg-color-evidence-recorded-fact-fg);
+}
+
+.hg-timeline__row[data-kind='observation']::before,
+.hg-timeline__row[data-kind='finding']::before {
+  background: var(--hg-s-fg);
+}
+
+.hg-timeline__row[data-kind='verdict'],
+.hg-timeline__row[data-kind='alignment'] {
+  background-color: var(--hg-color-surface-overlay);
+  border-radius: var(--hg-radius-md);
+  box-shadow: var(--hg-elevation-inset);
+}
+
+.hg-timeline__row[data-kind='verdict']::before,
+.hg-timeline__row[data-kind='alignment']::before {
+  left: -20px;
+  top: 1rem;
+  width: 13px;
+  height: 13px;
+  background: var(--hg-s-fg);
+  box-shadow: var(--hg-glow-soft)
+    color-mix(
+      in srgb,
+      var(--hg-s-fg, var(--hg-color-alignment-underclaim-fg)) 28%,
+      transparent
+    );
+}
+
+/* A rolled-back write reads as a broken trace (dashed marker, echo outline). */
+.hg-timeline__row[data-kind='tool_invocation']::before {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+/* 8. Theme-off additions: the identity layer disappears, meaning stays. */
+[data-halloween='off'] .hg-atmosphere {
+  display: none;
+}
+
+[data-halloween='off'] .hg-wordmark {
+  text-shadow: none;
+}
+
+[data-halloween='off'] .hg-glow-soft,
+[data-halloween='off'] .hg-glow-medium,
+[data-halloween='off'] .hg-glow-strong,
+[data-halloween='off'] .hg-reveal,
+[data-halloween='off'] .hg-timeline__row::before {
+  box-shadow: none;
+  animation: none;
+}
+
+[data-halloween='off'] .hg-timeline__row[data-kind='verdict']::before,
+[data-halloween='off'] .hg-timeline__row[data-kind='alignment']::before {
+  box-shadow: none;
+}
+
+html:has(body[data-halloween='off']) {
   background: var(--hg-color-surface-base);
 }

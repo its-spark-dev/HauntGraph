@@ -220,6 +220,8 @@ export default function EvidenceGraph({
         connectable: false,
         domAttributes: {
           'aria-current': n.id === selectedId ? 'true' : undefined,
+          // Styling hook only: the stored kind decides the spectral rail.
+          'data-kind': n.kind,
         },
         ariaLabel: `${n.kind} ${n.label}`,
       };
@@ -242,10 +244,20 @@ export default function EvidenceGraph({
         label: e.relation,
         animated: false,
         focusable: true,
-        className: highlight?.edges.has(e.id) ? 'spx-edge-hl' : undefined,
+        // Selected path: edges touching the selected node. Presentation only;
+        // the edge set itself is exactly what the API returned.
+        className:
+          [
+            highlight?.edges.has(e.id) ? 'spx-edge-hl' : '',
+            selectedId && (e.source === selectedId || e.target === selectedId)
+              ? 'inv-edge-sel'
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined,
         ariaLabel: `${labelOf(e.source)} ${e.relation} ${labelOf(e.target)} (${e.basis_detail})`,
       })),
-    [graph.edges, labelOf, highlight],
+    [graph.edges, labelOf, highlight, selectedId],
   );
   /** Enter or Space on a focused node inspects it, like a click. */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -319,7 +331,7 @@ export default function EvidenceGraph({
           panActivationKeyCode={null}
           minZoom={0.2}
         >
-          <Background />
+          <Background color="#2a2742" gap={28} size={1.4} />
           <Controls
             showInteractive={false}
             aria-label="Graph zoom and fit controls"

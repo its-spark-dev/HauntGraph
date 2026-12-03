@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useFixRetest } from '../api/hooks';
 import { ApiError } from '../api/client';
-import { LabNotice } from '../design';
+import { LabNotice, SpectralTrace } from '../design';
 import { announce } from './announcer';
 import { BeforeAfterSummary } from './BeforeAfterSummary';
 import { Difference } from './Difference';
@@ -28,10 +28,14 @@ export default function CompareStored({
   }, [loaded, notFound]);
   return (
     <main className="inv-shell" data-testid="compare-stored">
-      <header>
-        <h1 tabIndex={-1} aria-describedby="cmp-lede">
+      <header className="inv-hero">
+        <h1 className="hg-wordmark" tabIndex={-1} aria-describedby="cmp-lede">
+          <SpectralTrace size={30} />
           HauntGraph
         </h1>
+        <p className="inv-tagline">
+          Every success leaves a trace. Some are ghosts.
+        </p>
         <p className="inv-lede" id="cmp-lede">
           A stored before and after comparison, opened by id.
         </p>

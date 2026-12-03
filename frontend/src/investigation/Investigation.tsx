@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useRunScenario } from '../api/hooks';
-import { LabNotice } from '../design';
+import { LabNotice, SpectralTrace } from '../design';
 import { describeError } from '../api/describeError';
 import { announce } from './announcer';
 import { COMPARE_ROUTE_PREFIX } from './compareRoute';
@@ -111,17 +111,22 @@ export default function Investigation() {
 
   return (
     <main className="inv-shell">
-      <header>
-        <h1 tabIndex={-1} aria-describedby="inv-lede">
+      <header className="inv-hero">
+        <h1 className="hg-wordmark" tabIndex={-1} aria-describedby="inv-lede">
+          <SpectralTrace size={30} />
           HauntGraph
         </h1>
         <p className="inv-tagline">
-          Did the AI agent really do what it said it did?
+          Every success leaves a trace. Some are ghosts.
         </p>
         <p className="inv-lede" id="inv-lede">
-          HauntGraph compares what an agent <em>reports</em> with what an
-          independent check can <em>observe</em>. Run the buggy scenario to see
-          a reported SUCCESS contradicted.
+          An independent evidence observatory that detects when AI agents report
+          success without achieving the required outcome.{' '}
+          <span className="inv-lede__how">
+            HauntGraph compares what an agent <em>reports</em> with what an
+            independent check can <em>observe</em>. Run the buggy scenario to
+            see a reported SUCCESS contradicted.
+          </span>
         </p>
       </header>
       <LabNotice kind="laboratory-fixture">
