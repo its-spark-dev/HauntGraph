@@ -1,12 +1,36 @@
 # Demo video (Task 19.3)
 
-## STATUS: silent master V4 ready (use V4); NOT a submission-ready video (no narration yet)
+## STATUS: silent master V4.1 ready (use V4.1); NOT a submission-ready video (no narration yet)
 
 Task 19.3 stays IN PROGRESS until the owner records narration, the final MP4 is muxed, and the
 owner has watched it with sound. The video is a recording of the LOCAL build; never present it
 as the working application.
 
-### Silent master V4 (2026-12-04), use this one for narration
+### Silent master V4.1 (2026-12-04), use this one for narration
+V4.1 is V4 with two corrections; everything else (8 beats, slots 20/14/27/17/19/34/20/21 = 172 s, UI frozen at 57a054a) is unchanged.
+1. Beat 8 ending. The final ~8 s now scrolls so the stored After card ("The verified outcome.", VERIFIED, MATCH, attempt chips) sits
+   in the upper-middle of the frame (about 300 px from the top). The capture-added end card ("Don't trust the claim. Verify the
+   outcome.", tag PRODUCT TAGLINE, caption "End card added by the video...") now sits in the free left page margin (24 to 354 px
+   wide, wrapped over three lines, 36 px type; the previous 44 px single-line card did not fit anywhere without covering app
+   content at 1920x1080). Capture assertions: the card rect intersects no visible text node and no interactive element of the app
+   (checked when the card appears and again at the end of the beat), it lies inside the margin (x < 384), VERIFIED, MATCH and
+   "The verified outcome." are fully above the caption bar before and at the end, the unverified control precedes it, and
+   PRODUCT TAGLINE appears only with the card.
+2. Beat 6 narration (82 words before and after, 2.41 words/s): adds "The automatic save hook was not independently verified.",
+   and separates the recorded Kiro commit 3f6643e, the server-checked original source and after-run commit, Git confirmation
+   (source changed) and independent verification (the retest shows the repaired behaviour). Old -> new is at the end of
+   `docs/video/storyboard.md`; `narration.srt` cues 23 to 31 are re-timed (other cues unchanged, renumbered).
+Master and SHA-256: see the table below. Owner steps are the V4 steps with the V4.1 master path. V1 to V4 are retained unchanged.
+Not verified: narration, mux, playback with sound, human timing.
+
+| item | where |
+|---|---|
+| V4.1 master (1920x1080, 30/1, H.264 High, yuv420p, no audio, 172.07 s) | `video-out/2026-12-04-silent-master-v4.1/hauntgraph-demo-silent-master.mp4` (gitignored; with `timings.json` and beat PNGs incl. `beat-8c-end-card`) |
+| V4.1 SHA-256 | `5527404fd710f4d87fc4f9a9172b436a3f1d66c5b263fd301957b1beafb19850` |
+| V4.1 capture (outside the repo) | `/tmp/hg-video/v41-20261204T130243/` |
+Verified for V4.1: beat lengths 20.002, 14.002, 27.000, 17.001, 19.001, 34.002, 20.000, 20.999 s (total 172.07 s); all capture assertions passed; all 242 frames of the last 8 s of beat 8 extracted and compared (control page, scroll, settled After card, card appears, then static); `make video-check` fails only on missing audio.
+
+### Silent master V4 (2026-12-04), fallback
 V4 targets the frozen UI at HEAD 57a054a (Evidence Trail, themed Before/After captions, attempt chips, Halloween icons,
 ambient margin ghosts, clearer repair showcase step 3). Same 8 beats and 172 s slots. Beat 3 opens on Evidence Trail
 steps 2 and 3 (about 11 s, ids closed), then magnifies the app root 1.25x (capture-only, content unchanged, restored

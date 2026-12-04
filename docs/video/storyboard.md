@@ -139,7 +139,7 @@ Browser at 1920x1080, zoom 100%.
 - Labels: RECORDED KIRO IDE ACTIVITY, NOT LIVE EDITING.
 - Point at: step 3 commits and note; `for attempt in range(1, MAX_ATTEMPTS + 1)`, the `committed` check;
   "The repair was not done through MCP."
-- Narration: "This already happened. Kiro read this evidence through the read-only MCP server, and the code was repaired in one commit. The server checked the commits: the original source at 833f198, and the commit the repaired run executed at. The repair file is unchanged since Kiro's recorded repair commit 3f6643e. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The write-up lists what was not verified."
+- Narration: "This already happened. Kiro read this evidence through the read-only MCP server, then repaired the code in recorded commit 3f6643e. The server checked the original source, 833f198, and the commit the repaired run executed at. Git confirms the source changed. Independent verification, the retest, shows the repaired behaviour. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The automatic save hook was not independently verified."
 
 ### Beat 7. Equivalent retest: VERIFIED and MATCH (2:11 to 2:31)
 
@@ -157,10 +157,12 @@ Browser at 1920x1080, zoom 100%.
 - Screen part 1 (about 6 s): `verified_git`; showcase step 3 and the note that Git shows the source
   changed while the retest verdict is the behavioural evidence.
 - Screen part 2 (about 7 s): the control comparison, "unverified" (no showcase).
-- Screen part 3 (about 8 s): the stored repair comparison again, on the After side of "Before and after"
-  ("The verified outcome.", VERIFIED, MATCH, attempt 2 committed). After about 1.5 s a capture-added end card
-  appears on the lower third: "Don't trust the claim. Verify the outcome." (caption tag PRODUCT TAGLINE). It
-  does not cover the VERIFIED and MATCH badges (asserted) but does cover part of the Before cards beneath.
+- Screen part 3 (about 8 s): the stored repair comparison again, scrolled so the After card of "Before and after"
+  ("The verified outcome.", VERIFIED, MATCH, attempt chips) sits in the upper-middle of the frame (about 300 px from
+  the top). After about 1.5 s a capture-added end card appears in the free left page margin, beside the After card:
+  "Don't trust the claim. Verify the outcome." (caption tag PRODUCT TAGLINE; caption says it is added by the video).
+  The capture asserts that the card's rect intersects no visible text node and no interactive element of the app,
+  and that VERIFIED, MATCH and "The verified outcome." stay fully above the caption bar until the end of the beat.
 - Labels: RECORDED, SERVER-CHECKED IN GIT, CONTROL: UNVERIFIED, then RECORDED + STORED AFTER RUN, then PRODUCT TAGLINE.
 - Point at: `repair.fix_retest_id` and `control.fix_retest_id`; the VERIFIED and MATCH badges.
 - Narration: "Git confirms the source changed, so this is verified_git. The retest verdict is the behavioural evidence. Older, unchecked implementations stay unverified. Outcome verification exists elsewhere, for example StateProof. HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair. Don't trust the claim. Verify the outcome."
@@ -186,3 +188,8 @@ Narration changes in V4 (old -> new):
 - Beat 3: "The agent tried to save a report once. The database rolled that write back, and the agent never retried." -> "On the evidence trail, step two is the agent's one save attempt, rolled back, and the agent never retried. Step three is the independent check, which found no committed row."; "...found no committed row." (end of checker sentence) removed; "This run is the original buggy source, run again today, so it replays the bug." -> "This run is the original buggy source, run again today."
 - Beat 6: "Now the part that already happened. During development, Kiro read this evidence through HauntGraph's read-only MCP server..." -> "This already happened. Kiro read this evidence through the read-only MCP server..."; "The app labels these steps recorded, not live." -> "The server checked the commits: the original source at 833f198, and the commit the repaired run executed at. The repair file is unchanged since Kiro's recorded repair commit 3f6643e."; "The write-up in the repository also lists what was not verified, like the automatic save hook." -> "The write-up lists what was not verified."
 - Beat 8: "Older implementations never checked in Git stay unverified." -> "Older, unchecked implementations stay unverified."; "Outcome verification already exists elsewhere" -> "Outcome verification exists elsewhere"; added the tagline "Don't trust the claim. Verify the outcome."
+
+Narration changes in V4.1 (old -> new), beat 6 only (82 words before and after, 2.41 words/s):
+- Old: "This already happened. Kiro read this evidence through the read-only MCP server, and the code was repaired in one commit. The server checked the commits: the original source at 833f198, and the commit the repaired run executed at. The repair file is unchanged since Kiro's recorded repair commit 3f6643e. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The write-up lists what was not verified."
+- New: "This already happened. Kiro read this evidence through the read-only MCP server, then repaired the code in recorded commit 3f6643e. The server checked the original source, 833f198, and the commit the repaired run executed at. Git confirms the source changed. Independent verification, the retest, shows the repaired behaviour. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The automatic save hook was not independently verified."
+- Beat 8 screen part 3: end card moved from the lower third to the left page margin (see above).

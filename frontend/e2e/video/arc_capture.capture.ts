@@ -879,7 +879,8 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await blur();
     const side = ba.locator('.ba__side[data-phase="after"]');
     await expect(side).toContainText(/The verified outcome\./);
-    await focus(page, side, 1000, 220);
+    // V4.1: the After card is the focal point (upper-middle of the frame).
+    await focus(page, side, 1000, 300);
     await caption(
       page,
       ['RECORDED', 'STORED AFTER RUN', FIXTURE],
@@ -891,9 +892,19 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     const matchBadge = side
       .locator('[data-domain="alignment"][data-state="MATCH"]')
       .first();
-    await assertInFrame(page, verifiedBadge);
-    await assertInFrame(page, matchBadge);
+    const outcomeText = side.getByText('The verified outcome.').first();
+    const afterInFrame = async () => {
+      for (const el of [verifiedBadge, matchBadge, outcomeText]) {
+        await assertInFrame(page, el);
+        const bb = await el.boundingBox();
+        if (!bb || bb.y < 0 || bb.y + bb.height > SIZE.height - CAPTION_BAR_PX)
+          throw new Error('After card element not fully above the caption bar');
+      }
+    };
+    await afterInFrame();
     await sleep(page, 1500);
+    // The end card goes in the free left margin of the page (no app text or
+    // controls there); it wraps to fit. Capture-only; no app change.
     await page.evaluate(() => {
       const card = document.createElement('div');
       card.id = 'hg-end-card';
@@ -901,17 +912,17 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       card.textContent = "Don't trust the claim. Verify the outcome.";
       Object.assign(card.style, {
         position: 'fixed',
-        left: '50%',
-        bottom: '110px',
-        transform: 'translateX(-50%)',
+        left: '24px',
+        top: '340px',
+        width: '330px',
+        boxSizing: 'border-box',
         zIndex: '2147483646',
-        padding: '22px 44px',
+        padding: '18px 22px',
         background: '#0b0b12',
         color: '#f2f2f7',
         border: '3px solid #b79cff',
         borderRadius: '12px',
-        font: '700 44px/1.2 system-ui, -apple-system, sans-serif',
-        whiteSpace: 'nowrap',
+        font: '700 36px/1.2 system-ui, -apple-system, sans-serif',
         pointerEvents: 'none',
       });
       document.body.appendChild(card);
@@ -921,8 +932,55 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       ['PRODUCT TAGLINE'],
       'End card added by the video. The results above are the stored After run.',
     );
+    /** Fail if the card rect intersects ANY visible text node or interactive element. */
+    const assertCardOnEmptyBackground = async () => {
+      const hits = await page.evaluate(() => {
+        const card = document.getElementById('hg-end-card')!;
+        const cap = document.getElementById('hg-video-caption');
+        const c = card.getBoundingClientRect();
+        const hit = (r: DOMRect) =>
+          r.width > 0 &&
+          r.height > 0 &&
+          r.left < c.right &&
+          r.right > c.left &&
+          r.top < c.bottom &&
+          r.bottom > c.top;
+        const out: string[] = [];
+        const root = document.getElementById('root') ?? document.body;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const t = n as Text;
+          if (!t.data.trim()) continue;
+          const el = t.parentElement;
+          if (!el || card.contains(el) || cap?.contains(el)) continue;
+          const st = getComputedStyle(el);
+          if (st.visibility === 'hidden' || st.display === 'none') continue;
+          const range = document.createRange();
+          range.selectNodeContents(t);
+          for (const r of Array.from(range.getClientRects()))
+            if (hit(r)) out.push(`text "${t.data.trim().slice(0, 40)}"`);
+        }
+        const sel =
+          'a,button,input,select,textarea,summary,[role=button],[role=link],[tabindex],svg,.react-flow';
+        for (const el of Array.from(root.querySelectorAll(sel))) {
+          const st = getComputedStyle(el);
+          if (st.visibility === 'hidden' || st.display === 'none') continue;
+          if (hit(el.getBoundingClientRect()))
+            out.push(`interactive <${el.tagName.toLowerCase()}>`);
+        }
+        // Points across the card must reach only the page background / decoration.
+        return out;
+      });
+      if (hits.length)
+        throw new Error(
+          `end card overlaps app content: ${hits.slice(0, 5).join('; ')}`,
+        );
+    };
+    await assertCardOnEmptyBackground();
     const cardBox = await page.locator('#hg-end-card').boundingBox();
     if (!cardBox) throw new Error('end card has no box');
+    if (cardBox.x < 0 || cardBox.x + cardBox.width > 384)
+      throw new Error('end card is not inside the left page margin');
     for (const badge of [verifiedBadge, matchBadge]) {
       const bb = await badge.boundingBox();
       if (!bb) throw new Error('badge has no box');
@@ -935,6 +993,9 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
         throw new Error('end card overlaps the VERIFIED/MATCH badges');
     }
     await page.screenshot({ path: join(outDir, 'beat-8c-end-card.png') });
+    await until(20.5);
+    await afterInFrame();
+    await assertCardOnEmptyBackground();
   });
 
   const totalS = (Date.now() - tStart) / 1000;

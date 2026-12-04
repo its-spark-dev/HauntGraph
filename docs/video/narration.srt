@@ -87,73 +87,77 @@ Every item below is a stored record you can open by id: the observations, the fi
 Nothing here is guessed.
 
 23
-00:01:37,800 --> 00:01:39,022
+00:01:37,800 --> 00:01:39,020
 This already happened.
 
 24
-00:01:39,072 --> 00:01:45,996
-Kiro read this evidence through the read-only MCP server, and the code was repaired in one commit.
+00:01:39,070 --> 00:01:45,984
+Kiro read this evidence through the read-only MCP server, then repaired the code in recorded commit 3f6643e.
 
 25
-00:01:46,046 --> 00:01:53,378
-The server checked the commits: the original source at 833f198, and the commit the repaired run executed at.
+00:01:46,034 --> 00:01:52,135
+The server checked the original source, 833f198, and the commit the repaired run executed at.
 
 26
-00:01:53,428 --> 00:01:57,909
-The repair file is unchanged since Kiro's recorded repair commit 3f6643e.
+00:01:52,185 --> 00:01:54,218
+Git confirms the source changed.
 
 27
-00:01:57,959 --> 00:02:01,217
-This is the recorded diff, not live editing.
+00:01:54,268 --> 00:01:57,522
+Independent verification, the retest, shows the repaired behaviour.
 
 28
-00:02:01,267 --> 00:02:05,340
-The old code made one attempt and ignored the result.
+00:01:57,572 --> 00:02:00,826
+This is the recorded diff, not live editing.
 
 29
-00:02:05,390 --> 00:02:08,649
-The repaired code checks each attempt and retries.
+00:02:00,876 --> 00:02:04,943
+The old code made one attempt and ignored the result.
 
 30
-00:02:08,699 --> 00:02:11,550
-The write-up lists what was not verified.
+00:02:04,993 --> 00:02:08,246
+The repaired code checks each attempt and retries.
 
 31
+00:02:08,296 --> 00:02:11,550
+The automatic save hook was not independently verified.
+
+32
 00:02:11,800 --> 00:02:17,591
 We ran the repaired code under the same task, contract, inputs and fault.
 
-32
+33
 00:02:17,641 --> 00:02:26,995
 The first attempt still fails, because the fault is still injected, but now the agent retries and the second attempt commits.
 
-33
+34
 00:02:27,045 --> 00:02:29,273
 The checker finds the row.
 
-34
+35
 00:02:29,323 --> 00:02:31,550
 VERIFIED, and the claim matches.
 
-35
+36
 00:02:31,800 --> 00:02:35,490
 Git confirms the source changed, so this is verified_git.
 
-36
+37
 00:02:35,540 --> 00:02:38,410
 The retest verdict is the behavioural evidence.
 
-37
+38
 00:02:38,460 --> 00:02:40,510
 Older, unchecked implementations stay unverified.
 
-38
+39
 00:02:40,560 --> 00:02:43,430
 Outcome verification exists elsewhere, for example StateProof.
 
-39
+40
 00:02:43,480 --> 00:02:49,630
 HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair.
 
-40
+41
 00:02:49,680 --> 00:02:52,550
 Don't trust the claim. Verify the outcome.
