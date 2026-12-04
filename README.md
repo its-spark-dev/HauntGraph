@@ -1,5 +1,9 @@
 <div align="center">
 
+<img src="./docs/assets/hauntgraph-banner.png"
+     alt="HauntGraph — Independent outcome verification for AI agents"
+     width="100%">
+
 # HAUNTGRAPH
 
 *Every success leaves a trace. Some are ghosts.*
