@@ -1,10 +1,63 @@
 # HauntGraph
 
-An evidence-driven outcome forensics lab for AI agents. Verify reported success, investigate hidden failures, and prove fixes.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-HauntGraph investigates the gap between a **Reported Success** (what an AI agent or automated workflow *claims* happened) and a **Verified Outcome** (what can be independently observed and checked against a declared contract). It surfaces **Phantom Success** — a success claim contradicted by independent evidence — as an evidence-backed **OVERCLAIM**.
+> **Every success leaves a trace. Some are ghosts.**
 
-Built for the Kiroween 2026 Hackathon (Costume Contest). The core demonstration runs **without any paid LLM API access** and is reproducible from a clean clone.
+HauntGraph is an evidence-driven outcome forensics lab for AI agents. An agent says it succeeded.
+HauntGraph checks what actually happened with an independent checker, shows the gap as a ghost over
+the evidence (the **Spectral View**), lets you open every backing record by id, and proves a repair
+in Git. It surfaces **Phantom Success**, a success claim contradicted by independent evidence, as an
+evidence-backed **OVERCLAIM**. The verdict is computed from independent Observations only; the
+agent's own report is never an input. Absence of evidence is never treated as failure.
+
+Built for the Kiroween 2026 Hackathon (**Costume Contest**). The core demonstration runs **without any
+paid LLM, API key or network access** and is reproducible from a clean clone. All data is laboratory
+fixture data, not production observations.
+
+| | |
+|---|---|
+| Demo video (recording of the local build, not the app) | `<<YOUTUBE_URL>>` (owner fills in after upload) |
+| Public demo | none: **PUBLIC DEPLOYMENT HOLD**, see [`SUBMISSION/deployment-target.md`](./SUBMISSION/deployment-target.md). Judges use the local test build. |
+| Judge testing instructions | [`SUBMISSION/judge-testing.md`](./SUBMISSION/judge-testing.md) |
+| How Kiro was used | [`KIRO_USAGE.md`](./KIRO_USAGE.md) and the committed [`.kiro/`](./.kiro/) (specs, steering, hooks) |
+| Kiro MCP setup (read-only) | [`docs/kiro-mcp.md`](./docs/kiro-mcp.md) |
+| Three-minute run of show | [`docs/demo-arc.md`](./docs/demo-arc.md) |
+| License | [MIT](./LICENSE) |
+
+## Quick start for judges
+
+Needs Python 3.11+, Node 22+, `make`, and `git` with **full history** (no `--depth`).
+
+```bash
+git clone <<GITHUB_REPO_URL>> hauntgraph && cd hauntgraph
+make setup       # about 15 s
+make demo        # prints the Before/After summary; ends with "RESULT: PASS"
+make demo-arc    # builds the Git-verified repair demo DB and prints a #/compare/<id> URL
+```
+
+Then start the backend and frontend and open the printed URL: see
+[`SUBMISSION/judge-testing.md`](./SUBMISSION/judge-testing.md) (ports, environment variables,
+walkthrough, troubleshooting). Those steps were run in a fresh clone on 2026-12-04; see that file for
+exactly what was and was not verified.
+
+## What it adds, and prior art
+
+Outcome contracts, deterministic agent verification, evidence citations, timeline inspection and imported
+runs already exist in other products, for example StateProof. HauntGraph does not claim to have
+invented outcome verification. It adds: (1) an actual controlled failure execution, (2) an interactive
+Spectral investigation of the evidence, (3) reproducible fault injection, (4) an equivalent before/after
+execution comparison, and (5) a real, recorded Kiro-assisted repair and retest.
+
+## Kiro usage in brief
+
+- **Specs:** `.kiro/specs/hauntgraph-core/` (requirements, design, tasks). Review caught four design defects before any engine code existed.
+- **Steering:** six files in `.kiro/steering/` encode the evidence-integrity and clock-domain rules.
+- **Hooks:** two definitions in `.kiro/hooks/`. The automatic PostFileSave trigger is **UNVERIFIED**; the one log there is a manual run of the hook's command.
+- **MCP:** a read-only evidence server. A recorded Kiro IDE investigation through it (2026-11-18) led to a real fix, then a Kiro sub-agent repair `833f198 -> 3f6643e`, confirmed `verified_git`. These are **recorded** episodes, not live editing.
+- Details with ids: [`KIRO_USAGE.md`](./KIRO_USAGE.md).
+
+Judge-facing limits: GitHub Actions results are UNVERIFIED (never observed on GitHub), the demo video is a recording of the local build, and the repair demonstration covers one local-only target file.
 
 ## Repository layout
 
