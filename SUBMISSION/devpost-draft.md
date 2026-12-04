@@ -1,12 +1,12 @@
 # HauntGraph: Devpost submission text (Costume Contest)
 
 > **STATUS: READY FOR OWNER REVIEW (task 20.5 preparation).** Nothing here has been submitted.
-> Three links are still placeholders and must be filled by the owner: the public demo URL, the
-> GitHub repo URL, and the YouTube URL. See [`docs/submission-readiness.md`](../docs/submission-readiness.md)
+> One link is still a placeholder and must be filled by the owner: the public demo URL. The GitHub
+> repo URL and the YouTube URL are filled in. See [`docs/submission-readiness.md`](../docs/submission-readiness.md)
 > for the checklist and the order of owner actions.
 >
 > Fill-in markers used in this file:
-> `<<PUBLIC_DEMO_URL>>`, `<<YOUTUBE_URL>>`, `<<OWNER_CONFIRM: ...>>`.
+> `<<PUBLIC_DEMO_URL>>`, `<<OWNER_CONFIRM: ...>>` (the YouTube URL is filled in: https://youtu.be/H2okdHyFuZE).
 > Search the file for `<<` before pasting; none may remain.
 
 Rules and criteria this text targets (read 2026-12-04): the
@@ -232,8 +232,12 @@ before/after comparison, and (5) a real, recorded Kiro-assisted repair and retes
 - **The Kiro IDE investigation and repair are recorded episodes** (2026-11-18), never shown as live editing.
 - **No public deployment exists.** `PUBLIC DEPLOYMENT HOLD`: see
   [`deployment-target.md`](./deployment-target.md). Judges use the local test build.
-- **GitHub Actions results are UNVERIFIED.** The workflows (`.github/workflows/`) were validated locally
-  only; no run on GitHub has been observed. We do not claim a passing CI run.
+- **GitHub Actions has run on the public repository.** All four jobs (Backend lint + deterministic tests,
+  Frontend lint/format/test/build, clean_clone_repro_gate, three_minute_arc_gate) passed on commit
+  `8901346` in [run 47412787828](https://github.com/its-spark-dev/HauntGraph/actions/runs/47412787828)
+  (backend 1188 tests, frontend 273 unit tests). The backend job passed on a rerun: one MCP
+  signal-timing test flaked once on the runner. The docs-only commit `cc089d7` also passed all four jobs in
+  [run 47414814387](https://github.com/its-spark-dev/HauntGraph/actions/runs/47414814387).
 - **The Kiro PostFileSave hook auto-trigger is UNVERIFIED** (see above).
 - Git proof covers one local-only repair target file at one commit pair, and depends on a repository on
   the machine that runs the server.
@@ -251,7 +255,7 @@ No paid LLM or external API is used.
 |---|---|
 | Public demo URL | `<<PUBLIC_DEMO_URL>>`: none exists. If still none, enter the repo URL here and use the testing field (below). Never paste the video link as the app link. |
 | GitHub repo URL | `https://github.com/its-spark-dev/HauntGraph` (public, main published). |
-| YouTube video URL | `<<YOUTUBE_URL>>`: must be public, under 3 minutes. |
+| YouTube video URL | https://youtu.be/H2okdHyFuZE: must be public, under 3 minutes. |
 | Judge testing instructions | paste [`judge-testing.md`](./judge-testing.md) into the Devpost testing field |
 
 ## Judging criteria mapping (five equal dimensions)
@@ -264,7 +268,7 @@ Criteria wording paraphrased from the [Official Rules](https://kiroween.devpost.
 | **Technological Implementation** (depth and variety of Kiro use, strategy, experimentation) | Spec-driven plan with defects caught in review, six steering files, two hooks (auto-trigger honestly UNVERIFIED), a real Kiro IDE MCP investigation that found and drove a fix, a real Kiro sub-agent repair `833f198 -> 3f6643e` verified in Git, sub-agent task execution, Hypothesis property tests. See `KIRO_USAGE.md`. |
 | **Design** (complete, coherent, polished, intentional) | A haunted forensic observatory where each flourish binds to a verification state; Spectral View, Reveal Reality, Evidence Trail, before/after; tokens in one source; WCAG checks; reduced motion; theme-off mode. See `docs/visual-identity.md`. |
 | **Innovation/Idea** (novel, differs from existing) | Outcome verification exists elsewhere (stated above). The new combination is controlled failure execution, a spectral claim-over-reality view, seeded fault injection, equivalent before/after comparison, and a Git-verified Kiro repair beside an unverified control. |
-| **Presentation** (video shows it working end to end, clear pitch) | Under-three-minute video of the local build following `docs/demo-arc.md` (reported success, contradictory verdict, rolled-back write, Spectral View, inspectable proof, Git-verified repair, VERIFIED retest, MCP retrieval), labeled RECORDED where it is. Video link: `<<YOUTUBE_URL>>`. |
+| **Presentation** (video shows it working end to end, clear pitch) | Under-three-minute video of the local build following `docs/demo-arc.md` (reported success, contradictory verdict, rolled-back write, Spectral View, inspectable proof, Git-verified repair, VERIFIED retest, MCP retrieval), labeled RECORDED where it is. Video link: https://youtu.be/H2okdHyFuZE. |
 
 ## Best Student Project
 

@@ -1,192 +1,154 @@
-# HauntGraph
+<div align="center">
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+# HAUNTGRAPH
 
-> **Every success leaves a trace. Some are ghosts.**
+*Every success leaves a trace. Some are ghosts.*
 
-HauntGraph is an evidence-driven outcome forensics lab for AI agents. An agent says it succeeded.
-HauntGraph checks what actually happened with an independent checker, shows the gap as a ghost over
-the evidence (the **Spectral View**), lets you open every backing record by id, and proves a repair
-in Git. It surfaces **Phantom Success**, a success claim contradicted by independent evidence, as an
-evidence-backed **OVERCLAIM**. The verdict is computed from independent Observations only; the
-agent's own report is never an input. Absence of evidence is never treated as failure.
+**Independent outcome verification for AI agents.** HauntGraph detects when an agent reports success that independent evidence contradicts.
 
-Built for the Kiroween 2026 Hackathon (**Costume Contest**). The core demonstration runs **without any
-paid LLM, API key or network access** and is reproducible from a clean clone. All data is laboratory
-fixture data, not production observations.
+[![CI](https://github.com/its-spark-dev/HauntGraph/actions/workflows/ci.yml/badge.svg)](https://github.com/its-spark-dev/HauntGraph/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) ![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB.svg) ![Node 22 / React + TypeScript](https://img.shields.io/badge/node%2022-React%20%2B%20TypeScript-61DAFB.svg) ![Kiroween 2026](https://img.shields.io/badge/Kiroween-2026-8A2BE2.svg)
 
-| | |
-|---|---|
-| Demo video (recording of the local build, not the app) | `<<YOUTUBE_URL>>` (owner fills in after upload) |
-| Public demo | none: **PUBLIC DEPLOYMENT HOLD**, see [`SUBMISSION/deployment-target.md`](./SUBMISSION/deployment-target.md). Judges use the local test build. |
-| Judge testing instructions | [`SUBMISSION/judge-testing.md`](./SUBMISSION/judge-testing.md) |
-| How Kiro was used | [`KIRO_USAGE.md`](./KIRO_USAGE.md) and the committed [`.kiro/`](./.kiro/) (specs, steering, hooks) |
-| Kiro MCP setup (read-only) | [`docs/kiro-mcp.md`](./docs/kiro-mcp.md) |
-| Three-minute run of show | [`docs/demo-arc.md`](./docs/demo-arc.md) |
-| License | [MIT](./LICENSE) |
+[Demo](#demo) · [Quick Start](#quick-start) · [How It Works](#how-it-works) · [Documentation](#documentation)
 
-## Quick start for judges
+<a href="https://youtu.be/H2okdHyFuZE"><img src="./docs/assets/landing.jpg" alt="HauntGraph landing page: Your AI said success. But did it really? Click to watch the demo video." width="860"></a>
 
-Needs Python 3.11+, Node 22+, `make`, and `git` with **full history** (no `--depth`).
+<sub>Click the image to watch the demo video on YouTube. It is a still from the recording.</sub>
+
+</div>
+
+## Demo
+
+- **Narrated demo video:** [youtu.be/H2okdHyFuZE](https://youtu.be/H2okdHyFuZE). It is a recording of the local build, not the live app.
+- **Release:** [v1.0.0](https://github.com/its-spark-dev/HauntGraph/releases/tag/v1.0.0). This is a source release. There is no prebuilt executable and no hosted app.
+- **Status:** there is no public hosted deployment. Public deployment is on hold (see [`SUBMISSION/deployment-target.md`](./SUBMISSION/deployment-target.md)). Run the local build, as described in [Quick Start](#quick-start).
+
+## The Problem
+
+An AI agent or automated workflow says it succeeded. A tool returned 200, a message said "report persisted". Sometimes nothing was committed. That gap is **Phantom Success**: a success claim contradicted by independent verification. A self-report is not proof, so something other than the agent has to check.
+
+## How It Works
+
+1. **Declare a contract.** An Outcome_Contract lists testable postconditions, declared before evaluation.
+2. **Run the Execution.** The Fault Lab runs a deterministic scenario with a seeded, transient persistence fault. The agent's own report is stored as an Execution_Claim.
+3. **Observe independently.** A separate checker reads the report database and records Observations. The checker, not the agent, sets each Observation's source.
+4. **Judge.** The Verification_Engine computes the Outcome_Verdict (`VERIFIED`, `VIOLATION`, `PENDING` or `INCONCLUSIVE`) from Observations only. Only then does it compare the claim with the verdict to produce a Claim_Alignment (`MATCH`, `OVERCLAIM`, `UNDERCLAIM` or `NOT_ASSESSABLE`).
+5. **Inspect.** Every finding links to the stored Observations and conditions behind it. Open any record by id.
+
+A claim never changes the verdict. A missing Observation never counts as a failure: an open window is `PENDING` and an expired one is `INCONCLUSIVE`. The scenarios are laboratory fixtures, not production data. Architecture detail is in [`docs/architecture.md`](./docs/architecture.md).
+
+## Product Screenshots
+
+All screenshots are stills from the demo recording of the local build, and all data is laboratory fixture data. The caption strip at the bottom of each image is part of the recording and states what is recorded.
+
+![Before: the agent reported SUCCESS, the independent check says VIOLATION, alignment OVERCLAIM](./docs/assets/before-violation-overclaim.jpg)
+*Before the repair: the agent reported SUCCESS and the independent check found no committed row. Verdict `VIOLATION`, alignment `OVERCLAIM`.*
+
+![Independent observations and the rolled-back tool invocation](./docs/assets/independent-observations.jpg)
+*Backing evidence: the `persist_report` attempt was rolled back, and two independent_checker Observations (one provisional negative, one authoritative negative) carry the stable ids behind the verdict.*
+
+![Spectral View with the Reveal Reality walkthrough](./docs/assets/spectral-view.jpg)
+*Spectral View and Reveal Reality: the untrusted claim beside the independent verdict, with links to the stored claim, observations, verdict and alignment records.*
+
+![Recorded Kiro investigation and Git-confirmed repair](./docs/assets/recorded-kiro-repair.jpg)
+*Recorded Kiro IDE repair, not live editing. The server confirms in Git that the source changed between `833f198` (before) and `c718726` (the commit the repaired run executed at); the recorded Kiro repair commit is `3f6643e`. That is not proof the behaviour is correct. The behavioural evidence is the independent retest.*
+
+![Real git diff of the repair, 833f198 to 3f6643e](./docs/assets/repair-diff.jpg)
+*The stored diff of `impl_kiro_repair_target.py` from `833f198` to `3f6643e`: the buggy agent swallowed the failure and reported success, the repaired one retries and reports truthfully.*
+
+![After: VERIFIED and MATCH from an equivalent retest](./docs/assets/after-verified-match.jpg)
+*After the repair: an equivalent retest (same task, contract, inputs, fault configuration and seed) gives `VERIFIED` and `MATCH`, shown with the Before run.*
+
+![Control comparison that stays unverified](./docs/assets/control-unverified.jpg)
+*Control: comparing two implementations that already existed has no Git-verified change, so it is shown as `unverified`, never as a verified fix.*
+
+## Quick Start
+
+**Prerequisites:** macOS or Linux, Python 3.11, Node 22, `make`, `git`.
+
+Clone with **full history** (no `--depth`). `make demo-arc` verifies the real repair commits and needs it. The GitHub source ZIP has no history, so `make setup` and `make demo` work from it but `make demo-arc` does not.
 
 ```bash
-git clone https://github.com/its-spark-dev/HauntGraph hauntgraph && cd hauntgraph
-make setup       # about 15 s
-make demo        # prints the Before/After summary; ends with "RESULT: PASS"
-make demo-arc    # builds the Git-verified repair demo DB and prints a #/compare/<id> URL
+git clone https://github.com/its-spark-dev/HauntGraph hauntgraph
+cd hauntgraph
+make setup        # backend venv + pip install -e ".[dev]"; npm ci in frontend (about 15 s)
+make demo         # prints the Before/After summary; ends with "RESULT: PASS"
+make demo-arc     # builds the Git-verified repair demo DB and prints a #/compare/<id> URL
 ```
 
-Then start the backend and frontend and open the printed URL: see
-[`SUBMISSION/judge-testing.md`](./SUBMISSION/judge-testing.md) (ports, environment variables,
-walkthrough, troubleshooting). Those steps were run in a fresh clone on 2026-12-04; see that file for
-exactly what was and was not verified.
+Then start the backend and frontend in two terminals (defaults: backend 8000, frontend 5173):
 
-## What it adds, and prior art
+```bash
+HAUNTGRAPH_EVIDENCE_DB="$PWD/backend/.hauntgraph-local/demo-arc.sqlite3" \
+HAUNTGRAPH_GIT_REPO="$PWD" \
+HAUNTGRAPH_LIMITS=unlimited \
+make backend-dev
+```
+```bash
+make frontend-dev
+```
 
-Outcome contracts, deterministic agent verification, evidence citations, timeline inspection and imported
-runs already exist in other products, for example StateProof. HauntGraph does not claim to have
-invented outcome verification. It adds: (1) an actual controlled failure execution, (2) an interactive
-Spectral investigation of the evidence, (3) reproducible fault injection, (4) an equivalent before/after
-execution comparison, and (5) a real, recorded Kiro-assisted repair and retest.
+If a port is taken, use the port-override steps in [`SUBMISSION/judge-testing.md`](./SUBMISSION/judge-testing.md). That file is the full judge workflow: URLs, walkthrough, MCP check and troubleshooting. No paid LLM, API key or network access is needed.
 
-## Kiro usage in brief
+## Kiro Integration
 
-- **Specs:** `.kiro/specs/hauntgraph-core/` (requirements, design, tasks). Review caught four design defects before any engine code existed.
+HauntGraph was built with Kiro. Details and ids are in [`KIRO_USAGE.md`](./KIRO_USAGE.md).
+
+- **Spec-driven development:** `.kiro/specs/hauntgraph-core/` holds requirements, design and tasks. Review of the spec caught four design defects before any engine code existed.
 - **Steering:** six files in `.kiro/steering/` encode the evidence-integrity and clock-domain rules.
-- **Hooks:** two definitions in `.kiro/hooks/`. The automatic PostFileSave trigger is **UNVERIFIED**; the one log there is a manual run of the hook's command.
-- **MCP:** a read-only evidence server. A recorded Kiro IDE investigation through it (2026-11-18) led to a real fix, then a Kiro sub-agent repair `833f198 -> 3f6643e`, confirmed `verified_git`. These are **recorded** episodes, not live editing.
-- Details with ids: [`KIRO_USAGE.md`](./KIRO_USAGE.md).
+- **Hooks:** two definitions in `.kiro/hooks/`. The automatic PostFileSave trigger is **UNVERIFIED**. Runs were manual, and the one log there is a manual run of the hook's command.
+- **MCP:** a strictly read-only evidence server ([`docs/kiro-mcp.md`](./docs/kiro-mcp.md)).
+- **Recorded repair (Wave 17):** a Kiro IDE investigation through the MCP server led to a source repair, `833f198 -> 3f6643e`. This was **recorded**, not live. Git confirms the source change. The independent retest is the behavioural evidence.
 
-Judge-facing limits: GitHub Actions results are UNVERIFIED (never observed on GitHub), the demo video is a recording of the local build, and the repair demonstration covers one local-only target file.
+## Architecture
 
-## Repository layout
+- **Backend:** FastAPI, Pydantic v2, SQLite. The Evidence_Store is append-only, with immutable verdict history and a current-selection rule. Observations carry a provenance MAC. A Git verification guard decides whether repair evidence is `verified_git`.
+- **Fault Lab:** deterministic scenarios with seeded fault injection and an independent checker. Records are tagged as fixtures.
+- **Frontend:** Vite, React 18, TypeScript, React Flow, TanStack Query. Includes the Spectral_View.
+- **Developer_CLI** ([`docs/cli.md`](./docs/cli.md)) and a read-only **MCP_Server** ([`docs/kiro-mcp.md`](./docs/kiro-mcp.md)).
 
-| Path        | Contents                                                        |
-| ----------- | --------------------------------------------------------------- |
-| `backend/`  | Python / FastAPI / Pydantic v2 / SQLite engine, store, CLI, MCP |
-| `frontend/` | Vite + React + TypeScript + React Flow Investigation Interface  |
-| `.kiro/`    | Kiro spec-driven workflow: specs, steering, and hooks           |
+Full description: [`docs/architecture.md`](./docs/architecture.md).
 
-## Prerequisites
+## Verification
 
-- **Python 3.11 or newer** (the backend declares `requires-python >= 3.11`). The Makefile prefers a `python3.11` interpreter and falls back to `python3`.
-- **Node 22 or newer** with npm for the frontend tests (`vitest`/`jsdom` require Node >= 22.19; developed on Node 26). Node 20 LTS is enough only for frontend lint and build.
-- `make` (standard on macOS and Linux).
+CI runs on GitHub Actions ([workflow](https://github.com/its-spark-dev/HauntGraph/actions/workflows/ci.yml)):
 
-No paid LLM credentials, API keys, or external accounts are required to set up, test, or run the core demonstration. None of the Makefile targets make a paid-LLM network call.
+- [Run 47412787828](https://github.com/its-spark-dev/HauntGraph/actions/runs/47412787828) on `8901346` passed all four jobs: backend (1188 tests), frontend (273 unit tests), `clean_clone_repro_gate` and `three_minute_arc_gate`.
+- [Run 47414814387](https://github.com/its-spark-dev/HauntGraph/actions/runs/47414814387) on `cc089d7` (a docs-only commit) also passed.
+- One MCP signal test flaked once on a runner and passed on rerun.
 
-## Clean-clone setup
+`make test` runs the backend and frontend checks and `make ci-gates` runs the four release gates (hygiene, no paid LLM, determinism, demo smoke). See [`docs/ci-and-gates.md`](./docs/ci-and-gates.md).
 
-From the repository root, after cloning:
+## Documentation
 
-```bash
-# 1. Install all dependencies (creates backend venv + installs; npm ci in frontend)
-make setup
-
-# 2. Run both test suites to completion (backend pytest + frontend lint + build)
-make test
-```
-
-`make setup` is idempotent: it reuses an existing `backend/.venv` and reinstalls dependencies, and `npm ci` installs the frontend reproducibly from the committed `frontend/package-lock.json`. Running `make setup` on a fresh clone creates the virtualenv the first time.
-
-`make test` runs the backend `pytest` suite **and** the frontend lint + production build to completion, then prints a per-suite PASS/FAIL summary. A failure in one suite does not hide the other.
-
-## Developer commands
-
-| Command            | What it does                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `make setup`       | Create the backend venv + `pip install -e ".[dev]"`; `npm ci` in the frontend.         |
-| `make test`        | Run backend `pytest` and frontend lint + build; report per-suite pass/fail.            |
-| `make backend-dev` | Run the FastAPI dev server (`uvicorn`, port 8000).                                      |
-| `make frontend-dev`| Run the Vite dev server (port 5173).                                                   |
-| `make e2e`         | Run the Playwright E2E check (lists tests until the app server exists).                |
-| `make demo`        | Run the Phantom_Success Before/After vertical slice (backend only; see below).         |
-| `make clean`       | Remove the backend venv and frontend build output.                                     |
-
-Run `make help` to list the targets.
-
-## Run the vertical slice
-
-```bash
-make demo
-# or, without make:
-cd backend && ./.venv/bin/python -m hauntgraph.orchestration.phantom_success_slice \
-    [--db PATH] [--clock manual|accelerated] [--json PATH|-] [--overwrite]
-```
-
-This runs the real buggy and corrected Phantom_Success agents against isolated per-run SQLite report DBs, records independent Observations with the real checker, evaluates the verdict engine, and prints a Before/After summary read back from the Evidence_Store (buggy: `VIOLATION` / `OVERCLAIM`; corrected: `VERIFIED` / `MATCH`). It uses no LLM and no network. All data is laboratory fixture data. The comparison is of two already-committed implementations, so fix evidence is reported as `unverified`, not `verified_git`.
-
-The Evidence DB is a NEW file and is **retained** so you can inspect it. By default it is written to `<system temp dir>/hauntgraph/slices/phantom_success_<time>_<id>.sqlite3` (the path is printed). An existing `--db` path is refused unless you pass `--overwrite`. `--json -` writes the JSON result to stdout (summary goes to stderr). The command exits non-zero if the outcomes computed from the stored evidence differ from the expected ones. Extra arguments can be passed to `make demo` with `make demo DEMO_ARGS="--clock accelerated --json out.json"`.
-
-## Developer CLI
-
-Evaluate a supported laboratory sample and print its independently verified outcome (no LLM, no network):
-
-```bash
-cd backend && ./.venv/bin/python -m hauntgraph.cli evaluate --sample phantom_success:buggy
-# or, after `pip install -e .`: hauntgraph evaluate --sample phantom_success:corrected --format json
-hauntgraph list-samples
-```
-
-Options: `--sample ID` (`phantom_success:buggy` or `phantom_success:corrected`), `--contract NAME[@VERSION]` (default: the sample's `phantom_success.report_persisted@1`), `--fault on|off`, `--seed N`, `--db PATH`, `--overwrite`, `--json PATH|-`, `--format text|json`. The output separates what the agent **reported** (an untrusted self-report) from what was **verified** by the independent checker (Outcome_Verdict, Claim_Alignment, observations, findings and their evidence ids), then lists every persisted record id. The CLI has no option to supply observations, claims, verdicts or provenance, and no Git proof is involved. The evidence DB is a NEW file, retained under `<system temp dir>/hauntgraph/cli/` by default; `--db` is operator input on the local command line only.
-
-| Exit code | Meaning |
+| Document | Contents |
 | --- | --- |
-| 0 | A verdict was produced and printed (`VERIFIED`, `VIOLATION`, `PENDING` or `INCONCLUSIVE`). The CLI reports a verification result, not pass/fail of the target, so the buggy sample prints `VIOLATION` / `OVERCLAIM` and exits 0. |
-| 1 | Unexpected internal error (no verdict). |
-| 2 | Usage error or unsupported sample (no verdict). |
-| 3 | Missing, unknown or invalid contract (no verdict). |
-| 4 | Environment unavailable: report DB cannot be created, or the evidence DB path is unwritable or exists without `--overwrite` (no verdict). |
+| [`SUBMISSION/judge-testing.md`](./SUBMISSION/judge-testing.md) | Full judge workflow and troubleshooting |
+| [`docs/demo-arc.md`](./docs/demo-arc.md) | Three-minute run of show with ids |
+| [`docs/architecture.md`](./docs/architecture.md) | Packages, integrity rules, frontend |
+| [`docs/cli.md`](./docs/cli.md) | `make demo` slice, `evaluate`, `verify-artifact`, exit codes, contract file format |
+| [`docs/development.md`](./docs/development.md) | Prerequisites, setup, developer commands |
+| [`docs/ci-and-gates.md`](./docs/ci-and-gates.md) | Workflows, observed runs, release gates |
+| [`docs/kiro-mcp.md`](./docs/kiro-mcp.md) | Read-only Kiro MCP setup |
+| [`KIRO_USAGE.md`](./KIRO_USAGE.md) | How Kiro was used, with ids |
+| [`docs/deployment-readiness.md`](./docs/deployment-readiness.md) | Public deployment readiness, route list |
+| [`docs/accessibility.md`](./docs/accessibility.md), [`docs/visual-identity.md`](./docs/visual-identity.md), [`docs/design-review.md`](./docs/design-review.md) | Accessibility and design |
+| [`docs/submission-readiness.md`](./docs/submission-readiness.md), [`docs/release-decision.md`](./docs/release-decision.md) | Submission and release notes |
+| [`SUBMISSION/`](./SUBMISSION/) | Devpost draft, deployment target, student eligibility |
+| [`LICENSE`](./LICENSE) | MIT |
 
-With `--format json`, errors are also JSON on stderr (`{"error": {"code", "message", ...}}`) and stdout stays empty.
+**Prior art.** Outcome contracts, deterministic agent verification and evidence citations exist in other products, for example StateProof. HauntGraph adds a controlled failure execution, an interactive Spectral investigation, reproducible fault injection, an equivalent before/after comparison, and a recorded Kiro-assisted repair with retest.
 
-### Verify your own JSON artifact
+## Limitations
 
-`verify-artifact` checks ONE local JSON file against a small contract you declare, through the same verdict engine as the samples (no LLM, no network, no code execution). It is a **local developer capability only**: it is not part of the REST API and not available in the public demo.
-
-```bash
-cd backend
-cat > /tmp/contract.json <<'EOF2'
-{"name": "build-report", "version": "1", "conditions": [
-  {"observable_source": "artifact:json", "predicate": {"operator": "exists"}},
-  {"observable_source": "artifact:/status", "predicate": {"operator": "equals", "expected": "ok"}},
-  {"observable_source": "artifact:/metrics/coverage", "predicate": {"operator": "greater_than", "expected": 80}}
-]}
-EOF2
-./.venv/bin/python -m hauntgraph.cli verify-artifact --artifact /tmp/report.json \
-  --contract-file /tmp/contract.json --allow-root /tmp [--claim success|failure]
-```
-
-Options: `--artifact PATH`, `--contract-file PATH`, `--allow-root DIR` (default: current directory), `--claim success|failure` (optional, untrusted), `--max-bytes N` (default 262144, hard maximum 1048576), `--db PATH`, `--overwrite`, `--json PATH|-`, `--format text|json`. There are no options for observations, provenance, verdicts or `is_fixture`.
-
-- **Contract file**: `name`, `version` and `conditions` (each `observable_source`, `predicate {operator, expected}`, optional `observation_window_ms`, optional `required`, default true; unknown keys are rejected). Sources: `artifact:json` (the file is valid UTF-8 JSON; operator `exists`) and `artifact:/json/pointer` (an RFC 6901 pointer). For pointers, `exists`/`not_exists` check presence; `equals`/`not_equals`/`greater_than`/`less_than` compare against `expected` (numbers numerically, strings and booleans by equality). A type mismatch makes `equals`/`greater_than`/`less_than` fail, not error. Full JSON Schema is out of scope. At least one condition must be required.
-- **Confinement**: both files must be regular files whose symlink-resolved path lies inside `--allow-root` and within the size limit. This is checked with `stat` before anything is opened. Symlinks that escape the root, directories, FIFOs, devices, URLs, NUL bytes and oversized files are rejected without being read. The read itself is bounded and re-checked against the opened file.
-- **Semantics**: the file is static local state read once at the end of each observation window, so a failed condition is an authoritative negative. An artifact that is not valid JSON (including NaN/Infinity constants and duplicate object keys) fails only an explicit `artifact:json` validity condition; every pointer condition becomes INCONCLUSIVE (`checker_error`) because it cannot be observed. Without `--claim` no claim exists: `Claim_Alignment` is `NOT_ASSESSABLE` and the verdict is still computed. A claim never changes the verdict. Artifact values are never stored; the evidence DB holds hashes and fixed notes only. No Git proof is involved.
-- **Toggle**: `HAUNTGRAPH_LOCAL_ARTIFACTS=off` disables the command (exit 6). `evaluate` and `list-samples` are unaffected.
-
-`verify-artifact` uses the exit codes above, with these differences and additions:
-
-| Exit code | Meaning for `verify-artifact` |
-| --- | --- |
-| 3 | The contract file is missing, invalid, out of scope, oversized, or uses an unsupported source, operator or pointer. |
-| 5 | The artifact was rejected before any read: missing, oversized, out of scope, not a regular file, unreadable, traversal or symlink escape. No verdict. |
-| 6 | Capability disabled (`HAUNTGRAPH_LOCAL_ARTIFACTS=off`). No verdict. |
-
-## Continuous integration & release gates
-`.github/workflows/ci.yml` runs on every push and pull request with read-only permissions, no secrets and no external services (the network is used only to install dependencies). Jobs: **backend** (ruff, black `--check`, pytest with derandomized Hypothesis and a fixed seed; any failure, skip or xfail fails the job), **frontend** (Node 22: `npm ci`, lint, `format:check`, `npm test --if-present`, build) **clean_clone_repro_gate** (checkout with `fetch-depth: 0`, `make setup`, `make demo`, `make demo-arc` into a temp DB, `make ci-gates`, clean-tree check) and **three_minute_arc_gate** (full Playwright suite including the three-minute arc). `make ci-gates` runs `scripts/ci/run_all_gates.py`:
-
-| Gate | What it enforces |
-| ---- | ---------------- |
-| Hygiene (`check_hygiene.py`) | `git ls-files` has no tracked virtualenvs, `node_modules`, build output, `__pycache__`/`.pyc`, SQLite/report DBs, `.env*` (except `.env.example`), `.hypothesis/`, private keys, common credential patterns, or files over 1 MB. One test file with fake secrets is allowlisted by exact path. |
-| No paid LLM (`no_paid_llm_gate.py`) | No paid-LLM SDK in `pyproject.toml`, `package.json` or the lockfile; no such import or API-host string under `backend/hauntgraph`; the demo runs with credential variables removed and every socket call blocked, and must exit 0 with zero network attempts. |
-| Determinism (`determinism_gate.py`) | Two fresh demo processes with fresh evidence DBs (manual and accelerated clock) must agree on every outcome field. Per-run ids and hashes derived from them are compared by structure, not value; accelerated-clock timestamps are excluded. The exclusions are documented in the script. |
-| Demo smoke (`demo_smoke.py`) | The demo exits 0, prints `RESULT: PASS`, and reports buggy `VIOLATION`/`OVERCLAIM`, corrected `VERIFIED`/`MATCH`, equivalence true, fix evidence `unverified`. |
-
-Run locally (needs `make setup` first): `make ci-gates` (all four gates), `make ci-hygiene`, `make ci-no-paid-llm`, `make ci-determinism`, `make ci-demo-smoke`, or `make ci` for backend + frontend + gates.
-
-**Exploration mode.** Property tests are derandomized by default. The manual-only workflow `.github/workflows/pbt-exploration.yml` (Actions tab, "Run workflow", with an example count) sets `HAUNTGRAPH_PBT_EXPLORE=1` so Hypothesis draws new examples each run; `HAUNTGRAPH_PBT_EXAMPLES=N` overrides `max_examples`. Locally: `HAUNTGRAPH_PBT_EXPLORE=1 HAUNTGRAPH_PBT_EXAMPLES=500 backend/.venv/bin/pytest backend/tests -k properties`.
-
-**Limits.** `fetch-depth: 0` is required for `demo-arc` (it needs the real repair commits and temporary worktrees); a shallow clone fails the preflight. GitHub Actions results are UNVERIFIED until a real run is observed. The workflows have not been run on GitHub; they were only validated locally (YAML parsing and structural tests, and by running each step's command on a developer machine). Actions are pinned by major version tag, not commit SHA. The frontend job uses Node 22 because the frontend's `jsdom@31` test dependency does not run on Node 20 (the README's "Node 20 LTS or newer" is true for lint, format and build only). The determinism gate covers the demo slice, not every code path.
+- All data is laboratory fixture data, not production observations.
+- No public hosted deployment.
+- `make demo-arc` needs a full-history Git clone.
+- The local-artifact path handling is POSIX-only.
+- Browser tests run on Chromium only, and there was no real screen-reader pass.
+- The PostFileSave hook auto-trigger is unverified.
+- Kiro activity shown is recorded, not live.
+- Comparisons without Git confirmation are shown as `unverified`, never as Git-verified.
+- The in-process rate limiter assumes a single worker.
 
 ## License
 

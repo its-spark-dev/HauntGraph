@@ -1,0 +1,70 @@
+# Developer CLI and vertical slice reference
+
+Moved from the README. Everything here runs locally with no LLM and no network. Run `make setup` first.
+
+## Run the vertical slice (`make demo`)
+
+```bash
+make demo
+# or, without make:
+cd backend && ./.venv/bin/python -m hauntgraph.orchestration.phantom_success_slice \
+    [--db PATH] [--clock manual|accelerated] [--json PATH|-] [--overwrite]
+```
+
+This runs the real buggy and corrected Phantom_Success agents against isolated per-run SQLite report DBs, records independent Observations with the real checker, evaluates the verdict engine, and prints a Before/After summary read back from the Evidence_Store (buggy: `VIOLATION` / `OVERCLAIM`; corrected: `VERIFIED` / `MATCH`). It uses no LLM and no network. All data is laboratory fixture data. The comparison is of two already-committed implementations, so fix evidence is reported as `unverified`, not `verified_git`.
+
+The Evidence DB is a NEW file and is **retained** so you can inspect it. By default it is written to `<system temp dir>/hauntgraph/slices/phantom_success_<time>_<id>.sqlite3` (the path is printed). An existing `--db` path is refused unless you pass `--overwrite`. `--json -` writes the JSON result to stdout (summary goes to stderr). The command exits non-zero if the outcomes computed from the stored evidence differ from the expected ones. Extra arguments can be passed to `make demo` with `make demo DEMO_ARGS="--clock accelerated --json out.json"`.
+
+## Developer CLI (`evaluate`, `list-samples`)
+
+Evaluate a supported laboratory sample and print its independently verified outcome (no LLM, no network):
+
+```bash
+cd backend && ./.venv/bin/python -m hauntgraph.cli evaluate --sample phantom_success:buggy
+# or, after `pip install -e .`: hauntgraph evaluate --sample phantom_success:corrected --format json
+hauntgraph list-samples
+```
+
+Options: `--sample ID` (`phantom_success:buggy` or `phantom_success:corrected`), `--contract NAME[@VERSION]` (default: the sample's `phantom_success.report_persisted@1`), `--fault on|off`, `--seed N`, `--db PATH`, `--overwrite`, `--json PATH|-`, `--format text|json`. The output separates what the agent **reported** (an untrusted self-report) from what was **verified** by the independent checker (Outcome_Verdict, Claim_Alignment, observations, findings and their evidence ids), then lists every persisted record id. The CLI has no option to supply observations, claims, verdicts or provenance, and no Git proof is involved. The evidence DB is a NEW file, retained under `<system temp dir>/hauntgraph/cli/` by default; `--db` is operator input on the local command line only.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | A verdict was produced and printed (`VERIFIED`, `VIOLATION`, `PENDING` or `INCONCLUSIVE`). The CLI reports a verification result, not pass/fail of the target, so the buggy sample prints `VIOLATION` / `OVERCLAIM` and exits 0. |
+| 1 | Unexpected internal error (no verdict). |
+| 2 | Usage error or unsupported sample (no verdict). |
+| 3 | Missing, unknown or invalid contract (no verdict). |
+| 4 | Environment unavailable: report DB cannot be created, or the evidence DB path is unwritable or exists without `--overwrite` (no verdict). |
+
+With `--format json`, errors are also JSON on stderr (`{"error": {"code", "message", ...}}`) and stdout stays empty.
+
+### Verify your own JSON artifact
+
+`verify-artifact` checks ONE local JSON file against a small contract you declare, through the same verdict engine as the samples (no LLM, no network, no code execution). It is a **local developer capability only**: it is not part of the REST API and not available in the public demo.
+
+```bash
+cd backend
+cat > /tmp/contract.json <<'EOF2'
+{"name": "build-report", "version": "1", "conditions": [
+  {"observable_source": "artifact:json", "predicate": {"operator": "exists"}},
+  {"observable_source": "artifact:/status", "predicate": {"operator": "equals", "expected": "ok"}},
+  {"observable_source": "artifact:/metrics/coverage", "predicate": {"operator": "greater_than", "expected": 80}}
+]}
+EOF2
+./.venv/bin/python -m hauntgraph.cli verify-artifact --artifact /tmp/report.json \
+  --contract-file /tmp/contract.json --allow-root /tmp [--claim success|failure]
+```
+
+Options: `--artifact PATH`, `--contract-file PATH`, `--allow-root DIR` (default: current directory), `--claim success|failure` (optional, untrusted), `--max-bytes N` (default 262144, hard maximum 1048576), `--db PATH`, `--overwrite`, `--json PATH|-`, `--format text|json`. There are no options for observations, provenance, verdicts or `is_fixture`.
+
+- **Contract file**: `name`, `version` and `conditions` (each `observable_source`, `predicate {operator, expected}`, optional `observation_window_ms`, optional `required`, default true; unknown keys are rejected). Sources: `artifact:json` (the file is valid UTF-8 JSON; operator `exists`) and `artifact:/json/pointer` (an RFC 6901 pointer). For pointers, `exists`/`not_exists` check presence; `equals`/`not_equals`/`greater_than`/`less_than` compare against `expected` (numbers numerically, strings and booleans by equality). A type mismatch makes `equals`/`greater_than`/`less_than` fail, not error. Full JSON Schema is out of scope. At least one condition must be required.
+- **Confinement**: both files must be regular files whose symlink-resolved path lies inside `--allow-root` and within the size limit. This is checked with `stat` before anything is opened. Symlinks that escape the root, directories, FIFOs, devices, URLs, NUL bytes and oversized files are rejected without being read. The read itself is bounded and re-checked against the opened file.
+- **Semantics**: the file is static local state read once at the end of each observation window, so a failed condition is an authoritative negative. An artifact that is not valid JSON (including NaN/Infinity constants and duplicate object keys) fails only an explicit `artifact:json` validity condition; every pointer condition becomes INCONCLUSIVE (`checker_error`) because it cannot be observed. Without `--claim` no claim exists: `Claim_Alignment` is `NOT_ASSESSABLE` and the verdict is still computed. A claim never changes the verdict. Artifact values are never stored; the evidence DB holds hashes and fixed notes only. No Git proof is involved.
+- **Toggle**: `HAUNTGRAPH_LOCAL_ARTIFACTS=off` disables the command (exit 6). `evaluate` and `list-samples` are unaffected.
+
+`verify-artifact` uses the exit codes above, with these differences and additions:
+
+| Exit code | Meaning for `verify-artifact` |
+| --- | --- |
+| 3 | The contract file is missing, invalid, out of scope, oversized, or uses an unsupported source, operator or pointer. |
+| 5 | The artifact was rejected before any read: missing, oversized, out of scope, not a regular file, unreadable, traversal or symlink escape. No verdict. |
+| 6 | Capability disabled (`HAUNTGRAPH_LOCAL_ARTIFACTS=off`). No verdict. |
