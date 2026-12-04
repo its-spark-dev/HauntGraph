@@ -319,38 +319,41 @@ export default function EvidenceGraph({
           </button>
         </div>
       ) : null}
-      <div
-        className="inv-graph"
-        data-testid="evidence-graph"
-        role="group"
-        aria-label={`${compact ? 'Key evidence path' : 'Evidence graph'} with ${graph.nodes.length} nodes and ${graph.edges.length} edges. Tab moves between nodes and edges; Enter inspects the focused node. The same content is listed as text below.`}
-        onKeyDown={onKeyDown}
-      >
-        <ReactFlow
-          key={compact ? 'key' : 'full'}
-          id={`graph-${graph.execution_id}`}
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          colorMode="dark"
-          fitView
-          nodesDraggable={false}
-          nodesConnectable={false}
-          onNodeClick={(_, node) => onSelect(node.id)}
-          proOptions={{ hideAttribution: true }}
-          // React Flow's default Space-to-pan key listens on the whole
-          // document and swallowed Space on every <summary> on the page
-          // (native disclosure toggling). Panning stays available by drag,
-          // scroll and the zoom/fit controls.
-          panActivationKeyCode={null}
-          minZoom={0.2}
+      <div className="inv-graph-scroll">
+        <div
+          className="inv-graph"
+          data-testid="evidence-graph"
+          role="group"
+          aria-label={`${compact ? 'Key evidence path' : 'Evidence graph'} with ${graph.nodes.length} nodes and ${graph.edges.length} edges. Tab moves between nodes and edges; Enter inspects the focused node. The same content is listed as text below.`}
+          onKeyDown={onKeyDown}
         >
-          <Background color="#2a2742" gap={28} size={1.4} />
-          <Controls
-            showInteractive={false}
-            aria-label="Graph zoom and fit controls"
-          />
-        </ReactFlow>
+          <ReactFlow
+            key={compact ? 'key' : 'full'}
+            id={`graph-${graph.execution_id}`}
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            colorMode="dark"
+            fitView
+            fitViewOptions={{ padding: 0.04 }}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            onNodeClick={(_, node) => onSelect(node.id)}
+            proOptions={{ hideAttribution: true }}
+            // React Flow's default Space-to-pan key listens on the whole
+            // document and swallowed Space on every <summary> on the page
+            // (native disclosure toggling). Panning stays available by drag,
+            // scroll and the zoom/fit controls.
+            panActivationKeyCode={null}
+            minZoom={0.2}
+          >
+            <Background color="#2a2742" gap={28} size={1.4} />
+            <Controls
+              showInteractive={false}
+              aria-label="Graph zoom and fit controls"
+            />
+          </ReactFlow>
+        </div>
       </div>
       <details className="inv-details">
         <summary>

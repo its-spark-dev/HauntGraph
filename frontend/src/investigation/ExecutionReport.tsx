@@ -428,7 +428,10 @@ export function ExecutionReport({
   origin = 'live',
   onEngage,
   progressSlot,
+  expertHeading = false,
 }: {
+  /** Render the "Expert views" heading (skip-link target) above the detail. */
+  expertHeading?: boolean;
   executionId: string;
   label: RunLabel;
   /** The reader opened Reveal Reality or inspected a record of this run. */
@@ -652,6 +655,11 @@ export function ExecutionReport({
         <p className="inv-meta">Not marked as a laboratory fixture.</p>
       )}
 
+      {expertHeading ? (
+        <h3 id="expert-views" tabIndex={-1} className="inv-expert-h">
+          Expert views
+        </h3>
+      ) : null}
       {noEvidence ? null : (
         <EvidenceTrail
           label={label}

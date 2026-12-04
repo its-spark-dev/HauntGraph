@@ -35,9 +35,11 @@
   padding: var(--hg-space-3) var(--hg-space-6);
   letter-spacing: 0.03em;
 }
+.inv-run .inv-expert-h,
 .inv-expert-h {
-  margin: 0;
+  margin: var(--hg-space-2) 0 0;
   font-size: var(--hg-type-label-size);
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--hg-color-text-secondary);
@@ -65,9 +67,11 @@
   align-items: baseline;
   gap: var(--hg-space-1) var(--hg-space-4);
 }
-.ip__title {
+.ip .ip__title {
   margin: 0;
   font-size: var(--hg-type-label-size);
+  line-height: var(--hg-type-label-line);
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--hg-color-text-secondary);
@@ -830,18 +834,23 @@
 .spx__layerhead > p {
   margin: 0;
 }
-/* Progress: each stage is one compact row of mark, name and status. */
+/* Progress: each stage is one compact row of mark, name and status. The name
+   wraps inside its own column so a long label never drops out of the card. */
 .ip__stage {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0 var(--hg-space-2);
+}
+.ip__stage .ip__name {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 .ip__stage .ip__mark {
   flex: none;
 }
 .ip__stage .ip__status {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
 }
 .inv-timenote .inv-disclosure > summary {
   min-height: 2rem;
@@ -857,7 +866,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .ip__stage .ip__status {
-    flex-basis: auto;
+    grid-column: auto;
   }
   .inv-graph {
     height: 24rem;
@@ -897,6 +906,10 @@
   }
 }
 @media (max-width: 600px) {
+  /* Phones: a taller canvas so fit-to-view keeps node text readable. */
+  .inv-run .inv-graph {
+    height: 30rem;
+  }
   /* Timeline rows: the record id is one tap away (select the row; the
      inspector prints it). The row label and the exact-time control stay. */
   .inv-run .hg-timeline__meta .hg-idchip {
@@ -912,5 +925,33 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+}
+
+/* Badges inside flowing text keep their own flex box, gap and baseline. */
+.rs__explain > p.rs__line > .hg-badge,
+.rs__explain .hg-badge {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: var(--hg-space-1);
+  margin-inline: 0.25em;
+  line-height: 1.3;
+}
+.rs__explain .hg-badge svg {
+  flex: none;
+}
+
+/* Phones: the graph keeps a readable width and scrolls sideways inside its
+   own frame instead of shrinking every node to a speck. */
+.inv-graph-scroll {
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  .inv-graph-scroll {
+    overflow-x: auto;
+  }
+  .inv-run .inv-graph {
+    min-width: 40rem;
+    height: 24rem;
   }
 }

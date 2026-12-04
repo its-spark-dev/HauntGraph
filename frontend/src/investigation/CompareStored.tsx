@@ -111,10 +111,8 @@ export default function CompareStored({
               document.getElementById('diff-h')?.focus({ preventScroll: false })
             }
           />
-          <h2 id="expert-views" tabIndex={-1} className="inv-expert-h">
-            Expert views
-          </h2>
           <ExecutionReport
+            expertHeading
             executionId={stored.data.before_execution_id}
             label="Before"
             origin="recorded"

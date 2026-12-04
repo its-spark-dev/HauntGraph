@@ -272,12 +272,8 @@ export default function Investigation() {
       ) : null}
 
       {buggyId ? (
-        <h2 id="expert-views" tabIndex={-1} className="inv-expert-h">
-          Expert views
-        </h2>
-      ) : null}
-      {buggyId ? (
         <ExecutionReport
+          expertHeading
           executionId={buggyId}
           label="Buggy"
           onEngage={onEngage}
