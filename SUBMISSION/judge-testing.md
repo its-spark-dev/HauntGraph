@@ -7,7 +7,7 @@ test build as access to the project (paraphrased from the
 no login, no paid LLM, no API key and no network access after dependencies install. Total time: about
 5 minutes of setup, 3 minutes of walkthrough.
 
-> Repo: `<<GITHUB_REPO_URL>>` (pending push authorization). Video: `<<YOUTUBE_URL>>`. The video is a
+> Repo: `https://github.com/its-spark-dev/HauntGraph`. Video: `<<YOUTUBE_URL>>`. The video is a
 > recording of this local build; it is not the application. All data is laboratory fixture data.
 
 ## What was verified
@@ -42,7 +42,7 @@ Linux and Windows, and GitHub Actions.
 ## 2. Clone and set up
 
 ```bash
-git clone <<GITHUB_REPO_URL>> hauntgraph
+git clone https://github.com/its-spark-dev/HauntGraph hauntgraph
 cd hauntgraph
 make setup        # backend venv + pip install -e ".[dev]"; npm ci in frontend (about 15 s)
 ```

@@ -6,7 +6,7 @@
 > for the checklist and the order of owner actions.
 >
 > Fill-in markers used in this file:
-> `<<PUBLIC_DEMO_URL>>`, `<<GITHUB_REPO_URL>>`, `<<YOUTUBE_URL>>`, `<<OWNER_CONFIRM: ...>>`.
+> `<<PUBLIC_DEMO_URL>>`, `<<YOUTUBE_URL>>`, `<<OWNER_CONFIRM: ...>>`.
 > Search the file for `<<` before pasting; none may remain.
 
 Rules and criteria this text targets (read 2026-12-04): the
@@ -250,7 +250,7 @@ No paid LLM or external API is used.
 | Item | Value |
 |---|---|
 | Public demo URL | `<<PUBLIC_DEMO_URL>>`: none exists. If still none, enter the repo URL here and use the testing field (below). Never paste the video link as the app link. |
-| GitHub repo URL | `<<GITHUB_REPO_URL>>`: remote is `github.com/its-spark-dev/HauntGraph`; **pending push authorization**. |
+| GitHub repo URL | `https://github.com/its-spark-dev/HauntGraph` (public, main published). |
 | YouTube video URL | `<<YOUTUBE_URL>>`: must be public, under 3 minutes. |
 | Judge testing instructions | paste [`judge-testing.md`](./judge-testing.md) into the Devpost testing field |
 

@@ -30,7 +30,7 @@ fixture data, not production observations.
 Needs Python 3.11+, Node 22+, `make`, and `git` with **full history** (no `--depth`).
 
 ```bash
-git clone <<GITHUB_REPO_URL>> hauntgraph && cd hauntgraph
+git clone https://github.com/its-spark-dev/HauntGraph hauntgraph && cd hauntgraph
 make setup       # about 15 s
 make demo        # prints the Before/After summary; ends with "RESULT: PASS"
 make demo-arc    # builds the Git-verified repair demo DB and prints a #/compare/<id> URL
