@@ -7,7 +7,7 @@ test build as access to the project (paraphrased from the
 no login, no paid LLM, no API key and no network access after dependencies install. Total time: about
 5 minutes of setup, 3 minutes of walkthrough.
 
-> Repo: `https://github.com/its-spark-dev/HauntGraph`. Video: `<<YOUTUBE_URL>>`. The video is a
+> Repo: `https://github.com/its-spark-dev/HauntGraph`. Video: `https://youtu.be/H2okdHyFuZE`. The video is a
 > recording of this local build; it is not the application. All data is laboratory fixture data.
 
 ## What was verified
@@ -22,13 +22,28 @@ temporary directory on macOS (arm64), with Python 3.11.14 and Node v22.23.5:
 | `make demo-arc` | built the arc DB: BEFORE `VIOLATION/OVERCLAIM` at `833f198`, AFTER `VERIFIED/MATCH`, repair `verified_development_fix` / `verified_git`, git_confirmed true, retest `VERIFIED`; control `existing_impls_compared` / `unverified` |
 | Backend (uvicorn) and frontend (`npm run dev`) on spare ports | `GET /health` returned `{"status":"ok"}`; `GET /fix-retest/<id>` returned `verified_git`; the Vite server returned HTTP 200; the API returned the CORS allow header for `http://localhost:5173` |
 | MCP stdio handshake | `initialize` and `tools/list` returned server `hauntgraph-evidence` and its five read-only tools |
-| `make test` | backend `1180 passed`; frontend lint and build passed; about 45 s |
+| `make test` | in the original clean-clone verification: backend `1180 passed`; frontend lint and build passed; about 45 s. Subsequent final backend verification: `1188 passed`. |
 | `make ci-preflight-history` and `make ci-gates` | preflight PASS (full history, `833f198` and `3f6643e` present); hygiene (336 tracked files), no-paid-LLM, determinism and demo-smoke gates all PASS |
 
 **Not verified in this pass:** a browser rendering of the pages (the Playwright specs in
 `frontend/e2e/` cover that; they were not run here), `make backend-dev` on port 8000 (that port was
 occupied on the test machine, so uvicorn was started directly on another port, which is the same app),
-Linux and Windows, and GitHub Actions.
+Windows. Linux targeted tests and GitHub Actions were verified separately afterward (see below).
+
+### Final release verification (2026-12-04)
+
+The final public `main` commit was [`890134627e408d689f8b4197ac172a86e05151cd`](https://github.com/its-spark-dev/HauntGraph/commit/890134627e408d689f8b4197ac172a86e05151cd). [GitHub Actions run 47412787828, attempt 2](https://github.com/its-spark-dev/HauntGraph/actions/runs/47412787828) completed successfully with all four jobs green:
+
+| CI job | Result |
+|---|---|
+| Backend (lint + deterministic tests) | PASS; 1188 tests passed, no failures or skips |
+| Frontend (lint, format, test, build) | PASS; 273 unit tests passed |
+| clean_clone_repro_gate (RELEASE GATE) | PASS |
+| three_minute_arc_gate (RELEASE GATE) | PASS |
+
+Additional local checks reported for the final changes: `make ci-backend` passed with 1188 tests and no skips; `make ci-gates` and `make demo` passed. Targeted artifact and clock-backing tests passed in a Linux `python:3.11-slim` container (138 passed, 1 skipped because the container ran as root). This is **not** a claim of a complete Linux-container suite run. The final GitHub Actions run is the separate Linux CI verification.
+
+The original clean-clone table above records the earlier verification pass, rather than retroactively claiming every step was rerun at the final commit. Browser rendering in that specific local pass, Windows compatibility, and non-local/network or FUSE filesystem behavior remain outside its verification scope. A previously observed intermittent SIGINT MCP shutdown test passed on rerun; no claim of zero future flakiness is made.
 
 ## 1. Prerequisites
 
@@ -187,7 +202,7 @@ The recorded Kiro IDE investigation (Wave 17, 2026-11-18) is written up with ids
 ## 9. Full test suites (optional)
 
 ```bash
-make test        # backend pytest (1180 passed in the verification run) + frontend lint + build
+make test        # backend pytest (1188 passed in final verification) + frontend lint + build
 make ci-gates    # hygiene, no-paid-LLM, determinism and demo-smoke gates
 cd frontend && npx playwright install chromium && npx playwright test e2e/three_minute_arc.spec.ts
 ```
