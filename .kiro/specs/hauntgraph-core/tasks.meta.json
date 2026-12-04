@@ -804,16 +804,6 @@
     ],
     "20.3 Visual polish pass (Design dimension)": [
       {
-        "executionId": "710e51c4-f433-4ef4-a3a5-2ee4a081b140",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1796334913198
-      },
-      {
-        "executionId": "d47dab79-6924-4b01-b0f1-2d74c1cf5a74",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1796355304740
-      },
-      {
         "executionId": "d47dab79-6924-4b01-b0f1-2d74c1cf5a74",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796356324163
@@ -852,6 +842,16 @@
         "executionId": "a1bb6a5a-ca1a-4110-8e43-68bc9ed37343",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796378371043
+      },
+      {
+        "executionId": "71ec9fd0-0779-40ad-8755-31667db3fa7b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796378673625
+      },
+      {
+        "executionId": "71ec9fd0-0779-40ad-8755-31667db3fa7b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796378845029
       }
     ],
     "18.1 Accessibility: labels, keyboard nav, reduced motion": [
@@ -897,11 +897,6 @@
     ],
     "19.3 Local-build demonstration video production": [
       {
-        "executionId": "5a6c7d5e-3cbc-4049-859d-67e7154b421e",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1795045555126
-      },
-      {
         "executionId": "c8675b4c-509e-4266-8280-474307972903",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1795065727135
@@ -945,6 +940,11 @@
         "executionId": "a1bb6a5a-ca1a-4110-8e43-68bc9ed37343",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796377276039
+      },
+      {
+        "executionId": "71ec9fd0-0779-40ad-8755-31667db3fa7b",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796378845080
       }
     ],
     "19.1 Hosted bounded live scenario execution": [
