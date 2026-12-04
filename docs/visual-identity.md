@@ -192,6 +192,6 @@ requestAnimationFrame loop, no filter or blur, no flashing. Positions are a fixe
 Icons: see `ICON_PATHS` in `frontend/src/design/states.ts`. One 24x24 grid, one
 stroke weight, legible at 14 to 18px, distinguishable by silhouette.
 Ghosts: three original silhouettes (rounded head, hem, two eyes), pale
-white / lavender / mint at 10% opacity, 42 to 66px, 24 to 33s transform-only
+white / lavender / mint at 7% opacity, 42 to 66px, 24 to 33s transform-only
 float with fixed negative delays, inside the aria-hidden `.hg-atmosphere`
 layer. Hidden below 1280px, under `?halloween=off`; frozen under reduced motion.
