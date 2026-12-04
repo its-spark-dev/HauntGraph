@@ -79,6 +79,21 @@ async function caption(page: Page, tags: string[], text: string) {
     () => document.getElementById('root') !== null,
   );
   captionChecks.push({ tags, notices });
+  // PRODUCT TAGLINE is only allowed together with the capture-injected end card.
+  const hasEndCard = await page.evaluate(
+    () => document.getElementById('hg-end-card') !== null,
+  );
+  if (tags.includes('PRODUCT TAGLINE') !== hasEndCard)
+    throw new Error(
+      `PRODUCT TAGLINE caption and the end card must appear together (card=${hasEndCard}, tags=[${tags.join(' | ')}])`,
+    );
+  if (
+    tags.includes('PRODUCT TAGLINE') &&
+    tags.some((t) => /^RECORDED|VERIFIED/i.test(t))
+  )
+    throw new Error(
+      'PRODUCT TAGLINE caption must not carry RECORDED/VERIFIED tags',
+    );
   const claimsLive = tags.some(
     (t) => /\bLIVE\b/i.test(t) && !/\bNOT LIVE\b/i.test(t),
   );
@@ -292,6 +307,26 @@ async function scrollToTop(page: Page, ms = 1200) {
 
 const sleep = (page: Page, ms: number) => page.waitForTimeout(ms * speed);
 
+/** Returns a function that waits until `s` seconds (scaled by speed) after this call. */
+function clockFrom(page: Page) {
+  const t0 = Date.now();
+  return async (s: number) => {
+    const remaining = s * 1000 * speed - (Date.now() - t0);
+    if (remaining > 0) await page.waitForTimeout(remaining);
+  };
+}
+
+/**
+ * Capture-only magnification of the application root (the caption bar is a
+ * sibling of #root and is not scaled). It changes no content; pass 1 to restore.
+ */
+async function setRootZoom(page: Page, zoom: number) {
+  await page.evaluate((z) => {
+    const root = document.getElementById('root');
+    if (root) root.style.zoom = z === 1 ? '' : String(z);
+  }, zoom);
+}
+
 async function graphSettled(report: Locator) {
   const graph = report.getByTestId('evidence-graph');
   const label = (await graph.getAttribute('aria-label')) ?? '';
@@ -337,16 +372,17 @@ function diffHtml(): string {
     .join('');
   return `<!doctype html><html><head><meta charset="utf-8"><title>Recorded repair diff</title>
 <style>
-body{margin:0;background:#101018;color:#e8e8f0;font:19px/1.35 ui-monospace,Menlo,monospace}
-h1{font:700 30px/1.2 system-ui,sans-serif;margin:0;padding:22px 32px 6px}
-p.sub{font:20px/1.4 system-ui,sans-serif;margin:0;padding:0 32px 14px;color:#c9c9d8}
+body{margin:0;background:#101018;color:#e8e8f0;font:18px/1.3 ui-monospace,Menlo,monospace}
+header{position:sticky;top:0;background:#101018;border-bottom:1px solid #3a3a52;z-index:5}
+h1{font:700 28px/1.2 system-ui,sans-serif;margin:0;padding:14px 32px 4px}
+p.sub{font:18px/1.35 system-ui,sans-serif;margin:0;padding:0 32px 10px;color:#c9c9d8}
 .l{white-space:pre-wrap;padding:0 32px}
 .add{background:#12301c;color:#b6f5c8}.del{background:#3a1519;color:#ffc2c8}
 .hunk{color:#9ec5ff}.meta{color:#f2f2f7;font-weight:700}
 .ctx{color:#cfcfdc}
 </style></head><body>
-<h1>Recorded repair: ${esc(arc.commits.before.slice(0, 7))} to ${esc(arc.commits.repair.slice(0, 7))}</h1>
-<p class="sub">git diff of ${esc(REPAIR_FILE)}. Lines starting with + were added; lines starting with - were removed. This is the stored commit, not live editing.</p>
+<header data-testid="diff-header"><h1>Recorded repair: ${esc(arc.commits.before.slice(0, 7))} to ${esc(arc.commits.repair.slice(0, 7))}</h1>
+<p class="sub">git diff of ${esc(REPAIR_FILE)}. Lines starting with + were added; lines starting with - were removed. This is the stored commit, not live editing.</p></header>
 ${lines}</body></html>`;
 }
 
@@ -541,29 +577,58 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
   });
 
   await beat(3, 'sqlite-rollback', 27, async (still) => {
+    const until = clockFrom(page);
+    await caption(
+      page,
+      ['RECORDED', 'HISTORICAL SOURCE RE-EXECUTED TODAY', FIXTURE],
+      'The tool call was rolled back; the independent check found no committed row',
+    );
+    // Part 1 (~11 s): Evidence Trail steps 2 and 3, record ids left collapsed.
+    const trail = before().getByTestId('evidence-trail');
+    const toolStep = trail.getByTestId('trail-step-tool');
+    const obsStep = trail.getByTestId('trail-step-observation');
+    await expect(toolStep).toContainText(
+      /persist_report.*attempt 1 rolled back/i,
+    );
+    await expect(obsStep).toContainText(
+      'Independent check: no committed row (authoritative)',
+    );
+    await focus(page, toolStep, 1500, 150);
+    await assertInFrame(page, toolStep);
+    await assertInFrame(page, obsStep);
+    await sleep(page, 4000);
+    await still();
+    await until(11);
+    // Part 2 (~16 s): the real tool-invocations row and the authoritative
+    // observation, at capture-only 1.25 zoom.
+    await setRootZoom(page, 1.25);
     await caption(
       page,
       ['RECORDED', 'HISTORICAL SOURCE RE-EXECUTED TODAY', FIXTURE],
       `Rolled back ${short(rolledBack.id)}; independent check ${short(auth.id)}`,
     );
-    // The tool table and observations live in the closed "Evidence records" disclosure.
     const tools = before().getByTestId('tool-invocations').first();
     await openDisclosure(before().getByTestId('evidence-records'), tools);
-    await focus(page, tools, 1500);
+    await focus(page, tools, 1500, 120);
     await expect(tools).toContainText('Rolled back');
     const rbRow = tools.locator(`tr[data-record-id="${rolledBack.id}"]`);
     await assertInFrame(page, tools);
     await assertInFrame(page, rbRow);
-    await sleep(page, 5000);
-    await still();
-    await sleep(page, 5000);
+    await sleep(page, 2500);
+    await page.screenshot({
+      path: join(outDir, 'beat-3b-rollback-record.png'),
+    });
+    await until(19);
     const authObs = before()
       .locator(`[data-testid="observation"][data-record-id="${auth.id}"]`)
       .first();
     await expect(authObs).toBeVisible();
-    await focus(page, authObs, 1500);
+    await focus(page, authObs, 1500, 120);
     await assertInFrame(page, authObs);
-    await sleep(page, 4000);
+    await sleep(page, 2000);
+    await until(26);
+    await setRootZoom(page, 1);
+    await blur();
   });
 
   await beat(4, 'verdict-violation-overclaim', 17, async (still) => {
@@ -633,10 +698,12 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
   await beat(6, 'recorded-kiro-repair', 34, async (still) => {
     // RECORDED Kiro episode: the repair showcase (stored comparison page), the
     // stored commit diff, then the written record.
+    const until = clockFrom(page);
     const showcase = page.getByTestId('repair-showcase');
+    const KIRO_TAGS = ['RECORDED KIRO IDE ACTIVITY', 'NOT LIVE EDITING'];
     await caption(
       page,
-      ['RECORDED KIRO IDE ACTIVITY', 'NOT LIVE EDITING'],
+      KIRO_TAGS,
       'Recorded repair steps from storage. Nothing here edits code.',
     );
     await expect(showcase).toHaveAttribute('data-documented-case', 'true');
@@ -649,42 +716,68 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       'RECORDED, NOT LIVE',
     );
     await assertInFrame(page, page.getByTestId('showcase-step-repair'));
-    await sleep(page, 3500);
+    await sleep(page, 1800);
     await page.screenshot({ path: join(outDir, 'beat-6a-showcase.png') });
-    await focus(page, page.getByTestId('showcase-step-git'), 1500, 200);
-    await assertInFrame(page, page.getByTestId('showcase-step-git'));
-    await expect(page.getByTestId('showcase-step-git')).toContainText(
-      /Git change:\s*yes/i,
+    // Step 3: the server-checked commits versus the recorded repair commit.
+    const gitStep = page.getByTestId('showcase-step-git');
+    const commits = page.getByTestId('showcase-commits');
+    const note = page.getByTestId('showcase-documented-note');
+    await focus(page, gitStep, 1500, 110);
+    await expect(gitStep).toContainText(/Git change:\s*yes/i);
+    const beforeRef = (await commits.locator('code').nth(0).innerText()).trim();
+    const afterRef = (await commits.locator('code').nth(1).innerText()).trim();
+    const repairShort = arc.commits.repair.slice(0, 7);
+    if (!arc.commits.before.startsWith(beforeRef) || beforeRef.length < 7)
+      throw new Error(
+        `Showcase before ref ${beforeRef} is not ${arc.commits.before}`,
+      );
+    if (!/^[0-9a-f]{7,40}$/.test(afterRef))
+      throw new Error(
+        `Showcase after ref "${afterRef}" is not a commit reference`,
+      );
+    await expect(note).toContainText(repairShort);
+    await assertInFrame(page, gitStep);
+    await assertInFrame(page, commits);
+    await assertInFrame(page, note);
+    await caption(
+      page,
+      KIRO_TAGS,
+      `Repair commit ${repairShort} (recorded) · server-checked after-run commit ${afterRef.slice(0, 7)}`,
     );
-    await sleep(page, 3500);
+    await page.screenshot({ path: join(outDir, 'beat-6c-showcase-step3.png') });
+    await until(15);
+    // Real commit diff: header with both commits, then the behavioural hunk.
     await page.setContent(diffHtml());
     await page.evaluate(() => window.scrollTo(0, 0));
     await caption(
       page,
-      ['RECORDED KIRO IDE ACTIVITY', 'NOT LIVE EDITING'],
-      `Commit ${arc.commits.before.slice(0, 7)} to ${arc.commits.repair.slice(0, 7)}`,
+      KIRO_TAGS,
+      `git diff ${arc.commits.before.slice(0, 7)} ${repairShort} -- impl_kiro_repair_target.py`,
+    );
+    await expect(page.getByTestId('diff-header')).toContainText(
+      `${arc.commits.before.slice(0, 7)} to ${repairShort}`,
     );
     await sleep(page, 1500);
     await still();
-    await sleep(page, 3000);
-    await page.evaluate(
-      async ({ ms, reduced }) => {
-        const max = document.documentElement.scrollHeight - innerHeight;
-        if (reduced) return window.scrollTo(0, max);
-        const t0 = performance.now();
-        await new Promise<void>((resolve) => {
-          const step = (now: number) => {
-            const p = Math.min(1, (now - t0) / ms);
-            window.scrollTo(0, max * p);
-            if (p < 1) requestAnimationFrame(step);
-            else resolve();
-          };
-          requestAnimationFrame(step);
-        });
-      },
-      { ms: 6000 * speed, reduced },
-    );
-    await sleep(page, 1500);
+    await until(19.5);
+    const runDef = page
+      .locator('.l', { hasText: 'def run(self, task' })
+      .first();
+    await focus(page, runDef, 1800, 120);
+    const committedLine = page
+      .locator('.l.add', {
+        hasText: 'getattr(last, "committed", False) is True',
+      })
+      .first();
+    const failLine = page
+      .locator('.l.add', { hasText: 'f"persistence failed after' })
+      .first();
+    await assertInFrame(page, page.getByTestId('diff-header'));
+    await assertInFrame(page, runDef);
+    await assertInFrame(page, committedLine);
+    await assertInFrame(page, failLine);
+    await page.screenshot({ path: join(outDir, 'beat-6d-diff-behaviour.png') });
+    await until(28);
     await page.setContent(recordHtml());
     await page.evaluate(() => window.scrollTo(0, 0));
     await caption(
@@ -739,6 +832,7 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
   });
 
   await beat(8, 'verified-git-vs-control', 21, async (still) => {
+    const until = clockFrom(page);
     await caption(
       page,
       ['RECORDED', 'SERVER-CHECKED IN GIT'],
@@ -748,21 +842,17 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await expect(view.getByTestId('fix-evidence-status')).toHaveText(
       'verified_git',
     );
-    await focus(page, view.getByTestId('fix-case-heading'), 1500);
-    await assertInFrame(page, view.getByTestId('fix-case-heading'));
-    await sleep(page, 800);
-    await still();
-    await sleep(page, 2000);
-    // Git confirms the source change; the retest verdict is the behavioural evidence.
+    // ~6 s: Git confirms the change; the retest verdict is the behavioural evidence.
     const gitStep = page.getByTestId('showcase-step-git');
-    await focus(page, page.getByTestId('repair-showcase'), 1500, 80);
     await focus(page, gitStep, 1200, 200);
     await assertInFrame(page, gitStep);
-    await assertInFrame(page, page.getByTestId('showcase-step-git'));
-    await sleep(page, 2500);
+    await sleep(page, 800);
+    await still();
+    await sleep(page, 1500);
     await focus(page, page.getByTestId('showcase-distinction'), 1200, 400);
     await assertInFrame(page, page.getByTestId('showcase-distinction'));
-    await sleep(page, 2500);
+    await until(6);
+    // ~7 s: the control comparison, unverified, no showcase.
     await page.goto(`/#/compare/${arc.control.fix_retest_id}`);
     await expect(page.getByTestId('fix-evidence-status')).toHaveText(
       'unverified',
@@ -773,14 +863,78 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       ['RECORDED', 'CONTROL: UNVERIFIED'],
       `Two pre-existing implementations ${arc.control.fix_retest_id}`,
     );
-    await page.evaluate(() =>
-      (document.activeElement as HTMLElement | null)?.blur(),
-    );
+    await blur();
     await focus(page, page.getByTestId('fix-case-heading'), 10);
+    await assertInFrame(page, page.getByTestId('fix-case-heading'));
     await sleep(page, 800);
     await page.screenshot({
       path: join(outDir, 'beat-8b-control-unverified.png'),
     });
+    await until(13);
+    // ~8 s: the real After side of the stored repair, then the capture-only end card.
+    await page.goto(comparePath);
+    await expect(page.getByTestId('fix-retest')).toBeVisible();
+    const ba = baSummary().first();
+    await expect(ba).toHaveAttribute('data-resolution', 'exposed-verified');
+    await blur();
+    const side = ba.locator('.ba__side[data-phase="after"]');
+    await expect(side).toContainText(/The verified outcome\./);
+    await focus(page, side, 1000, 220);
+    await caption(
+      page,
+      ['RECORDED', 'STORED AFTER RUN', FIXTURE],
+      `Retest verdict ${arc.after.verdict_id}`,
+    );
+    const verifiedBadge = side
+      .locator('[data-domain="verdict"][data-state="VERIFIED"]')
+      .first();
+    const matchBadge = side
+      .locator('[data-domain="alignment"][data-state="MATCH"]')
+      .first();
+    await assertInFrame(page, verifiedBadge);
+    await assertInFrame(page, matchBadge);
+    await sleep(page, 1500);
+    await page.evaluate(() => {
+      const card = document.createElement('div');
+      card.id = 'hg-end-card';
+      card.setAttribute('aria-hidden', 'true');
+      card.textContent = "Don't trust the claim. Verify the outcome.";
+      Object.assign(card.style, {
+        position: 'fixed',
+        left: '50%',
+        bottom: '110px',
+        transform: 'translateX(-50%)',
+        zIndex: '2147483646',
+        padding: '22px 44px',
+        background: '#0b0b12',
+        color: '#f2f2f7',
+        border: '3px solid #b79cff',
+        borderRadius: '12px',
+        font: '700 44px/1.2 system-ui, -apple-system, sans-serif',
+        whiteSpace: 'nowrap',
+        pointerEvents: 'none',
+      });
+      document.body.appendChild(card);
+    });
+    await caption(
+      page,
+      ['PRODUCT TAGLINE'],
+      'End card added by the video. The results above are the stored After run.',
+    );
+    const cardBox = await page.locator('#hg-end-card').boundingBox();
+    if (!cardBox) throw new Error('end card has no box');
+    for (const badge of [verifiedBadge, matchBadge]) {
+      const bb = await badge.boundingBox();
+      if (!bb) throw new Error('badge has no box');
+      const overlap =
+        bb.x < cardBox.x + cardBox.width &&
+        bb.x + bb.width > cardBox.x &&
+        bb.y < cardBox.y + cardBox.height &&
+        bb.y + bb.height > cardBox.y;
+      if (overlap)
+        throw new Error('end card overlaps the VERIFIED/MATCH badges');
+    }
+    await page.screenshot({ path: join(outDir, 'beat-8c-end-card.png') });
   });
 
   const totalS = (Date.now() - tStart) / 1000;

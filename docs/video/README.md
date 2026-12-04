@@ -1,12 +1,43 @@
 # Demo video (Task 19.3)
 
-## STATUS: silent master V3 ready (use V3); NOT a submission-ready video (no narration yet)
+## STATUS: silent master V4 ready (use V4); NOT a submission-ready video (no narration yet)
 
 Task 19.3 stays IN PROGRESS until the owner records narration, the final MP4 is muxed, and the
 owner has watched it with sound. The video is a recording of the LOCAL build; never present it
 as the working application.
 
-### Silent master V3 (2026-12-04), use this one for narration
+### Silent master V4 (2026-12-04), use this one for narration
+V4 targets the frozen UI at HEAD 57a054a (Evidence Trail, themed Before/After captions, attempt chips, Halloween icons,
+ambient margin ghosts, clearer repair showcase step 3). Same 8 beats and 172 s slots. Beat 3 opens on Evidence Trail
+steps 2 and 3 (about 11 s, ids closed), then magnifies the app root 1.25x (capture-only, content unchanged, restored
+after) on the real ROLLED BACK tool row and the authoritative-negative observation. Beat 6 shows showcase step 3
+(before ref 833f198, the server-recorded after ref read from the page, and the repository note naming recorded repair
+commit 3f6643e; the caption keeps "repair commit" and "after-run commit" separate), then the real diff with a pinned
+header and a scroll to the `run()` loop hunk (asserted in frame), then the KIRO_USAGE.md record. Beat 8 shows verified_git,
+the unverified control, then the stored After side (VERIFIED, MATCH) with a capture-added end card "Don't trust the claim.
+Verify the outcome." tagged PRODUCT TAGLINE (the card is not app content; it covers part of the Before cards below, not the
+badges, which is asserted). The caption check allows PRODUCT TAGLINE only with the card.
+| item | where |
+|---|---|
+| V4 master (1920x1080, 30/1, H.264 High, yuv420p, no audio, 172.07 s) | `video-out/2026-12-04-silent-master-v4/hauntgraph-demo-silent-master.mp4` (gitignored; with `timings.json` and beat PNGs incl. `beat-3b-rollback-record`, `beat-6c-showcase-step3`, `beat-6d-diff-behaviour`, `beat-8c-end-card`) |
+| V4 SHA-256 | `dadce0e05865401a8f5f94ecdcca67af23c740386d27e21f5ce6725c125f3697` |
+| V4 capture (outside the repo) | `/tmp/hg-video/v4-20261204T051213/` (rehearsal `v4-rehearsal-20261204T051144/`) |
+Verified for V4: capture passed all in-frame, caption and end-card assertions; beat lengths 20.001, 14.002, 27.000, 17.001,
+19.004, 34.004, 20.003, 21.003 s; `ffprobe` h264 High 1920x1080 30/1 yuv420p, no audio; `make video-check` fails only on the
+missing audio stream; frames at start+1 s, middle and end-1 s of every beat plus the final 2 s were opened. Not verified:
+narration, mux, playback with sound, human timing.
+Narration changes vs V3: beats 3, 6 and 8 only; old -> new is listed at the end of `docs/video/storyboard.md`.
+Owner steps for V4: (1) rehearse over the V4 master in QuickTime with the storyboard; (2) record `narration.m4a` in QuickTime;
+(3) `make video-mux NARRATION=<file> MASTER=video-out/2026-12-04-silent-master-v4/hauntgraph-demo-silent-master.mp4`;
+(4) `make video-check FILE=<output>`; (5) watch end to end with sound; (6) upload to YouTube.
+Sync notes (time in the master): 0:00-0:04.5 landing; 0:04.5-0:20 contradiction; 0:20 claim card; 0:34-0:45 trail steps 2
+and 3 ("step two ... rolled back", "step three ... no committed row"); 0:45 zoomed tool row, about 0:53 authoritative
+observation; 1:01 summary lines, 1:09 verdict card; 1:18 Spectral View, about 1:21 Reveal Reality, finding about 1:30;
+1:37 showcase steps 1-2 (about 4 s), about 1:41 step 3 (commits sentence, then the 3f6643e note), 1:52 diff header,
+about 1:57 behavioural `run()` hunk (old/new code sentences), 2:05 KIRO_USAGE.md record; 2:11 Before/After with chips,
+equivalence table last; 2:31 verified_git, 2:37 control, 2:44 stored After side, about 2:46 end card (tagline last).
+V1, V2 and V3 are retained, unchanged (V1 8697b58a...dfdd29, V2 17ad5c32...6fd1, V3 2cad0592...9913).
+### Silent master V3 (2026-12-04), fallback
 V3 adapts the capture to the frozen cinematic UI (HEAD 109344a). Beat 1 opens for about 4.5 s on the
 real landing page `#/` (no run, no POST; captions LIVE APP + FIXTURE DATA, matching the page, which
 has only the laboratory fixture notice), then the stored comparison page for the contradiction

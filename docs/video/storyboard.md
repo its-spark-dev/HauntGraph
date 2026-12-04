@@ -18,6 +18,10 @@ narration is written for a human to read aloud; about 2.1 words per second (cap 
   - **HISTORICAL SOURCE RE-EXECUTED TODAY**: the BEFORE run is the source at commit
     `833f198` run again today with that commit's own code. It is NOT the original Wave 17
     execution. The AFTER run is the repaired source run today.
+  - **PRODUCT TAGLINE**: only on the last ~8 s of beat 8, together with a capture-added end card
+    ("Don't trust the claim. Verify the outcome."). The card is not application content and not a recorded
+    result; the capture fails if this tag appears without the card (or the card without the tag), and checks
+    the card does not overlap the VERIFIED and MATCH badges.
   - **RECORDED KIRO IDE ACTIVITY** + **NOT LIVE EDITING**: the Kiro investigation and the source repair
     happened on 2026-11-18 (Wave 17, `KIRO_USAGE.md`). The video shows the stored commit diff
     and the written record. Do not narrate it as if Kiro is editing now.
@@ -88,13 +92,16 @@ Browser at 1920x1080, zoom 100%.
 
 ### Beat 3. The write really rolled back (0:34 to 1:01)
 
-- Screen: open the "Evidence records" disclosure of the Before report. Show the "Tool
-  invocations (agent-side events)" table (the agent's tool call: persist_report, attempt 1, ROLLED
-  BACK, no second attempt), then the two independent observations (provisional and
-  authoritative negative) below it.
+- Screen part 1 (about 11 s): the Evidence trail of the Before report, framed on steps 2 and 3:
+  "Tool persist_report: attempt 1 rolled back" and "Independent check: no committed row
+  (authoritative)". Record buttons stay closed; ids are not the focus. Caption without ids.
+- Screen part 2 (about 16 s, capture-only document magnification 1.25 applied to the app root, no content
+  change, restored at the end of the beat): open "Evidence records"; the real "Tool invocations
+  (agent-side events)" row (persist_report, attempt 1, ROLLED BACK), then the two independent
+  observations, framing the authoritative negative one. The caption now names the ids.
 - Labels: RECORDED, HISTORICAL SOURCE RE-EXECUTED TODAY, FIXTURE DATA.
-- Point at: the `rolled_back` invocation id and the `authoritative_negative` observation id.
-- Narration: "The agent tried to save a report once. The database rolled that write back, and the agent never retried. A separate checker, which the agent cannot influence, looked in the SQLite database and found no committed row. This run is the original buggy source, run again today, so it replays the bug. It is not the first run."
+- Point at: trail steps 2 and 3; then the `rolled_back` invocation id and the `authoritative_negative` observation id.
+- Narration: "On the evidence trail, step two is the agent's one save attempt, rolled back, and the agent never retried. Step three is the independent check, which found no committed row. A separate checker, which the agent cannot influence, looked in the SQLite database. This run is the original buggy source, run again today. It is not the first run."
 
 ### Beat 4. Independent VIOLATION and OVERCLAIM (1:01 to 1:18)
 
@@ -117,18 +124,22 @@ Browser at 1920x1080, zoom 100%.
 
 ### Beat 6. Recorded Kiro investigation and repair (1:37 to 2:11)
 
-- Screen 0 (about 10 s): the "The recorded repair, step by step" showcase on the stored
-  comparison page: steps 1 and 2 are labelled RECORDED, NOT LIVE; step 3 says Git confirms the
-  source change.
-- Screen 1 (about 12 s): the `git diff 833f198 3f6643e` of
-  `backend/hauntgraph/faultlab/impl_kiro_repair_target.py`: the old single call that ignored the
-  result (red) against the loop that checks each attempt, retries up to three times, and reports
-  failure honestly (green).
-- Screen 2 (rest of the beat): the `KIRO_USAGE.md` Wave 17 record.
+- Screen 0 (about 15 s): the "The recorded repair, step by step" showcase on the stored comparison
+  page. About 4 s on steps 1 and 2 (RECORDED, NOT LIVE), then step 3 in frame: "The server confirmed a
+  Git change: yes", "Server-checked commits: before 833f198 (original source, re-executed today), after
+  <ref> (the commit the repaired run was executed at)" and the note "Repository note, not API data: that file
+  has not changed since the recorded Kiro repair commit 3f6643e". The after ref is read from the page
+  (it is whatever the server recorded, e.g. the commit the run executed at) and is not the repair commit
+  unless the server says so. Caption: "Repair commit 3f6643e (recorded) · server-checked after-run commit <short>".
+- Screen 1 (about 13 s): the real `git diff 833f198 3f6643e` of
+  `backend/hauntgraph/faultlab/impl_kiro_repair_target.py` with a pinned header naming both commits; the
+  docstring hunk first, then a scroll to the behavioural hunk: the `run()` loop (attempts, the `committed`
+  check, the truthful failure result), old single call in red, new loop in green. The full diff stays on the page.
+- Screen 2 (about 6 s): the `KIRO_USAGE.md` Wave 17 record.
 - Labels: RECORDED KIRO IDE ACTIVITY, NOT LIVE EDITING.
-- Point at: `-  # BUG: the tool's outcome (rolled_back) is never inspected.`; `MAX_ATTEMPTS`;
+- Point at: step 3 commits and note; `for attempt in range(1, MAX_ATTEMPTS + 1)`, the `committed` check;
   "The repair was not done through MCP."
-- Narration: "Now the part that already happened. During development, Kiro read this evidence through HauntGraph's read-only MCP server, and the code was repaired in one commit. The app labels these steps recorded, not live. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The write-up in the repository also lists what was not verified, like the automatic save hook."
+- Narration: "This already happened. Kiro read this evidence through the read-only MCP server, and the code was repaired in one commit. The server checked the commits: the original source at 833f198, and the commit the repaired run executed at. The repair file is unchanged since Kiro's recorded repair commit 3f6643e. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The write-up lists what was not verified."
 
 ### Beat 7. Equivalent retest: VERIFIED and MATCH (2:11 to 2:31)
 
@@ -143,13 +154,16 @@ Browser at 1920x1080, zoom 100%.
 
 ### Beat 8. Server-confirmed repair vs the control (2:31 to 2:52)
 
-- Screen: the comparison header "Git-verified development repair", `verified_git`, "Git
-  confirmed Yes"; the showcase step 3 and its note that Git shows the source changed and the
-  retest verdict is the behavioural evidence; then the control comparison "unverified" (no
-  showcase).
-- Labels: RECORDED, SERVER-CHECKED IN GIT, CONTROL: UNVERIFIED.
-- Point at: `repair.fix_retest_id` and `control.fix_retest_id`.
-- Narration: "Git confirms the source changed, so this is verified_git. The retest verdict is the behavioural evidence. Older implementations never checked in Git stay unverified. Outcome verification already exists elsewhere, for example StateProof. HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair."
+- Screen part 1 (about 6 s): `verified_git`; showcase step 3 and the note that Git shows the source
+  changed while the retest verdict is the behavioural evidence.
+- Screen part 2 (about 7 s): the control comparison, "unverified" (no showcase).
+- Screen part 3 (about 8 s): the stored repair comparison again, on the After side of "Before and after"
+  ("The verified outcome.", VERIFIED, MATCH, attempt 2 committed). After about 1.5 s a capture-added end card
+  appears on the lower third: "Don't trust the claim. Verify the outcome." (caption tag PRODUCT TAGLINE). It
+  does not cover the VERIFIED and MATCH badges (asserted) but does cover part of the Before cards beneath.
+- Labels: RECORDED, SERVER-CHECKED IN GIT, CONTROL: UNVERIFIED, then RECORDED + STORED AFTER RUN, then PRODUCT TAGLINE.
+- Point at: `repair.fix_retest_id` and `control.fix_retest_id`; the VERIFIED and MATCH badges.
+- Narration: "Git confirms the source changed, so this is verified_git. The retest verdict is the behavioural evidence. Older, unchecked implementations stay unverified. Outcome verification exists elsewhere, for example StateProof. HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair. Don't trust the claim. Verify the outcome."
 
 ## Timing summary
 
@@ -157,13 +171,18 @@ Browser at 1920x1080, zoom 100%.
 |---|---|---|---|---|
 | 1 | 0:00 | 20 s | 44 | 2.20 |
 | 2 | 0:20 | 14 s | 30 | 2.14 |
-| 3 | 0:34 | 27 s | 58 | 2.15 |
+| 3 | 0:34 | 27 s | 59 | 2.19 |
 | 4 | 1:01 | 17 s | 34 | 2.00 |
 | 5 | 1:18 | 19 s | 43 | 2.26 |
-| 6 | 1:37 | 34 s | 75 | 2.21 |
+| 6 | 1:37 | 34 s | 82 | 2.41 |
 | 7 | 2:11 | 20 s | 44 | 2.20 |
-| 8 | 2:31 | 21 s | 47 | 2.24 |
+| 8 | 2:31 | 21 s | 50 | 2.38 |
 
-Total 172 s (2:52), 375 words, 2.18 words/s overall; no beat is above 2.26 words/s, so each beat keeps a pause for
+Total 172 s (2:52), 392 words, 2.28 words/s overall; no beat is above 2.41 words/s (cap 2.5), so each beat keeps a pause for
 showing ids. If a human reads slower, trim words rather than speeding up. `docs/video/narration.srt` times each
 sentence inside its beat in proportion to its word count (an estimate, not a recording).
+
+Narration changes in V4 (old -> new):
+- Beat 3: "The agent tried to save a report once. The database rolled that write back, and the agent never retried." -> "On the evidence trail, step two is the agent's one save attempt, rolled back, and the agent never retried. Step three is the independent check, which found no committed row."; "...found no committed row." (end of checker sentence) removed; "This run is the original buggy source, run again today, so it replays the bug." -> "This run is the original buggy source, run again today."
+- Beat 6: "Now the part that already happened. During development, Kiro read this evidence through HauntGraph's read-only MCP server..." -> "This already happened. Kiro read this evidence through the read-only MCP server..."; "The app labels these steps recorded, not live." -> "The server checked the commits: the original source at 833f198, and the commit the repaired run executed at. The repair file is unchanged since Kiro's recorded repair commit 3f6643e."; "The write-up in the repository also lists what was not verified, like the automatic save hook." -> "The write-up lists what was not verified."
+- Beat 8: "Older implementations never checked in Git stay unverified." -> "Older, unchecked implementations stay unverified."; "Outcome verification already exists elsewhere" -> "Outcome verification exists elsewhere"; added the tagline "Don't trust the claim. Verify the outcome."
