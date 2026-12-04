@@ -804,16 +804,6 @@
     ],
     "20.3 Visual polish pass (Design dimension)": [
       {
-        "executionId": "5e357069-67c3-4fd0-986d-b397d0e603c9",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1796110418574
-      },
-      {
-        "executionId": "710e51c4-f433-4ef4-a3a5-2ee4a081b140",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1796332861624
-      },
-      {
         "executionId": "710e51c4-f433-4ef4-a3a5-2ee4a081b140",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796334913198
@@ -852,6 +842,16 @@
         "executionId": "9851c6e3-a5ac-49ac-8526-aaa8442d0352",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796374684687
+      },
+      {
+        "executionId": "a1bb6a5a-ca1a-4110-8e43-68bc9ed37343",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796377276131
+      },
+      {
+        "executionId": "a1bb6a5a-ca1a-4110-8e43-68bc9ed37343",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796378371043
       }
     ],
     "18.1 Accessibility: labels, keyboard nav, reduced motion": [
@@ -940,6 +940,11 @@
         "executionId": "9851c6e3-a5ac-49ac-8526-aaa8442d0352",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796374685049
+      },
+      {
+        "executionId": "a1bb6a5a-ca1a-4110-8e43-68bc9ed37343",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796377276039
       }
     ],
     "19.1 Hosted bounded live scenario execution": [
@@ -959,6 +964,11 @@
         "executionId": "9851c6e3-a5ac-49ac-8526-aaa8442d0352",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796374685576
+      },
+      {
+        "executionId": "a1bb6a5a-ca1a-4110-8e43-68bc9ed37343",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796377276078
       }
     ]
   }
