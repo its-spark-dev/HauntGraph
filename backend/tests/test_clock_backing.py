@@ -85,8 +85,32 @@ def test_old_store_migrates_and_reports_unknown(tmp_path) -> None:
     conn.row_factory = sqlite3.Row
     create_schema(conn)
     # Rebuild `execution` as an older store had it: no clock_backing column.
+    # Portable across SQLite versions: no ALTER TABLE ... DROP COLUMN (it fails on columns that
+    # carry a CHECK constraint on some builds). `execution` has no indexes or triggers.
     conn.execute("PRAGMA foreign_keys = OFF")
-    conn.execute("ALTER TABLE execution DROP COLUMN clock_backing")
+    conn.execute("PRAGMA legacy_alter_table = ON")
+    conn.execute("""
+        CREATE TABLE execution_legacy (
+            id TEXT PRIMARY KEY,
+            contract_id TEXT NOT NULL REFERENCES outcome_contract(id),
+            contract_version TEXT NOT NULL,
+            scenario TEXT,
+            implementation_version_label TEXT,
+            change_reference TEXT,
+            start_ts TEXT,
+            end_ts TEXT,
+            is_fixture INTEGER NOT NULL DEFAULT 1
+        )
+        """)
+    conn.execute(
+        "INSERT INTO execution_legacy (id, contract_id, contract_version, scenario, "
+        "implementation_version_label, change_reference, start_ts, end_ts, is_fixture) "
+        "SELECT id, contract_id, contract_version, scenario, implementation_version_label, "
+        "change_reference, start_ts, end_ts, is_fixture FROM execution"
+    )
+    conn.execute("DROP TABLE execution")
+    conn.execute("ALTER TABLE execution_legacy RENAME TO execution")
+    conn.execute("PRAGMA legacy_alter_table = OFF")
     conn.execute(
         "INSERT INTO outcome_contract (id, name, version, created_at) "
         "VALUES ('ctr_old', 'old', '1', '2025-01-01T00:00:00+00:00')"
@@ -102,6 +126,9 @@ def test_old_store_migrates_and_reports_unknown(tmp_path) -> None:
     client = make_client(db)
     body = client.get(f"/executions/exe_{'0' * 26}").json()
     assert body["clock_backing"] == "unknown"
+    check = sqlite3.connect(db)
+    assert "clock_backing" in {r[1] for r in check.execute("PRAGMA table_info(execution)")}
+    check.close()
     # new runs on the migrated store record their backing
     xid = run(client, "buggy")["execution_id"]
     assert client.get(f"/executions/{xid}").json()["clock_backing"] == "manual"

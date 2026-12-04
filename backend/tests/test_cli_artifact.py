@@ -467,10 +467,109 @@ def test_cli_artifact_growing_after_check_is_rejected(work):
     with pytest.raises(InputRejectedError) as exc:
         handle.read()
     assert exc.value.reason == "oversized"
+    with pytest.raises(InputRejectedError):  # rejection closed the descriptor
+        handle.read()
+    handle = confine(str(f), str(work.resolve()), 1000, "artifact")
     f.unlink()
-    f.write_text("{}", encoding="utf-8")  # a different inode now
+    f.write_text("{}", encoding="utf-8")  # recreated at the same path
     with pytest.raises(InputRejectedError):
         handle.read()
+
+
+def _fresh(work, name="t.json", body="{}", limit=100):
+    from hauntgraph.artifact.scope import confine
+
+    f = work / name
+    f.write_text(body, encoding="utf-8")
+    return f, confine(str(f), str(work.resolve()), limit, "artifact")
+
+
+def test_confined_unchanged_file_reads_repeatedly_then_close(work):
+    from hauntgraph.artifact.scope import InputRejectedError
+
+    _, h = _fresh(work)
+    fd = h._holder.fd
+    assert h.read() == b"{}" and h.read() == b"{}"  # the checker polls
+    h.close()
+    with pytest.raises(OSError):
+        os.fstat(fd)
+    with pytest.raises(InputRejectedError):
+        h.read()
+
+
+def test_confined_fd_closed_on_rejection(work):
+    from hauntgraph.artifact.scope import InputRejectedError
+
+    f, h = _fresh(work)
+    fd = h._holder.fd
+    f.write_bytes(b" " * 500)
+    with pytest.raises(InputRejectedError):
+        h.read()
+    with pytest.raises(OSError):
+        os.fstat(fd)
+
+
+def test_confined_fd_closed_when_never_read(work):
+    import gc
+
+    _, h = _fresh(work)
+    fd = h._holder.fd
+    del h
+    gc.collect()
+    with pytest.raises(OSError):
+        os.fstat(fd)
+
+
+def test_confined_unlink_after_check_rejected(work):
+    from hauntgraph.artifact.scope import InputRejectedError
+
+    f, h = _fresh(work)
+    f.unlink()
+    with pytest.raises(InputRejectedError):
+        h.read()
+
+
+def test_confined_unlink_recreate_rejected_even_if_same_inode_number(work):
+    from hauntgraph.artifact.scope import InputRejectedError
+
+    f, h = _fresh(work)
+    f.unlink()
+    f.write_text("{}", encoding="utf-8")
+    assert os.stat(f).st_ino != h.inode  # held fd keeps the old inode allocated
+    with pytest.raises(InputRejectedError):
+        h.read()
+
+
+def test_confined_rename_replace_rejected(work):
+    from hauntgraph.artifact.scope import InputRejectedError
+
+    f, h = _fresh(work)
+    new = work / "new.json"
+    new.write_text("{}", encoding="utf-8")
+    os.replace(new, f)
+    with pytest.raises(InputRejectedError):
+        h.read()
+
+
+def test_confined_symlink_swapped_onto_path_rejected(work):
+    from hauntgraph.artifact.scope import InputRejectedError
+
+    f, h = _fresh(work)
+    other = work / "other.json"
+    other.write_text("{}", encoding="utf-8")
+    f.unlink()
+    f.symlink_to(other)
+    with pytest.raises(InputRejectedError):
+        h.read()
+
+
+def test_confined_hard_linked_file_reads_ok(work):
+    f, _ = _fresh(work)
+    os.link(f, work / "alias.json")
+    from hauntgraph.artifact.scope import confine
+
+    h = confine(str(f), str(work.resolve()), 100, "artifact")
+    assert h.read() == b"{}"
 
 
 @pytest.mark.parametrize(
