@@ -40,6 +40,7 @@ import {
   type HistoryRow,
   type SpectralModel,
 } from './deriveSpectral';
+import { RevealReality } from './RevealReality';
 import './spectral.css';
 
 const ROLE_TEXT: Record<BackingRole, string> = {
@@ -366,6 +367,7 @@ export function SpectralView({
   onInspect,
   isInspectable,
   runLabel,
+  onRevealed,
 }: {
   model: SpectralModel;
   graph?: GraphView;
@@ -376,6 +378,8 @@ export function SpectralView({
   isInspectable: (id: string) => boolean;
   /** Names the run (e.g. Buggy), so two views on one page have distinct region names. */
   runLabel?: string;
+  /** The reader started Reveal Reality. */
+  onRevealed?: () => void;
 }) {
   const headingId = useId();
   const regionName = runLabel
@@ -475,6 +479,12 @@ export function SpectralView({
             </div>
           </div>
 
+          <RevealReality
+            model={model}
+            onInspect={onInspect}
+            selectedId={selectedId}
+            onRevealed={onRevealed}
+          />
           <div className={`spx__stage spx__stage--${presentation}`}>
             <div
               className={`spx__layer spx__layer--claim ${ghostEffect}`}

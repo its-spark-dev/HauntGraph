@@ -213,3 +213,58 @@ test('theme off (data-halloween=off)', async ({ page }) => {
   );
   await shots(page, '12-theme-off');
 });
+/** Phase 1 (P0) screenshots at four widths: landing, runs, reveal, repair. */
+for (const [w, h] of [
+  [1920, 1080],
+  [1440, 900],
+  [768, 1024],
+  [375, 812],
+] as const) {
+  test(`p0 ${w}: landing, buggy, revealed, both+compare, stored verified, control`, async ({
+    page,
+    browser,
+  }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    await expect(page.getByTestId('backend-status')).toContainText('reachable');
+    await shots(page, `p0-${w}-1-first-visit`);
+    await page.getByTestId('run-buggy').click();
+    await expect(page.getByTestId('report-buggy')).toBeVisible();
+    await graphSettled(page, 'report-buggy');
+    await shots(page, `p0-${w}-2-buggy`);
+    const rr = page.getByTestId('report-buggy').getByTestId('reveal-reality');
+    await rr.getByTestId('reveal-reality-button').click();
+    await expect(rr).toHaveAttribute('data-complete', 'true', {
+      timeout: 6000,
+    });
+    await element(page, 'evidence-trail', `p0-${w}-3-trail`);
+    await rr.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(dir, `p0-${w}-3-revealed.png`) });
+    await page.getByTestId('run-corrected').click();
+    await expect(page.getByTestId('report-corrected')).toBeVisible();
+    await graphSettled(page, 'report-corrected');
+    await page.getByTestId('compare-runs').click();
+    await expect(page.getByTestId('fix-retest')).toBeVisible();
+    await page.waitForTimeout(400);
+    await shots(page, `p0-${w}-4-both-compare`);
+    await page.goto(`/#/compare/${seed.fix_retest_id}`);
+    await expect(page.getByTestId('repair-showcase')).toBeVisible();
+    await graphSettled(page, 'report-before');
+    await shots(page, `p0-${w}-5-stored-verified`);
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    const arcPage = await ctx.newPage();
+    await arcPage.goto(
+      `${process.env.E2E_ARC_FRONTEND}/#/compare/${arc.repair.fix_retest_id}`,
+    );
+    await expect(arcPage.getByTestId('repair-showcase')).toBeVisible();
+    await graphSettled(arcPage, 'report-before');
+    await shots(arcPage, `p0-${w}-5b-arc-repair`);
+    await arcPage.goto(
+      `${process.env.E2E_ARC_FRONTEND}/#/compare/${arc.control.fix_retest_id}`,
+    );
+    await expect(arcPage.getByTestId('fix-retest')).toBeVisible();
+    await graphSettled(arcPage, 'report-before');
+    await shots(arcPage, `p0-${w}-6-stored-control`);
+    await ctx.close();
+  });
+}

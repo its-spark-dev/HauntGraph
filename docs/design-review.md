@@ -204,3 +204,10 @@ as `12-theme-off-*.png`.
 Document scroll height after the identity pass (before = section 6 "after"): 1440 after Run Buggy
 3,981 -> 4,053px; both runs + Compare 8,566 -> 8,739px; stored Git-verified 8,278 -> 8,465px; 768 both
 runs 9,105 -> 9,330px; 375 both runs 13,876 -> 13,426px; 375 stored 15,179 -> 14,544px.
+
+## Phase 1 (P0) additions, 2026-12-04
+
+- Landing: "YOUR AI SAID SUCCESS." with the primary CTA "Investigate the Claim" (the existing `run-buggy` button and one POST).
+- Investigation progress: five stages derived only from query data plus one real interaction (see `src/investigation/progress.ts`). Drawn inside the first report, under the claim and verdict panels, so the 1440x900 first-screen result test still holds.
+- Reveal Reality inside the Spectral_View, Evidence Trail above it, and a recorded repair showcase on stored Git-verified comparisons. The Kiro steps appear only when the API's before change_reference starts with the documented commit 833f198; they are labelled RECORDED, NOT LIVE.
+- The main page cannot discover a stored comparison id from the API, so the showcase is only on `#/compare/<id>`.

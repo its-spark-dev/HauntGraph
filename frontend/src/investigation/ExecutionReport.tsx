@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from 'react';
 import {
   useEvents,
@@ -51,6 +52,7 @@ import { Disclosure } from './Disclosure';
 import { deriveKeyPath } from './keyPath';
 import { ResultSummary } from './ResultSummary';
 import { SpectralView } from './spectral/SpectralView';
+import { EvidenceTrail } from './EvidenceTrail';
 
 const EvidenceGraph = lazy(() => import('./EvidenceGraph'));
 
@@ -424,9 +426,15 @@ export function ExecutionReport({
   executionId,
   label,
   origin = 'live',
+  onEngage,
+  progressSlot,
 }: {
   executionId: string;
   label: RunLabel;
+  /** The reader opened Reveal Reality or inspected a record of this run. */
+  onEngage?: (executionId: string) => void;
+  /** Investigation progress, drawn right under the claim and verdict panels. */
+  progressSlot?: ReactNode;
   /** `live`: run in this session. `recorded`: opened from storage. */
   origin?: Origin;
 }) {
@@ -483,10 +491,15 @@ export function ExecutionReport({
     [graph.data, evidence.data, spectral],
   );
   /** The one selection every view shares. */
-  const select = useCallback((id: string) => {
-    setSelected(id);
-    setFocusTick((n) => n + 1);
-  }, []);
+  const select = useCallback(
+    (id: string) => {
+      setSelected(id);
+      setFocusTick((n) => n + 1);
+      // Inspecting the execution itself is not inspecting evidence.
+      if (id !== executionId) onEngage?.(executionId);
+    },
+    [onEngage, executionId],
+  );
   /** Remember the control that was pressed, unless it is inside the inspector. */
   const rememberOrigin = (target: EventTarget | null) => {
     if (!(target instanceof HTMLElement)) return;
@@ -609,6 +622,7 @@ export function ExecutionReport({
         verdict={v}
         onInspect={select}
       />
+      {progressSlot}
       <p className="inv-meta inv-idline">
         Execution <IdChip value={executionId} label="Execution id" />{' '}
         {d.implementation_version_label ? (
@@ -633,9 +647,19 @@ export function ExecutionReport({
         <p className="inv-meta">Not marked as a laboratory fixture.</p>
       )}
 
+      {noEvidence ? null : (
+        <EvidenceTrail
+          label={label}
+          evidence={evidence.data}
+          verdict={v}
+          onInspect={select}
+          selectedId={selected}
+        />
+      )}
       {spectral ? (
         <SpectralView
           runLabel={label}
+          onRevealed={() => onEngage?.(executionId)}
           model={spectral}
           graph={graph.data}
           active={spectralOn}

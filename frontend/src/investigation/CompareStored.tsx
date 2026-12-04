@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useFixRetest } from '../api/hooks';
+import { useEffect, useState } from 'react';
+import { useFixRetest, useVerdict } from '../api/hooks';
 import { ApiError } from '../api/client';
 import { LabNotice, SpectralTrace } from '../design';
 import { announce } from './announcer';
@@ -7,6 +7,33 @@ import { BeforeAfterSummary } from './BeforeAfterSummary';
 import { Difference } from './Difference';
 import { ExecutionReport } from './ExecutionReport';
 import { ErrorNotice, LoadingNotice } from './StatusViews';
+import { InvestigationProgress } from './InvestigationProgress';
+import { deriveProgress } from './progress';
+import { RepairShowcase } from './RepairShowcase';
+import type { FixRetestComparison } from '../api/types';
+
+/** Progress for a stored comparison: stages come from the stored records. */
+function StoredProgress({
+  r,
+  exposed,
+}: {
+  r: FixRetestComparison;
+  exposed: boolean;
+}) {
+  const verdict = useVerdict(r.before_execution_id);
+  return (
+    <InvestigationProgress
+      source="stored"
+      stages={deriveProgress({
+        source: 'stored',
+        caseOpened: true,
+        beforeAlignment: verdict.data?.current_alignment?.alignment ?? null,
+        exposed,
+        comparison: r,
+      })}
+    />
+  );
+}
 
 /**
  * Opens a stored before/after comparison by id (GET /fix-retest/{id}). It
@@ -22,6 +49,8 @@ export default function CompareStored({
   const notFound =
     stored.error instanceof ApiError && stored.error.status === 404;
   const loaded = stored.data !== undefined;
+  // The reader engaged with the before run's evidence (a real interaction).
+  const [exposed, setExposed] = useState(false);
   useEffect(() => {
     if (loaded) announce('Stored comparison loaded.');
     else if (notFound) announce('No stored comparison with this id.');
@@ -70,6 +99,7 @@ export default function CompareStored({
         <LoadingNotice what="stored comparison" />
       ) : (
         <>
+          <RepairShowcase r={stored.data} />
           <BeforeAfterSummary
             beforeId={stored.data.before_execution_id}
             afterId={stored.data.after_execution_id}
@@ -79,10 +109,15 @@ export default function CompareStored({
               document.getElementById('diff-h')?.focus({ preventScroll: false })
             }
           />
+          <h2 id="expert-views" tabIndex={-1} className="inv-expert-h">
+            Expert views
+          </h2>
           <ExecutionReport
             executionId={stored.data.before_execution_id}
             label="Before"
             origin="recorded"
+            onEngage={() => setExposed(true)}
+            progressSlot={<StoredProgress r={stored.data} exposed={exposed} />}
           />
           <ExecutionReport
             executionId={stored.data.after_execution_id}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
-import { useRunScenario } from '../api/hooks';
+import { useFixRetest, useRunScenario, useVerdict } from '../api/hooks';
 import { LabNotice, SpectralTrace } from '../design';
 import { describeError } from '../api/describeError';
 import { announce } from './announcer';
@@ -10,6 +10,35 @@ import { BeforeAfterSummary } from './BeforeAfterSummary';
 import { Difference } from './Difference';
 import { ExecutionReport } from './ExecutionReport';
 import { EmptyNotice, ErrorNotice } from './StatusViews';
+import { InvestigationProgress } from './InvestigationProgress';
+import { EMPTY_PROGRESS, deriveProgress } from './progress';
+import './cinematic.css';
+
+/** Progress for a run made in this session; every stage comes from query data. */
+function SessionProgress({
+  buggyId,
+  exposed,
+  comparisonId,
+}: {
+  buggyId: string;
+  exposed: boolean;
+  comparisonId: string | null;
+}) {
+  const verdict = useVerdict(buggyId);
+  const cmp = useFixRetest(comparisonId);
+  return (
+    <InvestigationProgress
+      source="session"
+      stages={deriveProgress({
+        source: 'session',
+        caseOpened: true,
+        beforeAlignment: verdict.data?.current_alignment?.alignment ?? null,
+        exposed,
+        comparison: cmp.data ?? null,
+      })}
+    />
+  );
+}
 
 function BackendStatus() {
   const health = useQuery({
@@ -83,6 +112,11 @@ export default function Investigation() {
     after: string;
     id: string;
   } | null>(null);
+  // Executions whose evidence the reader engaged with (Reveal Reality or a
+  // record inspection). Keyed by id, so a new run starts unexposed.
+  const [exposedIds, setExposedIds] = useState<ReadonlySet<string>>(new Set());
+  const onEngage = (id: string) =>
+    setExposedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const buggy = useRunScenario();
   const corrected = useRunScenario();
 
@@ -122,18 +156,34 @@ export default function Investigation() {
         <p className="inv-lede" id="inv-lede">
           An independent evidence observatory that detects when AI agents report
           success without achieving the required outcome.{' '}
-          <span className="inv-lede__how">
-            HauntGraph compares what an agent <em>reports</em> with what an
-            independent check can <em>observe</em>. Run the buggy scenario to
-            see a reported SUCCESS contradicted.
-          </span>
+          {buggyId ? null : (
+            <span className="inv-lede__how">
+              HauntGraph compares what an agent <em>reports</em> with what an
+              independent check can <em>observe</em>.
+            </span>
+          )}
         </p>
       </header>
-      <LabNotice kind="laboratory-fixture">
-        Every run here comes from the Fault_Lab&apos;s phantom_success scenario.
-        It is fixture data, not a real-world observation.
-      </LabNotice>
-      <section aria-labelledby="run-h" className="inv-section inv-runbar">
+      {buggyId ? null : (
+        <section
+          className="landing"
+          aria-labelledby="landing-h"
+          data-testid="landing"
+        >
+          <h2 id="landing-h" className="landing__shout">
+            YOUR AI SAID SUCCESS.
+          </h2>
+          <p className="landing__ask">But did it really?</p>
+          <p className="landing__lead">
+            HauntGraph independently investigates whether AI agents actually
+            achieved what they claimed.
+          </p>
+        </section>
+      )}
+      <section
+        aria-labelledby="run-h"
+        className={`inv-section inv-runbar${buggyId ? '' : ' inv-runbar--landing'}`}
+      >
         <h2 id="run-h">Run the scenario</h2>
         <div className="inv-actions">
           <button
@@ -143,7 +193,11 @@ export default function Investigation() {
             aria-disabled={buggy.isPending}
             data-testid="run-buggy"
           >
-            {buggy.isPending ? 'Running buggy scenario…' : 'Run Buggy scenario'}
+            {buggy.isPending
+              ? 'Running buggy scenario…'
+              : buggyId
+                ? 'Run Buggy scenario'
+                : 'Investigate the Claim'}
           </button>
           <button
             type="button"
@@ -174,6 +228,17 @@ export default function Investigation() {
           />
         ) : null}
       </section>
+      <LabNotice kind="laboratory-fixture">
+        Every run here comes from the Fault_Lab&apos;s phantom_success scenario.
+        It is fixture data, not a real-world observation.
+      </LabNotice>
+      {buggyId ? null : (
+        <InvestigationProgress
+          source="session"
+          stages={deriveProgress(EMPTY_PROGRESS)}
+          hasExpertViews={false}
+        />
+      )}
       {buggyId && correctedId ? (
         <BeforeAfterSummary
           beforeId={buggyId}
@@ -197,9 +262,37 @@ export default function Investigation() {
         </EmptyNotice>
       ) : null}
 
-      {buggyId ? <ExecutionReport executionId={buggyId} label="Buggy" /> : null}
+      {buggyId ? (
+        <h2 id="expert-views" tabIndex={-1} className="inv-expert-h">
+          Expert views
+        </h2>
+      ) : null}
+      {buggyId ? (
+        <ExecutionReport
+          executionId={buggyId}
+          label="Buggy"
+          onEngage={onEngage}
+          progressSlot={
+            <SessionProgress
+              buggyId={buggyId}
+              exposed={exposedIds.has(buggyId)}
+              comparisonId={
+                comparison &&
+                comparison.before === buggyId &&
+                comparison.after === correctedId
+                  ? comparison.id
+                  : null
+              }
+            />
+          }
+        />
+      ) : null}
       {correctedId ? (
-        <ExecutionReport executionId={correctedId} label="Corrected" />
+        <ExecutionReport
+          executionId={correctedId}
+          label="Corrected"
+          onEngage={onEngage}
+        />
       ) : null}
       {buggyId && correctedId ? (
         <Difference

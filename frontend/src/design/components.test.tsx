@@ -241,7 +241,7 @@ describe('DesignSpecimen and routing', () => {
       </QueryClientProvider>,
     );
     expect(
-      screen.getByRole('button', { name: 'Run Buggy scenario' }),
+      screen.getByRole('button', { name: 'Investigate the Claim' }),
     ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Design system specimen' }),

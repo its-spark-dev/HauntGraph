@@ -24,7 +24,6 @@ import type {
 } from '../api/types';
 import {
   GlyphSvg,
-  IdChip,
   ReactFlowNodeFrame,
   type GlyphSpec,
   type StateRef,
@@ -158,7 +157,6 @@ function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
           state={state}
           kind={kindLabel}
           title={title}
-          recordId={n.id}
           selected={selected}
         >
           <RoleLine node={n} spectral={spectral} />
@@ -168,7 +166,6 @@ function EvidenceNode({ data }: NodeProps<Node<EvidenceNodeData>>) {
           <span className="inv-node__kind">{kindLabel}</span>
           <span className="inv-node__title">{title}</span>
           <RoleLine node={n} spectral={spectral} />
-          <IdChip value={n.id} label={`${kindLabel} id`} copyable={false} />
         </div>
       )}
       <Handle type="source" position={Position.Right} isConnectable={false} />
