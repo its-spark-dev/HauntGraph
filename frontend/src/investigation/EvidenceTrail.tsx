@@ -35,8 +35,7 @@ export function EvidenceTrail({
         Evidence trail, {label} run
       </h3>
       <p className="inv-meta">
-        These are the stored records in the order of the evidence chain, not a
-        proof of causation.
+        Stored records in chain order, not a proof of causation.
       </p>
       <ol className="et__list">
         {steps.map((s) => (
@@ -67,27 +66,34 @@ export function EvidenceTrail({
               {s.detail}
             </p>
             {s.records.length > 0 ? (
-              <ul
-                className="et__records"
-                aria-label={`Records for step ${s.number}`}
-              >
-                {s.records.map((r) => (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      className="inv-button inv-button--quiet"
-                      aria-pressed={selectedId === r.id}
-                      data-testid="trail-open"
-                      data-trail-record-id={r.id}
-                      onClick={() => onInspect(r.id)}
-                    >
-                      Open {KIND_LABEL[r.kind].toLowerCase()} {r.id.slice(-6)}
-                      {' · '}
-                      {r.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <details className="et__more">
+                <summary>
+                  {s.records.length === 1
+                    ? 'Open record'
+                    : `Open ${s.records.length} records`}
+                </summary>
+                <ul
+                  className="et__records"
+                  aria-label={`Records for step ${s.number}`}
+                >
+                  {s.records.map((r) => (
+                    <li key={r.id}>
+                      <button
+                        type="button"
+                        className="inv-button inv-button--quiet"
+                        aria-pressed={selectedId === r.id}
+                        data-testid="trail-open"
+                        data-trail-record-id={r.id}
+                        onClick={() => onInspect(r.id)}
+                      >
+                        Open {KIND_LABEL[r.kind].toLowerCase()} {r.id.slice(-6)}
+                        {' · '}
+                        {r.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             ) : null}
           </li>
         ))}

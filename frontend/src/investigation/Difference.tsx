@@ -70,9 +70,9 @@ function explainDifference(
   [beforeName, afterName]: readonly [string, string],
 ): string {
   const parts = [
-    `Both runs reported “${a.reported}”${a.reported === b.reported ? '' : ` and “${b.reported}”`}.`,
-    `In the ${beforeName} run the tool outcome was ${a.tools}, and the independent checker recorded ${a.observations}, giving ${a.verdict} and ${a.alignment}.`,
-    `In the ${afterName} run the tool outcome was ${b.tools}, and the independent checker recorded ${b.observations}, giving ${b.verdict} and ${b.alignment}.`,
+    `${beforeName}: ${a.verdict} / ${a.alignment}.`,
+    `${afterName}: ${b.verdict} / ${b.alignment}.`,
+    `Tool outcomes and observations are in the field table below.`,
   ];
   return parts.join(' ');
 }

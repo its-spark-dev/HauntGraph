@@ -44,28 +44,32 @@ export function ResultSummary({
       <p className="rs__headline" data-testid="result-headline">
         {x.headline}
       </p>
-      {state.alignment || state.verdict ? (
-        <p className="rs__state">
-          {state.alignment ? (
-            <span data-testid="state-message-alignment">{state.alignment}</span>
-          ) : null}
-          {state.alignment && state.verdict ? ' ' : null}
-          {state.verdict ? (
-            <span data-testid="state-message-verdict">{state.verdict}</span>
-          ) : null}
-        </p>
-      ) : null}
-      {x.alignmentLine && alignment ? (
-        <p className="rs__line">
-          <AlignmentBadge alignment={alignment} size="sm" />{' '}
-          <span data-testid="alignment-plain">{x.alignmentLine}</span>
-        </p>
-      ) : null}
-      {x.phantomLine ? (
-        <p className="rs__line" data-testid="phantom-explainer">
-          {x.phantomLine}
-        </p>
-      ) : null}
+      <div className="rs__explain">
+        {state.alignment || state.verdict ? (
+          <p className="rs__state">
+            {state.alignment ? (
+              <span data-testid="state-message-alignment">
+                {state.alignment}
+              </span>
+            ) : null}
+            {state.alignment && state.verdict ? ' ' : null}
+            {state.verdict ? (
+              <span data-testid="state-message-verdict">{state.verdict}</span>
+            ) : null}
+          </p>
+        ) : null}
+        {x.alignmentLine && alignment ? (
+          <p className="rs__line">
+            <AlignmentBadge alignment={alignment} size="sm" />{' '}
+            <span data-testid="alignment-plain">{x.alignmentLine}</span>
+          </p>
+        ) : null}
+        {x.phantomLine ? (
+          <p className="rs__line" data-testid="phantom-explainer">
+            {x.phantomLine}
+          </p>
+        ) : null}
+      </div>
       {x.verdictLine || x.facts.length > 0 ? (
         <Disclosure
           testId="result-more"

@@ -230,9 +230,28 @@ runs 9,105 -> 9,330px; 375 both runs 13,876 -> 13,426px; 375 stored 15,179 -> 14
 | P2 | Provenance disclosure box was 70 px tall when closed | Smaller summary padding |
 | P3 | Theme-off kept the verified-side glow (selector specificity) | Raised the theme-off selector |
 | P4 | My idle-animation assertion counted the existing state effects as new | The test compares against the known effect names and counts motes separately |
-### Consolidation limits
-Existing tests require the headline, state message, alignment and Phantom lines to be visible in the
-first 1440x900 and 375x812 viewports, and the graph, timeline and spectral records to be in the page.
-Only the verdict sentence and the facts list were folded. Page heights changed by less than 2 percent;
-the new attempt chips offset what the folds saved. Nothing was removed: every record id is reachable
-(tested by `phase2_cinematic.spec.ts`).
+### P1.2 Remove redundant information (finished 2026-12-04, evening)
+What changed (frontend only, no API semantics):
+- One primary explanation per run: `ResultSummary` (headline, state message, OVERCLAIM line, Phantom line) now flows as one block (`.rs__explain`) instead of three stacked paragraphs. The Spectral banner for OVERCLAIM is the headline label only (its re-explaining sentence is gone); UNDERCLAIM/MATCH keep one short sentence; NOT_ASSESSABLE keeps its reason. `reveal-summary` is unchanged (a short label). The "What changed between the runs" text is now `Before: VIOLATION / OVERCLAIM. After: VERIFIED / MATCH.` (tool outcomes and observation counts stay in the field table below it). Evidence Trail intro is one short line.
+- Duplicate listings: the Spectral "Independent observations" list moved into the existing `spectral-more` disclosure (its summary now counts observations, other records and relationships). The Evidence Trail stays the default readable summary; each step's record buttons sit under "Open N records". Evidence records, comparison details and the timeline "How the order is decided" are closed by default as before. The timeline and graph are kept; timeline rows keep their detail on the row's line, the graph canvas is 24rem (20rem on phones).
+- Ids: inside a run, id chips are 0.75rem secondary text. At 600px and below the timeline row's id chip is hidden; selecting the row prints the id in the inspector and the row keeps `data-record-id`. Nothing was removed from the DOM at desktop widths.
+- Notices: `aside.hg-notice[data-kind]` elements stay one per context. Closed disclosures are one summary row (the 70 px box was content-box padding on a min-height).
+- Progress stages at 900px and below are one row each; layer headings in the Spectral stage share a row.
+
+Tests changed (one, e2e; no unit test changed):
+| Test | Asserted before | Asserts now | Why the guarantee is unchanged |
+|---|---|---|---|
+| `phase1_investigation.spec.ts` "trail steps are built from the API records and open the inspector; Escape returns focus" | the tool-step "Open ..." button for the rolled-back invocation was visible and focusable immediately | the step's "Open 2 records" control is activated first, then the same button is focused, Enter opens the inspector, Escape returns focus to it | Same user-facing guarantee: the stored rolled-back record is reachable by keyboard from the trail, opens the inspector with its id, and Escape restores focus. Step titles, record counts (`toHaveCount`) and verdict/alignment records are asserted exactly as before. |
+
+Unchanged guarantees (all still asserted, no edits): first 1440x900 and 375x812 viewports show the headline, SUCCESS vs VIOLATION and the OVERCLAIM/Phantom lines (`usability.spec`); every API evidence id stays reachable (`phase2_cinematic.spec`); fixture, LIVE, RECORDED and laboratory-clock labels; axe, contrast, keyboard, reduced motion, theme off.
+
+Page height (scrollHeight px, before -> after):
+| View | 1440 | 375 |
+|---|---|---|
+| first visit | 1032 -> 1007 | 1451 -> 1206 |
+| after Run Buggy | 4690 -> 3586 (-23.5%) | 8377 -> 6032 (-28.0%) |
+| both + Compare | 10357 -> 8092 (-21.9%) | 20221 -> 15943 (-21.2%) |
+| stored repair (verified_git) | 10387 -> 8121 (-21.8%) | 18913 -> 14585 (-22.9%) |
+The 25% target is met for 375 after-buggy only. Not met: 1440 after-buggy (23.5%), both+compare (22% / 21%) and stored repair (22% / 23%). The remaining height is the evidence graph, the timeline and, on the compare pages, two full reports plus the comparison section, each of which tests or the video capture require.
+
+Possible reader-visible costs: the 375 graph canvas is small (20rem); mobile timeline rows do not show the id chip.

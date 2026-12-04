@@ -123,7 +123,7 @@ export function buildTrail(
           records: obs.map((o) => ({
             id: o.id,
             kind: 'observation' as const,
-            label: `${words(o.observation_type)} observation`,
+            label: words(o.observation_type),
             seq: o.ingestion_seq,
           })),
         }

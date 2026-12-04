@@ -716,3 +716,201 @@
   stroke: var(--xy-edge-stroke, #b1b1b7);
   stroke-width: 1;
 }
+
+/* P1.2 consolidation ------------------------------------------------------
+   Ids are secondary to the status text next to them (still shown, still
+   copyable, same contrast tier as other secondary text). The Evidence Trail is
+   the default readable summary: four steps, each step's record buttons one
+   click away. Timeline rows keep their detail on the same line when there is
+   room. */
+.inv-run .hg-idchip {
+  font-size: 0.75rem;
+  color: var(--hg-color-text-secondary);
+  border-color: var(--hg-color-border-subtle);
+}
+.inv-run .hg-idchip__value {
+  padding: 0 var(--hg-space-1);
+}
+.et__more > summary {
+  cursor: pointer;
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  font-size: var(--hg-type-label-size);
+  font-weight: 600;
+}
+.et__more > summary:focus-visible {
+  outline: 3px solid var(--hg-color-focus-ring);
+  outline-offset: 2px;
+}
+.et__more[open] > summary {
+  margin-bottom: var(--hg-space-1);
+}
+.et__records .inv-button {
+  padding-block: var(--hg-space-1);
+}
+.inv-run .hg-timeline__row {
+  padding-block: var(--hg-space-1);
+}
+.inv-run .hg-timeline__detail {
+  flex-basis: auto;
+}
+.inv-run .hg-timeline__row::before {
+  top: 1rem;
+}
+.inv-timenote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--hg-space-1) var(--hg-space-4);
+}
+.inv-timenote > p {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .ip__list {
+    gap: var(--hg-space-1);
+  }
+  .ip__stage {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--hg-space-2);
+  }
+}
+/* A closed disclosure is only its summary row (no reserved body padding). */
+.inv-disclosure:not([open]) > .inv-disclosure__body {
+  display: none;
+}
+/* One explanation block: state message, alignment line and Phantom line flow
+   together instead of stacking as three separate paragraphs. */
+.rs__explain > p {
+  display: inline;
+  margin: 0 var(--hg-space-2) 0 0;
+}
+.rs__explain > p.rs__line > * {
+  display: inline;
+}
+.inv-disclosure > summary {
+  box-sizing: border-box;
+  padding-block: var(--hg-space-2);
+}
+@media (max-width: 600px) {
+  /* The step title already states the fact; the secondary line stays for
+     assistive technology only. */
+  .et__detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .et__step {
+    position: relative;
+    gap: 2px;
+  }
+  .inv-run .hg-timeline__row {
+    gap: var(--hg-space-1) var(--hg-space-3);
+  }
+  .inv-run .hg-timeline__detail {
+    font-size: 0.75rem;
+  }
+  .spx__layer {
+    padding: var(--hg-space-3);
+  }
+}
+/* Spectral layer heading: label and layer name share one row. */
+.spx__layerhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--hg-space-3);
+}
+.spx__layerhead > p {
+  margin: 0;
+}
+/* Progress: each stage is one compact row of mark, name and status. */
+.ip__stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--hg-space-2);
+}
+.ip__stage .ip__mark {
+  flex: none;
+}
+.ip__stage .ip__status {
+  flex-basis: 100%;
+}
+.inv-timenote .inv-disclosure > summary {
+  min-height: 2rem;
+  padding-block: var(--hg-space-1);
+  font-size: var(--hg-type-label-size);
+}
+.inv-graph {
+  height: 27rem;
+}
+@media (max-width: 900px) {
+  .ip__stage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .ip__stage .ip__status {
+    flex-basis: auto;
+  }
+  .inv-graph {
+    height: 24rem;
+  }
+}
+/* Phase P1.2, second pass ------------------------------------------------ */
+.rs__explain > p::after {
+  content: ' ';
+}
+.et__detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.inv-inspector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hg-space-2) var(--hg-space-4);
+}
+.inv-inspector > [role='group'],
+.inv-inspector > [data-testid='inspector-missing'] {
+  flex-basis: 100%;
+}
+.inv-inspector > p {
+  margin: 0;
+}
+.inv-run .inv-graph {
+  height: 24rem;
+}
+@media (max-width: 900px) {
+  .inv-run .inv-graph {
+    height: 20rem;
+  }
+}
+@media (max-width: 600px) {
+  /* Timeline rows: the record id is one tap away (select the row; the
+     inspector prints it). The row label and the exact-time control stay. */
+  .inv-run .hg-timeline__meta .hg-idchip {
+    display: none;
+  }
+  .inv-run .hg-timeline__main {
+    font-size: 0.9375rem;
+  }
+  .inv-run .hg-timeline__detail > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

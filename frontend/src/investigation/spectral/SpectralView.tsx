@@ -54,23 +54,21 @@ const ROLE_TEXT: Record<BackingRole, string> = {
 
 /** Headline and detail per presentation. Wording is fixed by R7.3 to R7.5. */
 function headline(m: SpectralModel): { title: string; detail: string } {
-  const claimed = m.claimedStatus ? reportedText(m.claimedStatus) : 'nothing';
-  const verdict = m.verdict ?? 'no verdict';
   switch (m.alignment) {
     case 'OVERCLAIM':
       return {
         title: 'Evidence-backed mismatch: OVERCLAIM',
-        detail: `The agent claimed ${claimed}. Independent evidence shows ${verdict}. The claimed outcome is a phantom: no verified outcome stands behind it.`,
+        detail: '',
       };
     case 'UNDERCLAIM':
       return {
         title: 'Evidence-backed mismatch: UNDERCLAIM',
-        detail: `The agent claimed ${claimed}. Independent evidence shows ${verdict}: more was achieved than the agent reported.`,
+        detail: `More was achieved than the agent reported.`,
       };
     case 'MATCH':
       return {
         title: 'No verified mismatch',
-        detail: `The claim (${claimed}) and the independent verdict (${verdict}) agree. Nothing is highlighted as a contradiction.`,
+        detail: `Claim and verdict agree. Nothing is highlighted as a contradiction.`,
       };
     default:
       return {
@@ -442,6 +440,14 @@ export function SpectralView({
           <ForensicLens size={22} />
           Spectral_View
         </h3>
+        <p className="spx__lead">
+          <AlignmentBadge alignment={alignment} size="lg" />{' '}
+          <span data-testid="alignment-text">{alignment}</span>
+          <span className="inv-meta">
+            {' '}
+            {active ? 'lens revealed' : 'lens hidden'}
+          </span>
+        </p>
         <button
           type="button"
           className="inv-button spx__toggle"
@@ -452,14 +458,6 @@ export function SpectralView({
           Reveal Spectral_View
         </button>
       </header>
-      <p className="spx__lead">
-        <AlignmentBadge alignment={alignment} size="lg" />{' '}
-        <span data-testid="alignment-text">{alignment}</span>
-        <span className="inv-meta">
-          {' '}
-          {active ? 'lens revealed' : 'lens hidden'}
-        </span>
-      </p>
       {!active ? (
         <p className="inv-meta" data-testid="spectral-hidden">
           The lens is hidden. Reveal it to lay the agent&apos;s claim over the
@@ -476,7 +474,9 @@ export function SpectralView({
               <h4 className="spx__headline" data-testid="spectral-headline">
                 {text.title}
               </h4>
-              <p data-testid="spectral-detail">{text.detail}</p>
+              {text.detail ? (
+                <p data-testid="spectral-detail">{text.detail}</p>
+              ) : null}
             </div>
           </div>
 
@@ -491,13 +491,15 @@ export function SpectralView({
               className={`spx__layer spx__layer--claim ${ghostEffect}`}
               data-testid="spectral-claim-layer"
             >
-              <p className="spx__layerlabel">
-                {PANEL_LABELS['reported-claim']}
-              </p>
-              <p className="spx__layername">
-                <GhostOutline size={16} />
-                Ghost layer: what the agent says happened
-              </p>
+              <div className="spx__layerhead">
+                <p className="spx__layerlabel">
+                  {PANEL_LABELS['reported-claim']}
+                </p>
+                <p className="spx__layername">
+                  <GhostOutline size={16} />
+                  Ghost layer: the agent's claim
+                </p>
+              </div>
               {model.claim ? (
                 <>
                   <p className="spx__big" data-testid="spectral-claimed">
@@ -521,13 +523,17 @@ export function SpectralView({
               className="spx__layer spx__layer--reality"
               data-testid="spectral-reality-layer"
             >
-              <p className="spx__layerlabel">
-                {PANEL_LABELS['verified-outcome']}
-              </p>
-              <p className="spx__layername">
-                <VerifiedSeal size={16} />
-                Independent witness: what the checker observed
-              </p>
+              <div className="spx__layerhead">
+                <div className="spx__layerhead">
+                  <p className="spx__layerlabel">
+                    {PANEL_LABELS['verified-outcome']}
+                  </p>
+                  <p className="spx__layername">
+                    <VerifiedSeal size={16} />
+                    Independent witness
+                  </p>
+                </div>
+              </div>
               <p className="spx__big">
                 {model.verdict ? (
                   <VerdictBadge verdict={model.verdict} />
@@ -545,29 +551,28 @@ export function SpectralView({
           </div>
 
           <div className="spx__backing" data-testid="spectral-backing">
-            <h4 className="spx__subhead">
-              {mismatch
-                ? 'Stored records backing this mismatch'
-                : presentation === 'no-mismatch'
-                  ? 'Stored records the claim and outcome agree on'
-                  : 'Stored records, none of them decisive'}
-            </h4>
-            <BackingList
-              title="Independent observations"
-              items={group([
-                'contradicts',
-                'shows-more',
-                'agrees',
-                'unresolved',
-              ])}
-              onInspect={onInspect}
-              selectedId={selectedId}
-              highlight={mismatch}
-            />
             <Disclosure
               testId="spectral-more"
-              summary={`More backing detail: findings, tool attempts, current records, graph relationships, history (${model.backing.length - observationCount} records, ${model.relations.length} relationships)`}
+              summary={`${
+                mismatch
+                  ? 'Records backing this mismatch'
+                  : presentation === 'no-mismatch'
+                    ? 'Records the claim and outcome agree on'
+                    : 'Stored records, none of them decisive'
+              }: ${observationCount} observations, ${model.backing.length - observationCount} other records, ${model.relations.length} relationships`}
             >
+              <BackingList
+                title="Independent observations"
+                items={group([
+                  'contradicts',
+                  'shows-more',
+                  'agrees',
+                  'unresolved',
+                ])}
+                onInspect={onInspect}
+                selectedId={selectedId}
+                highlight={mismatch}
+              />
               <BackingList
                 title="Findings"
                 items={model.backing.filter((b) => b.kind === 'finding')}

@@ -138,3 +138,8 @@ behind content, so computed contrast is unchanged. Reduced motion removes all an
 The disclosures added (Full notice, Facts behind this result, Equivalence and fix provenance) are native
 `<details>`, keyboard operable, with a summary of at least 24 px. axe (WCAG 2 A/AA) is run on the
 two-run page in `e2e/phase2_cinematic.spec.ts` and on every existing accessibility spec.
+
+P1.2 (2026-12-04): each Evidence Trail step's record buttons are inside a native `<details>` ("Open N records",
+summary at least 32 px, keyboard operable). The step's secondary line is screen-reader-only at 600px and below.
+At 600px and below the timeline row's id chip is not displayed; the row button still selects the record and the
+inspector prints its id. Closed disclosures are a single summary row. axe, contrast and keyboard specs are unchanged and pass.

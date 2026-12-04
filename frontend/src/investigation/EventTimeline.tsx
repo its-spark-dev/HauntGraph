@@ -119,8 +119,8 @@ export function EventTimeline({
     <>
       <div className="inv-timenote" data-testid="timeline-note">
         <p className="inv-meta">
-          This list shows the order in which events were recorded. Order is not
-          causation: an earlier row did not necessarily cause a later one.
+          Recorded order, not causation: an earlier row did not necessarily
+          cause a later one.
         </p>
         {clockBacking === 'real_time' ? (
           <p className="inv-meta" data-testid="lab-clock-note">

@@ -131,6 +131,10 @@ test('trail steps are built from the API records and open the inspector; Escape 
     'VIOLATION / OVERCLAIM',
   );
   const open = trail.locator(`[data-trail-record-id="${rolled.id}"]`);
+  // P1.2: each step's record buttons sit one click away, under the step's
+  // "Open N records" control.
+  await trail.getByTestId('trail-step-tool').locator('summary').click();
+  await expect(open).toBeVisible();
   await open.focus();
   await page.keyboard.press('Enter');
   const inspector = page.getByTestId('report-buggy').getByTestId('inspector');
