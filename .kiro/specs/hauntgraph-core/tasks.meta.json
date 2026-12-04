@@ -893,14 +893,14 @@
         "executionId": "5e357069-67c3-4fd0-986d-b397d0e603c9",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796107228047
+      },
+      {
+        "executionId": "ef0554eb-e544-4ca1-8f55-f233608eb698",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796411977627
       }
     ],
     "19.3 Local-build demonstration video production": [
-      {
-        "executionId": "c8675b4c-509e-4266-8280-474307972903",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1795065727135
-      },
       {
         "executionId": "c8675b4c-509e-4266-8280-474307972903",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
@@ -945,6 +945,11 @@
         "executionId": "71ec9fd0-0779-40ad-8755-31667db3fa7b",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796378845080
+      },
+      {
+        "executionId": "ef0554eb-e544-4ca1-8f55-f233608eb698",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796411977573
       }
     ],
     "19.1 Hosted bounded live scenario execution": [
