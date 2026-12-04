@@ -1,135 +1,151 @@
 1
-00:00:00,800 --> 00:00:05,346
-AI agents often say a task worked when it did not.
+00:00:00,800 --> 00:00:02,482
+Your AI said success.
 
 2
-00:00:05,396 --> 00:00:07,434
-I call that Phantom Success.
+00:00:02,532 --> 00:00:04,214
+But did it really?
 
 3
-00:00:07,484 --> 00:00:11,612
-This is HauntGraph, a local build, showing recorded laboratory data.
+00:00:04,264 --> 00:00:07,207
+I call a false success Phantom Success.
 
 4
-00:00:11,662 --> 00:00:14,537
-On the left, an agent reports success.
+00:00:07,257 --> 00:00:11,461
+This is HauntGraph, a local build, showing recorded laboratory data.
 
 5
-00:00:14,587 --> 00:00:19,550
-On the right, an independent check of the database says the opposite.
+00:00:11,511 --> 00:00:14,455
+On the left, an agent reports success.
 
 6
-00:00:20,800 --> 00:00:24,163
-Here is what the agent told us: success.
+00:00:14,505 --> 00:00:19,550
+On the right, an independent check of the database says the opposite.
 
 7
-00:00:24,213 --> 00:00:28,003
-HauntGraph stores that as a claim, not as proof.
+00:00:20,800 --> 00:00:24,173
+Here is what the agent told us: success.
 
 8
-00:00:28,053 --> 00:00:33,550
-The agent grades its own work, so its word never decides the result.
+00:00:24,223 --> 00:00:28,018
+HauntGraph stores that as a claim, not as proof.
 
 9
-00:00:34,800 --> 00:00:38,309
-The agent tried to save a report once.
+00:00:28,068 --> 00:00:33,550
+The agent grades its own work, so its word never decides the result.
 
 10
-00:00:38,359 --> 00:00:43,202
-The database rolled that write back, and the agent never retried.
+00:00:34,800 --> 00:00:38,324
+The agent tried to save a report once.
 
 11
-00:00:43,252 --> 00:00:51,209
-A separate checker, which the agent cannot influence, looked in the SQLite database and found no committed row.
+00:00:38,374 --> 00:00:43,220
+The database rolled that write back, and the agent never retried.
 
 12
-00:00:51,259 --> 00:00:57,881
-This run is the original buggy source, run again today, so it replays the bug.
+00:00:43,270 --> 00:00:51,199
+A separate checker, which the agent cannot influence, looked in the SQLite database and found no committed row.
 
 13
-00:00:57,931 --> 00:01:00,550
-It is not the first run.
+00:00:51,249 --> 00:00:57,857
+This run is the original buggy source, run again today, so it replays the bug.
 
 14
-00:01:01,800 --> 00:01:06,397
-The verdict comes only from what the checker saw: VIOLATION.
+00:00:57,907 --> 00:01:00,550
+It is not the first run.
 
 15
-00:01:06,447 --> 00:01:09,650
-Then we compare it to the claim.
+00:01:01,800 --> 00:01:06,388
+The verdict comes only from what the checker saw: VIOLATION.
 
 16
-00:01:09,700 --> 00:01:15,691
-The agent said success, the evidence says violation, so the alignment is OVERCLAIM.
+00:01:06,438 --> 00:01:09,650
+Then we compare it to the claim.
 
 17
-00:01:15,741 --> 00:01:17,550
-That is Phantom Success.
+00:01:09,700 --> 00:01:15,665
+The agent said success, the evidence says violation, so the alignment is OVERCLAIM.
 
 18
-00:01:18,800 --> 00:01:23,836
-The Spectral View sets the claim beside the observed reality.
+00:01:15,715 --> 00:01:17,550
+That is Phantom Success.
 
 19
-00:01:23,886 --> 00:01:34,516
-Every item below is a stored record you can open by id: the observations, the finding, and the condition they support.
+00:01:18,800 --> 00:01:22,893
+The Spectral View sets the claim beside the observed reality.
 
 20
-00:01:34,566 --> 00:01:36,550
-Nothing here is guessed.
+00:01:22,943 --> 00:01:26,217
+Reveal Reality walks through it step by step.
 
 21
-00:01:37,800 --> 00:01:40,687
-Now the part that already happened.
+00:01:26,267 --> 00:01:34,863
+Every item below is a stored record you can open by id: the observations, the finding, and the condition they support.
 
 22
-00:01:40,737 --> 00:01:49,989
-During development, Kiro read this evidence through HauntGraph's read-only MCP server, and the code was repaired in one commit.
+00:01:34,913 --> 00:01:36,550
+Nothing here is guessed.
 
 23
-00:01:50,039 --> 00:01:53,905
-This is the recorded diff, not live editing.
+00:01:37,800 --> 00:01:40,396
+Now the part that already happened.
 
 24
-00:01:53,955 --> 00:01:58,801
-The old code made one attempt and ignored the result.
+00:01:40,446 --> 00:01:48,667
+During development, Kiro read this evidence through HauntGraph's read-only MCP server, and the code was repaired in one commit.
 
 25
-00:01:58,851 --> 00:02:02,717
-The repaired code checks each attempt and retries.
+00:01:48,717 --> 00:01:52,178
+The app labels these steps recorded, not live.
 
 26
-00:02:02,767 --> 00:02:10,550
-The write-up in the repository also lists what was not verified, like the automatic save hook.
+00:01:52,228 --> 00:01:55,689
+This is the recorded diff, not live editing.
 
 27
-00:02:11,800 --> 00:02:17,305
-We ran the repaired code under the same task, contract, inputs and fault.
+00:01:55,739 --> 00:02:00,066
+The old code made one attempt and ignored the result.
 
 28
-00:02:17,355 --> 00:02:26,277
-The first attempt still fails, because the fault is still injected, but now the agent retries and the second attempt commits.
+00:02:00,116 --> 00:02:03,577
+The repaired code checks each attempt and retries.
 
 29
-00:02:26,327 --> 00:02:28,414
-The checker finds the row.
+00:02:03,627 --> 00:02:10,550
+The write-up in the repository also lists what was not verified, like the automatic save hook.
 
 30
-00:02:28,464 --> 00:02:30,550
-VERIFIED, and the claim matches.
+00:02:11,800 --> 00:02:17,295
+We ran the repaired code under the same task, contract, inputs and fault.
 
 31
-00:02:31,800 --> 00:02:37,600
-The server confirmed in Git that the source changed, so this is verified_git.
+00:02:17,345 --> 00:02:26,223
+The first attempt still fails, because the fault is still injected, but now the agent retries and the second attempt commits.
 
 32
-00:02:37,650 --> 00:02:41,200
-Older implementations never checked in Git stay unverified.
+00:02:26,273 --> 00:02:28,386
+The checker finds the row.
 
 33
-00:02:41,250 --> 00:02:44,800
-Outcome verification already exists elsewhere, for example StateProof.
+00:02:28,436 --> 00:02:30,550
+VERIFIED, and the claim matches.
 
 34
-00:02:44,850 --> 00:02:51,550
+00:02:31,800 --> 00:02:35,544
+Git confirms the source changed, so this is verified_git.
+
+35
+00:02:35,594 --> 00:02:38,505
+The retest verdict is the behavioural evidence.
+
+36
+00:02:38,555 --> 00:02:41,883
+Older implementations never checked in Git stay unverified.
+
+37
+00:02:41,933 --> 00:02:45,261
+Outcome verification already exists elsewhere, for example StateProof.
+
+38
+00:02:45,311 --> 00:02:51,550
 HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair.

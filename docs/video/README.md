@@ -1,12 +1,50 @@
 # Demo video (Task 19.3)
 
-## STATUS: silent master V2 ready; NOT a submission-ready video (no narration yet)
+## STATUS: silent master V3 ready (use V3); NOT a submission-ready video (no narration yet)
 
 Task 19.3 stays IN PROGRESS until the owner records narration, the final MP4 is muxed, and the
 owner has watched it with sound. The video is a recording of the LOCAL build; never present it
 as the working application.
 
-### Silent master V2 (2026-12-01), use this one for narration
+### Silent master V3 (2026-12-04), use this one for narration
+V3 adapts the capture to the frozen cinematic UI (HEAD 109344a). Beat 1 opens for about 4.5 s on the
+real landing page `#/` (no run, no POST; captions LIVE APP + FIXTURE DATA, matching the page, which
+has only the laboratory fixture notice), then the stored comparison page for the contradiction
+(RECORDED + FIXTURE DATA), with no "Before and after" box on screen. Beat 5 presses the real
+"Reveal Reality" control and holds on the five steps, then the finding. Beat 6 starts on the
+"The recorded repair, step by step" showcase (steps 1 and 2 RECORDED, NOT LIVE; step 3 Git confirms
+the source change), then the real 833f198 -> 3f6643e diff, then the KIRO_USAGE.md record. Beat 7 waits
+for the resolution animation, shows the attempt chips, and ends on the equivalence table. Beat 8
+shows verified_git with the showcase Git step and distinction note, then the unverified control (no
+showcase). The caption check now also validates the landing page, and "NOT LIVE" no longer counts as a LIVE claim.
+| item | where |
+|---|---|
+| V3 master (1920x1080, 30/1, H.264 High, yuv420p, no audio, 172.07 s) | `video-out/2026-12-04-silent-master-v3/hauntgraph-demo-silent-master.mp4` (gitignored; with `timings.json` and beat PNGs incl. `beat-1a-landing`, `beat-5b-reveal-steps`, `beat-6a-showcase`) |
+| V3 SHA-256 | `2cad05922f31af135f928b1369fc3926eeac745c40847c2253b9cdbd6de29913` |
+| V3 capture (outside the repo) | `/tmp/hg-video/v3-20261204T040125/`; sampled frames in `/tmp/hg-video/frames-v3/` |
+Verified for V3: capture passed with in-frame assertions and caption checks; beats 20.002, 14.002,
+27.001, 17.001, 19.002, 34.001, 20.000, 21.001 s; `ffprobe` h264 High 1920x1080 30/1 yuv420p, no audio;
+frames at start+1 s, middle and end-1 s of every beat were opened. Not verified: narration, mux,
+playback with sound, human timing.
+Narration changes vs the approved script (see `docs/video/storyboard.md`, `narration.srt`): beat 1
+opens with "Your AI said success. But did it really? I call a false success Phantom Success."; beat 5
+adds "Reveal Reality walks through it step by step."; beat 6 adds "The app labels these steps
+recorded, not live."; beat 8 starts "Git confirms the source changed, so this is verified_git. The
+retest verdict is the behavioural evidence."
+Owner steps for V3: (1) rehearse over the V3 master in QuickTime with the storyboard; (2) record
+`narration.m4a` in QuickTime (File > New Audio Recording); (3)
+`make video-mux NARRATION=<file> MASTER=video-out/2026-12-04-silent-master-v3/hauntgraph-demo-silent-master.mp4`;
+(4) `make video-check FILE=<output>`; (5) watch end to end with sound; (6) upload to YouTube.
+Sync notes (time in the master; some scrolls take 1.5 s): 0:00-0:04.5 landing ("Your AI said
+success. But did it really?"); 0:04.5-0:20 contradiction (result sentence, then the two cards);
+0:20 claim card; 0:34 rolled-back tool call (first ~10 s), then both observations (about 0:44
+on); 1:01 summary lines (OVERCLAIM, Phantom Success), 1:09 verdict card; 1:18 Spectral View,
+about 1:21 press Reveal Reality, 1:23-1:27 steps appear, finding about 1:30; 1:37 showcase (steps
+1-2 for ~5 s, step 3 about 1:43), 1:50 diff, 2:03 KIRO_USAGE.md record; 2:11 Before/After with chips
+(settled about 2:14), table scroll about 2:24, equivalence table last frame; 2:31 verified_git, 2:35
+showcase Git step and note, 2:41 control unverified.
+V1 and V2 are retained, unchanged fallbacks (V1 SHA-256 8697b58a...dfdd29, V2 17ad5c32...e36fd1).
+### Silent master V2 (2026-12-01), fallback
 
 V2 fixes the V1 shots so each narrated subject is actually on screen: beat 1 opens on the
 plain-language result sentence and never shows the "Before and after" box; beat 3 opens the

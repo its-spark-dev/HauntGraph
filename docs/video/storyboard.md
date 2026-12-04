@@ -60,19 +60,23 @@ Keys in `demo-arc.json`: `before.claim_ids[0]`, `before.tool_invocations[]` (the
 
 ## Shots
 
-Page for beats 1 to 5, 7 and 8: `http://localhost:<vite port>/#/compare/<repair.fix_retest_id>`.
+Page for beat 1 (first 4.5 s) is `http://localhost:<vite port>/#/`. Page for beats 1 (rest) to 5, 7 and 8: `http://localhost:<vite port>/#/compare/<repair.fix_retest_id>`.
 Browser at 1920x1080, zoom 100%.
 
 ### Beat 1. Introduce Phantom Success (0:00 to 0:20)
 
-- Screen: start framed on the Before report's plain-language result sentence ("The agent
-  reported SUCCESS, but an independent check found no committed row ..."), not the page top, so
-  the "Before and after" box (which shows the repaired result) stays off screen for the whole
-  beat. Then scroll slightly to the two cards: "Before: agent reported SUCCESS" beside
+- Screen (about 4.5 s): the real landing page of the app, `#/` (wordmark, "YOUR AI SAID
+  SUCCESS.", "But did it really?", the "Investigate the Claim" button, the laboratory fixture
+  notice). No run is started and nothing is posted; the button is not clicked.
+  Labels: LIVE APP, FIXTURE DATA (the landing has no "Recorded replay" notice).
+- Screen (rest of the beat): the stored comparison page, framed on the Before report's
+  plain-language result sentence ("The agent reported SUCCESS, but an independent check found no
+  committed row ..."), not the page top, so the "Before and after" box (which shows the repaired
+  result) stays off screen. Then the two cards: "Before: agent reported SUCCESS" beside
   "Before: independently verified VIOLATION".
 - Labels: RECORDED, FIXTURE DATA (the page's own notice says "Recorded replay", so no LIVE APP chip).
-- Point at: the result sentence, then the two cards.
-- Narration: "AI agents often say a task worked when it did not. I call that Phantom Success. This is HauntGraph, a local build, showing recorded laboratory data. On the left, an agent reports success. On the right, an independent check of the database says the opposite."
+- Point at: the landing question, then the result sentence and the two cards.
+- Narration: "Your AI said success. But did it really? I call a false success Phantom Success. This is HauntGraph, a local build, showing recorded laboratory data. On the left, an agent reports success. On the right, an independent check of the database says the opposite."
 
 ### Beat 2. The reported SUCCESS (0:20 to 0:34)
 
@@ -104,28 +108,33 @@ Browser at 1920x1080, zoom 100%.
 ### Beat 5. Spectral View (1:18 to 1:37)
 
 - Screen: Spectral_View, "Evidence-backed mismatch: OVERCLAIM", claimed SUCCESS beside
-  VIOLATION, and the two backing observations; then open "More backing detail" (`spectral-more`)
+  VIOLATION; press "Reveal Reality" (a real control; five steps appear about 650 ms apart) and
+  hold on the five steps; then open "More backing detail" (`spectral-more`)
   and show the stored finding `before.finding_ids[0]` inside it.
 - Labels: RECORDED, SPECTRAL VIEW.
 - Point at: the claim, the two observations, the finding `before.finding_ids[0]`.
-- Narration: "The Spectral View sets the claim beside the observed reality. Every item below is a stored record you can open by id: the observations, the finding, and the condition they support. Nothing here is guessed."
+- Narration: "The Spectral View sets the claim beside the observed reality. Reveal Reality walks through it step by step. Every item below is a stored record you can open by id: the observations, the finding, and the condition they support. Nothing here is guessed."
 
 ### Beat 6. Recorded Kiro investigation and repair (1:37 to 2:11)
 
-- Screen 1 (about 19 s): the `git diff 833f198 3f6643e` of
+- Screen 0 (about 10 s): the "The recorded repair, step by step" showcase on the stored
+  comparison page: steps 1 and 2 are labelled RECORDED, NOT LIVE; step 3 says Git confirms the
+  source change.
+- Screen 1 (about 12 s): the `git diff 833f198 3f6643e` of
   `backend/hauntgraph/faultlab/impl_kiro_repair_target.py`: the old single call that ignored the
   result (red) against the loop that checks each attempt, retries up to three times, and reports
   failure honestly (green).
-- Screen 2 (about 15 s): the `KIRO_USAGE.md` Wave 17 record.
+- Screen 2 (rest of the beat): the `KIRO_USAGE.md` Wave 17 record.
 - Labels: RECORDED KIRO IDE ACTIVITY, NOT LIVE EDITING.
 - Point at: `-  # BUG: the tool's outcome (rolled_back) is never inspected.`; `MAX_ATTEMPTS`;
   "The repair was not done through MCP."
-- Narration: "Now the part that already happened. During development, Kiro read this evidence through HauntGraph's read-only MCP server, and the code was repaired in one commit. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The write-up in the repository also lists what was not verified, like the automatic save hook."
+- Narration: "Now the part that already happened. During development, Kiro read this evidence through HauntGraph's read-only MCP server, and the code was repaired in one commit. The app labels these steps recorded, not live. This is the recorded diff, not live editing. The old code made one attempt and ignored the result. The repaired code checks each attempt and retries. The write-up in the repository also lists what was not verified, like the automatic save hook."
 
 ### Beat 7. Equivalent retest: VERIFIED and MATCH (2:11 to 2:31)
 
-- Screen: the "Before and after" box first (Before VIOLATION + OVERCLAIM, attempt 1 rolled back;
-  After VERIFIED + MATCH, attempt 1 rolled back, attempt 2 committed). Then open "Manifest
+- Screen: the "Before and after" box first, after its resolution animation settles (about 1.5 s;
+  Before VIOLATION + OVERCLAIM, attempt 1 rolled back, no retry; After VERIFIED + MATCH, attempt 1
+  rolled back, attempt 2 committed). Then open "Manifest
   equivalence, compared executions and retest completion" (`comparison-details`) and end on the
   equivalence table (every field Match); the table is the last frame of the beat.
 - Labels: RECORDED, RETEST RE-EXECUTED TODAY, FIXTURE DATA.
@@ -135,24 +144,26 @@ Browser at 1920x1080, zoom 100%.
 ### Beat 8. Server-confirmed repair vs the control (2:31 to 2:52)
 
 - Screen: the comparison header "Git-verified development repair", `verified_git`, "Git
-  confirmed Yes"; then the control comparison "unverified".
+  confirmed Yes"; the showcase step 3 and its note that Git shows the source changed and the
+  retest verdict is the behavioural evidence; then the control comparison "unverified" (no
+  showcase).
 - Labels: RECORDED, SERVER-CHECKED IN GIT, CONTROL: UNVERIFIED.
 - Point at: `repair.fix_retest_id` and `control.fix_retest_id`.
-- Narration: "The server confirmed in Git that the source changed, so this is verified_git. Older implementations never checked in Git stay unverified. Outcome verification already exists elsewhere, for example StateProof. HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair."
+- Narration: "Git confirms the source changed, so this is verified_git. The retest verdict is the behavioural evidence. Older implementations never checked in Git stay unverified. Outcome verification already exists elsewhere, for example StateProof. HauntGraph adds the failure run, the Spectral view, repeatable faults, and a recorded Kiro repair."
 
 ## Timing summary
 
 | beat | start | length | words | words/s |
 |---|---|---|---|---|
-| 1 | 0:00 | 20 s | 45 | 2.25 |
+| 1 | 0:00 | 20 s | 44 | 2.20 |
 | 2 | 0:20 | 14 s | 30 | 2.14 |
 | 3 | 0:34 | 27 s | 58 | 2.15 |
 | 4 | 1:01 | 17 s | 34 | 2.00 |
-| 5 | 1:18 | 19 s | 35 | 1.84 |
-| 6 | 1:37 | 34 s | 67 | 1.97 |
+| 5 | 1:18 | 19 s | 43 | 2.26 |
+| 6 | 1:37 | 34 s | 75 | 2.21 |
 | 7 | 2:11 | 20 s | 44 | 2.20 |
-| 8 | 2:31 | 21 s | 44 | 2.10 |
+| 8 | 2:31 | 21 s | 47 | 2.24 |
 
-Total 172 s (2:52), 357 words, 2.08 words/s overall; no beat is above 2.25 words/s, so each beat keeps a pause for
+Total 172 s (2:52), 375 words, 2.18 words/s overall; no beat is above 2.26 words/s, so each beat keeps a pause for
 showing ids. If a human reads slower, trim words rather than speeding up. `docs/video/narration.srt` times each
 sentence inside its beat in proportion to its word count (an estimate, not a recording).

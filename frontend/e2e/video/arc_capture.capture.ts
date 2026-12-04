@@ -79,7 +79,9 @@ async function caption(page: Page, tags: string[], text: string) {
     () => document.getElementById('root') !== null,
   );
   captionChecks.push({ tags, notices });
-  const claimsLive = tags.some((t) => /\bLIVE\b/i.test(t));
+  const claimsLive = tags.some(
+    (t) => /\bLIVE\b/i.test(t) && !/\bNOT LIVE\b/i.test(t),
+  );
   const claimsRecorded = tags.some((t) => /^RECORDED\b/i.test(t));
   if (claimsLive && notices.includes('recorded-replay'))
     throw new Error(
@@ -89,6 +91,21 @@ async function caption(page: Page, tags: string[], text: string) {
     throw new Error(
       `Caption [${tags.join(' | ')}] claims RECORDED but the page shows the "Live run" notice`,
     );
+  const onLanding = isApp && /\/#?\/?$/.test(page.url());
+  if (onLanding) {
+    // Landing: the live app, no run started, lab fixture notice only.
+    if (
+      !notices.includes('laboratory-fixture') ||
+      notices.includes('recorded-replay')
+    )
+      throw new Error(
+        `Landing page notices [${notices.join(',')}] do not match caption [${tags.join(' | ')}]`,
+      );
+    if (!tags.includes('LIVE APP') || !tags.includes(FIXTURE))
+      throw new Error(
+        `Landing caption must carry LIVE APP and ${FIXTURE}; got [${tags.join(' | ')}]`,
+      );
+  }
   if (
     isApp &&
     page.url().includes('#/compare/') &&
@@ -438,32 +455,59 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     });
   }
 
-  // Load the page before the clock of beat 1 starts, so beat 1 opens on content.
-  await page.goto(comparePath);
-  await expect(page.getByTestId('compare-stored')).toBeVisible();
-  await expect(before()).toBeVisible();
-  await expect(after()).toBeVisible();
-  await graphSettled(before());
-  await graphSettled(after());
-  await expect(before().getByTestId('reported-status')).toContainText(
-    /success/i,
-  );
-  await expect(before().getByTestId('current-verdict')).toContainText(
-    'VIOLATION',
-  );
-  await expect(before().getByTestId('origin-badge')).toHaveText('RECORDED');
-  // Route changes leave a keyboard focus ring on the heading; clear it for the recording.
-  await page.evaluate(() =>
-    (document.activeElement as HTMLElement | null)?.blur(),
-  );
+  const blur = () =>
+    page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const summary = () => before().getByTestId('result-summary').first();
   const baSummary = () => page.getByTestId('before-after-summary');
-  // Beat 1 opens on the plain-language sentence, not the page top, so the
-  // Before/After box (which spoils the repair) stays off screen.
+  // Open on the real landing page (no run, no POST), before the beat clock starts.
+  await page.goto('/#/');
+  await expect(page.getByTestId('landing')).toBeVisible();
+  await expect(page.getByTestId('run-buggy')).toHaveText(
+    'Investigate the Claim',
+  );
+  await blur();
   await scrollToTop(page, 10);
-  await focus(page, summary(), 10, 20);
 
   await beat(1, 'phantom-success', 20, async (still) => {
+    await caption(
+      page,
+      ['LIVE APP', FIXTURE],
+      'The app landing page. No run has been started.',
+    );
+    await expect(
+      page.locator('aside.hg-notice[data-kind="recorded-replay"]'),
+    ).toHaveCount(0);
+    await assertInFrame(
+      page,
+      page.getByRole('heading', { name: 'HauntGraph' }),
+    );
+    await assertInFrame(page, page.locator('.landing__shout'));
+    await assertInFrame(page, page.locator('.landing__ask'));
+    await assertInFrame(page, page.getByTestId('run-buggy'));
+    await assertInFrame(
+      page,
+      page.locator('aside.hg-notice[data-kind="laboratory-fixture"]'),
+    );
+    await sleep(page, 1200);
+    await page.screenshot({ path: join(outDir, 'beat-1a-landing.png') });
+    await sleep(page, 3300);
+    // Stored comparison: the contradiction (no CTA click, so no live run is implied).
+    await page.goto(comparePath);
+    await expect(page.getByTestId('compare-stored')).toBeVisible();
+    await expect(before()).toBeVisible();
+    await expect(after()).toBeVisible();
+    await graphSettled(before());
+    await graphSettled(after());
+    await expect(before().getByTestId('reported-status')).toContainText(
+      /success/i,
+    );
+    await expect(before().getByTestId('current-verdict')).toContainText(
+      'VIOLATION',
+    );
+    await expect(before().getByTestId('origin-badge')).toHaveText('RECORDED');
+    await blur();
+    await scrollToTop(page, 10);
+    await focus(page, summary(), 10, 20);
     await caption(
       page,
       ['RECORDED', FIXTURE],
@@ -473,12 +517,12 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await assertNotInViewport(page, baSummary());
     await sleep(page, 1500);
     await still();
-    await sleep(page, 6000);
+    await sleep(page, 3500);
     await focus(page, before().getByTestId('reported-status'), 1500);
     await assertInFrame(page, before().getByTestId('reported-status'));
     await assertInFrame(page, before().getByTestId('current-verdict'));
     await assertNotInViewport(page, baSummary());
-    await sleep(page, 2500);
+    await sleep(page, 2000);
   });
 
   await beat(2, 'reported-success', 14, async (still) => {
@@ -559,7 +603,20 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await assertInFrame(page, spectral.getByTestId('spectral-claimed'));
     await sleep(page, 1000);
     await still();
-    await sleep(page, 5000);
+    await sleep(page, 1000);
+    // Real Reveal Reality control: five steps appear, one about every 650 ms.
+    const reveal = spectral.getByTestId('reveal-reality');
+    await assertInFrame(page, reveal.getByTestId('reveal-reality-button'));
+    await reveal.getByTestId('reveal-reality-button').click();
+    await expect(reveal).toHaveAttribute('data-complete', 'true', {
+      timeout: 15_000,
+    });
+    const steps = reveal.getByTestId('reveal-steps').locator('li');
+    await expect(steps).toHaveCount(5);
+    await focus(page, reveal, 1000, 150);
+    await assertInFrame(page, steps.last());
+    await page.screenshot({ path: join(outDir, 'beat-5b-reveal-steps.png') });
+    await sleep(page, 3500);
     // The finding is inside the closed "More backing detail" disclosure.
     const more = spectral.getByTestId('spectral-more');
     const finding = more
@@ -570,11 +627,36 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await openDisclosure(more, finding);
     await focus(page, finding, 1500);
     await assertInFrame(page, finding);
-    await sleep(page, 3000);
+    await sleep(page, 2500);
   });
 
   await beat(6, 'recorded-kiro-repair', 34, async (still) => {
-    // RECORDED Kiro episode: the stored commit diff, then the written record.
+    // RECORDED Kiro episode: the repair showcase (stored comparison page), the
+    // stored commit diff, then the written record.
+    const showcase = page.getByTestId('repair-showcase');
+    await caption(
+      page,
+      ['RECORDED KIRO IDE ACTIVITY', 'NOT LIVE EDITING'],
+      'Recorded repair steps from storage. Nothing here edits code.',
+    );
+    await expect(showcase).toHaveAttribute('data-documented-case', 'true');
+    await focus(page, showcase, 1500, 80);
+    await assertInFrame(page, page.getByTestId('showcase-step-investigate'));
+    await expect(page.getByTestId('showcase-step-investigate')).toContainText(
+      'RECORDED, NOT LIVE',
+    );
+    await expect(page.getByTestId('showcase-step-repair')).toContainText(
+      'RECORDED, NOT LIVE',
+    );
+    await assertInFrame(page, page.getByTestId('showcase-step-repair'));
+    await sleep(page, 3500);
+    await page.screenshot({ path: join(outDir, 'beat-6a-showcase.png') });
+    await focus(page, page.getByTestId('showcase-step-git'), 1500, 200);
+    await assertInFrame(page, page.getByTestId('showcase-step-git'));
+    await expect(page.getByTestId('showcase-step-git')).toContainText(
+      /Git change:\s*yes/i,
+    );
+    await sleep(page, 3500);
     await page.setContent(diffHtml());
     await page.evaluate(() => window.scrollTo(0, 0));
     await caption(
@@ -582,9 +664,9 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       ['RECORDED KIRO IDE ACTIVITY', 'NOT LIVE EDITING'],
       `Commit ${arc.commits.before.slice(0, 7)} to ${arc.commits.repair.slice(0, 7)}`,
     );
-    await sleep(page, 2000);
+    await sleep(page, 1500);
     await still();
-    await sleep(page, 6000);
+    await sleep(page, 3000);
     await page.evaluate(
       async ({ ms, reduced }) => {
         const max = document.documentElement.scrollHeight - innerHeight;
@@ -600,9 +682,9 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
           requestAnimationFrame(step);
         });
       },
-      { ms: 8000 * speed, reduced },
+      { ms: 6000 * speed, reduced },
     );
-    await sleep(page, 2000);
+    await sleep(page, 1500);
     await page.setContent(recordHtml());
     await page.evaluate(() => window.scrollTo(0, 0));
     await caption(
@@ -640,11 +722,15 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
     await expect(ba).toContainText(/violation.*overclaim/i);
     await expect(ba).toContainText(/verified.*match/i);
     await expect(ba).toContainText(/attempt 2 committed/i);
+    // The resolution animation starts ~1.4 s after mount; let it settle first.
+    await expect(ba).toHaveAttribute('data-resolution', 'exposed-verified');
     await focus(page, ba, 1500);
+    await sleep(page, 1600);
     await assertInFrame(page, ba);
+    await assertInFrame(page, ba.getByTestId('ba-attempts').first());
     await sleep(page, 800);
     await still();
-    await sleep(page, 6500);
+    await sleep(page, 5000);
     // The equivalence table sits in the closed comparison details; it is the final frame.
     const table = page.getByTestId('equivalence-table').first();
     await openDisclosure(page.getByTestId('comparison-details'), table);
@@ -663,13 +749,25 @@ test('paced silent capture of the three-minute arc (storyboard beats 1-8)', asyn
       'verified_git',
     );
     await focus(page, view.getByTestId('fix-case-heading'), 1500);
+    await assertInFrame(page, view.getByTestId('fix-case-heading'));
     await sleep(page, 800);
     await still();
-    await sleep(page, 4000);
+    await sleep(page, 2000);
+    // Git confirms the source change; the retest verdict is the behavioural evidence.
+    const gitStep = page.getByTestId('showcase-step-git');
+    await focus(page, page.getByTestId('repair-showcase'), 1500, 80);
+    await focus(page, gitStep, 1200, 200);
+    await assertInFrame(page, gitStep);
+    await assertInFrame(page, page.getByTestId('showcase-step-git'));
+    await sleep(page, 2500);
+    await focus(page, page.getByTestId('showcase-distinction'), 1200, 400);
+    await assertInFrame(page, page.getByTestId('showcase-distinction'));
+    await sleep(page, 2500);
     await page.goto(`/#/compare/${arc.control.fix_retest_id}`);
     await expect(page.getByTestId('fix-evidence-status')).toHaveText(
       'unverified',
     );
+    await expect(page.getByTestId('repair-showcase')).toHaveCount(0);
     await caption(
       page,
       ['RECORDED', 'CONTROL: UNVERIFIED'],
