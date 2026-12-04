@@ -69,9 +69,11 @@ export default function CompareStored({
           A stored before and after comparison, opened by id.
         </p>
       </header>
-      <LabNotice kind="recorded-replay">
-        This view only reads stored records. No scenario is run and no
-        comparison is created.
+      <LabNotice
+        kind="recorded-replay"
+        detail="This view only reads stored records. No scenario is run and no comparison is created."
+      >
+        Stored records only. Nothing is running.
       </LabNotice>
       <p className="inv-meta">
         <a className="app-link" href="#/">

@@ -211,3 +211,28 @@ runs 9,105 -> 9,330px; 375 both runs 13,876 -> 13,426px; 375 stored 15,179 -> 14
 - Investigation progress: five stages derived only from query data plus one real interaction (see `src/investigation/progress.ts`). Drawn inside the first report, under the claim and verdict panels, so the 1440x900 first-screen result test still holds.
 - Reveal Reality inside the Spectral_View, Evidence Trail above it, and a recorded repair showcase on stored Git-verified comparisons. The Kiro steps appear only when the API's before change_reference starts with the documented commit 833f198; they are labelled RECORDED, NOT LIVE.
 - The main page cannot discover a stored comparison id from the API, so the showcase is only on `#/compare/<id>`.
+## Phase 2 and 3 additions (P1, P2), 2026-12-04
+### Element to state table
+| Element | State it binds to | Stored source |
+|---|---|---|
+| `.ba[data-resolution='exposed-verified']` resolution | before VIOLATION/OVERCLAIM, after VERIFIED/MATCH | `/verdict` of both runs, `/fix-retest` equivalence |
+| `.ba__attempt` chips | tool outcome per attempt | `/evidence` tool_invocations |
+| `.ba__prov` (fix_case, fix_evidence_status, git_confirmed, equivalence) | stored comparison fields, labelled by `presentFix` | `/fix-retest/{id}` |
+| `.hg-notice__more` "Full notice" | fixture / recorded identity stays visible, long text one action away | `fixture_notice`, `d.is_fixture` |
+| `.rs__more` "Facts behind this result" | verdict sentence and facts folded; headline, state message, alignment and Phantom lines stay visible | `/verdict`, `/evidence` |
+| `.spx__scan` scanlines | Spectral_View lens is open | alignment |
+| `.hg-mote` | none (atmosphere) | none |
+| `.hg-path-edge` | edge is in the key evidence path | `/graph` edges |
+### Defects found and fixed
+| # | Defect | Fix |
+|---|---|---|
+| P1 | Compact notice with its own summary line made pages taller, not shorter | Summary sits on the same row as the notice text |
+| P2 | Provenance disclosure box was 70 px tall when closed | Smaller summary padding |
+| P3 | Theme-off kept the verified-side glow (selector specificity) | Raised the theme-off selector |
+| P4 | My idle-animation assertion counted the existing state effects as new | The test compares against the known effect names and counts motes separately |
+### Consolidation limits
+Existing tests require the headline, state message, alignment and Phantom lines to be visible in the
+first 1440x900 and 375x812 viewports, and the graph, timeline and spectral records to be in the page.
+Only the verdict sentence and the facts list were folded. Page heights changed by less than 2 percent;
+the new attempt chips offset what the folds saved. Nothing was removed: every record id is reachable
+(tested by `phase2_cinematic.spec.ts`).

@@ -1,4 +1,10 @@
-import { useId, useMemo, useState, type KeyboardEvent } from 'react';
+import {
+  useId,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
 import {
   Background,
   Controls,
@@ -232,10 +238,20 @@ export default function EvidenceGraph({
       return n ? `${KIND_LABEL[n.kind] ?? n.kind} ${n.label}` : id;
     };
   }, [full.nodes]);
+  // Evidence-path illumination: the edges /graph returned between the key
+  // evidence nodes (deriveKeyPath keeps no other edge). Presentation only:
+  // nothing is drawn that the API did not return.
+  const pathIndex = useMemo(
+    () => new Map((keyPath?.graph.edges ?? []).map((e, i) => [e.id, i])),
+    [keyPath],
+  );
   const edges = useMemo<Edge[]>(
     () =>
       graph.edges.map((e) => ({
         id: e.id,
+        style: pathIndex.has(e.id)
+          ? ({ '--hg-path-i': pathIndex.get(e.id) } as CSSProperties)
+          : undefined,
         source: e.source,
         target: e.target,
         label: e.relation,
@@ -245,6 +261,7 @@ export default function EvidenceGraph({
         // the edge set itself is exactly what the API returned.
         className:
           [
+            pathIndex.has(e.id) ? 'hg-path-edge' : '',
             highlight?.edges.has(e.id) ? 'spx-edge-hl' : '',
             selectedId && (e.source === selectedId || e.target === selectedId)
               ? 'inv-edge-sel'
@@ -254,7 +271,7 @@ export default function EvidenceGraph({
             .join(' ') || undefined,
         ariaLabel: `${labelOf(e.source)} ${e.relation} ${labelOf(e.target)} (${e.basis_detail})`,
       })),
-    [graph.edges, labelOf, highlight, selectedId],
+    [graph.edges, labelOf, highlight, selectedId, pathIndex],
   );
   /** Enter or Space on a focused node inspects it, like a click. */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -360,9 +377,10 @@ export default function EvidenceGraph({
         <p className="inv-subhead">Relationships</p>
         <ul className="inv-list" aria-label="Graph relationships">
           {full.edges.map((e) => (
-            <li key={e.id}>
+            <li key={e.id} data-path-edge={pathIndex.has(e.id) || undefined}>
               {labelOf(e.source)} <strong>{e.relation}</strong>{' '}
               {labelOf(e.target)} (<span>{e.basis_detail}</span>)
+              {pathIndex.has(e.id) ? ' on the key evidence path' : ''}
             </li>
           ))}
         </ul>

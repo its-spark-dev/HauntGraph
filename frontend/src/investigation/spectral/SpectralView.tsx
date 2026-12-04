@@ -436,6 +436,7 @@ export function SpectralView({
       aria-label={regionName}
       style={style}
     >
+      <span className="spx__scan" aria-hidden="true" />
       <header className="spx__head">
         <h3 id={headingId} className="spx__title">
           <ForensicLens size={22} />

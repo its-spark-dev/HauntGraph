@@ -168,3 +168,21 @@ decorative colour on an element that is not bound to a state. Copy never
 hardcodes a result and never replaces an exact term (SUCCESS, VERIFIED,
 VIOLATION, PENDING, INCONCLUSIVE, MATCH, OVERCLAIM, UNDERCLAIM,
 NOT_ASSESSABLE, verified_git, unverified, LIVE, RECORDED, FIXTURE).
+## 12. Phase 2 and 3 effects (P1, P2): state binding, reduced motion, theme-off
+Every effect below is decoration bound to a state that the API returned. Meaning stays in text, glyph
+and line style. Under `prefers-reduced-motion` or `data-motion="reduced"` the global rule removes all
+animation, so each element shows its final state at once. `?halloween=off` removes the decoration.
+| Effect | Bound to | Motion | Reduced motion | Theme-off |
+|---|---|---|---|---|
+| Before/after resolution (`.ba[data-resolution]`: interference band, beam, verified seal bar, commit chip) | Only when the stored before run is VIOLATION/OVERCLAIM and the after run is VERIFIED/MATCH (and equivalence is not false). The block mounts only after all four queries have data. | 400-900 ms, transform and opacity of decoration only, once | Final state, no motion | Bands, beam and seal hidden; glow removed |
+| Attempt chips (`.ba__attempt`) | Real tool invocations (attempt number, outcome); dashed for rolled back or failed, solid for committed | none | same | kept (they are content) |
+| Progress stage pop (`.ip__mark`) | A stage becoming `done` | 360 ms scale, once | none | none |
+| Reveal completion sweep (`.rr[data-complete]::after`) | Reveal Reality completed | 700 ms scaleX, once | static line | hidden |
+| One selection treatment | Selected record id: focus-ring bar on timeline row, trail record, backing record, graph node | none | same | kept |
+| Scanlines (`.spx__scan`) | The Spectral_View lens, any presentation | none (static) | same | hidden |
+| Motes (`.hg-mote`, 10) | Atmosphere only (not state) | transform drift 46-70 s, constant opacity 0.28 | hidden | not rendered, hidden by CSS |
+| Evidence-path illumination (`.hg-path-edge`) | Edges `/graph` returned between the key evidence nodes (`keyPath.ts`) | stroke-opacity 0.25 to 1 over 1.2 s, in /graph order, once | static highlight | stroke reset |
+| Surface depth and light cone | Tier: run article, showcase, before/after (tier 1); Spectral_View (signature); contradiction banner and verified side get the strongest emphasis | none | same | removed |
+Rules kept: scanlines sit behind content (`z-index: -1` in an isolated `.spx`), never over text. Motes
+are in the aria-hidden, pointer-events-none atmosphere layer, hidden below 720 px. No canvas, no
+requestAnimationFrame loop, no filter or blur, no flashing. Positions are a fixed table (no random).

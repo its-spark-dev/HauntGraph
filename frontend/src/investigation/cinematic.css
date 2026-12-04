@@ -401,3 +401,318 @@
   border-radius: var(--hg-radius-md);
   font-weight: 600;
 }
+/* ===== Phase 2 (P1): resolution, microinteractions ====================== */
+/* Before/after resolution. The base styles ARE the final state, so reduced
+   motion (animation: none) and a theme-off page show the resolved result at
+   once. Only decoration (.ba__ghost, .ba__seal, the beam line) is animated,
+   by transform and opacity; no text is animated. The element mounts only
+   after all four queries have data, so the motion can never precede data. */
+.ba__side {
+  position: relative;
+}
+.ba__attempts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hg-space-1);
+}
+.ba__attempt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-1);
+  padding: 2px var(--hg-space-2);
+  border: 1px solid var(--hg-color-border-strong);
+  border-radius: var(--hg-radius-pill);
+  font-size: var(--hg-type-label-size);
+  font-weight: 700;
+}
+.ba__attempt[data-outcome='rolled_back'],
+.ba__attempt[data-outcome='failed'] {
+  border-style: dashed;
+  border-color: var(--hg-color-verdict-violation-fg);
+}
+.ba__attempt[data-outcome='committed'] {
+  border-color: var(--hg-color-verdict-verified-fg);
+}
+.ba__attempt--none {
+  border-style: dotted;
+  color: var(--hg-color-text-secondary);
+}
+/* Interference band (before) and verified seal bar (after): decoration. */
+.ba__ghost,
+.ba__seal {
+  position: absolute;
+  pointer-events: none;
+  top: var(--hg-space-2);
+  bottom: var(--hg-space-2);
+  right: var(--hg-space-2);
+  width: 0.75rem;
+  border-radius: var(--hg-radius-sm);
+}
+.ba__ghost {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--hg-color-verdict-violation-fg) 0 2px,
+    transparent 2px 6px
+  );
+  opacity: 0.45;
+}
+.ba__seal {
+  background: var(--hg-color-verdict-verified-fg);
+  opacity: 0.55;
+}
+.ba__beam {
+  position: relative;
+}
+.ba[data-resolution='exposed-verified'] .ba__beam::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--hg-color-verdict-violation-fg),
+    var(--hg-color-verdict-verified-fg)
+  );
+  transform-origin: left center;
+}
+.ba[data-resolution='exposed-verified'] .ba__ghost {
+  animation: ba-interfere 520ms steps(3, end) 1 both;
+}
+.ba[data-resolution='exposed-verified'] .ba__beam::after {
+  animation: ba-beam 520ms ease-out 480ms 1 both;
+}
+.ba[data-resolution='exposed-verified'] .ba__seal {
+  animation: ba-seal 420ms ease-out 900ms 1 both;
+}
+.ba[data-resolution='exposed-verified']
+  .ba__side[data-phase='after']
+  .ba__attempt[data-outcome='committed'] {
+  animation: ba-commit 360ms ease-out 1000ms 1 both;
+}
+@keyframes ba-interfere {
+  0% {
+    transform: translateX(-3px);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateX(3px);
+    opacity: 0.6;
+  }
+  100% {
+    transform: none;
+    opacity: 0.45;
+  }
+}
+@keyframes ba-beam {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ba-seal {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 0.55;
+  }
+}
+@keyframes ba-commit {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: none;
+  }
+}
+.ba__prov {
+  margin: 0;
+}
+.ba__provlist {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--hg-space-1) var(--hg-space-3);
+  margin: 0;
+}
+.ba__provlist dt {
+  font-weight: 700;
+}
+.ba__provlist dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Investigation progress: a stage that becomes done pops its mark once. */
+.ip__stage[data-state='done'] .ip__mark {
+  animation: ip-done 360ms ease-out 1 both;
+}
+@keyframes ip-done {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+/* Reveal Reality: when the reveal completes a thin trace sweeps once. */
+.rr {
+  position: relative;
+}
+.rr[data-complete='true']::after {
+  content: '';
+  position: absolute;
+  left: var(--hg-space-3);
+  right: var(--hg-space-3);
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--hg-s-fg, var(--hg-color-spectral-ghost-border)),
+    transparent
+  );
+  transform-origin: left center;
+  animation: rr-sweep 700ms ease-out 1 both;
+  pointer-events: none;
+}
+@keyframes rr-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+/* One selection treatment on every surface: the focus-ring colour as a left
+   bar (timeline rows, trail records, backing records, graph node outline). */
+.et__records .inv-button[aria-pressed='true'] {
+  background: var(--hg-color-surface-overlay);
+  box-shadow: inset 4px 0 0 var(--hg-color-focus-ring);
+}
+.et__step:has([aria-pressed='true']) {
+  border-color: var(--hg-color-focus-ring);
+}
+/* Hover and keyboard-focus feedback: transform and shadow only, no reflow. */
+.inv-runbar--landing .inv-button--primary,
+.et__step {
+  transition:
+    transform var(--hg-motion-base) ease,
+    box-shadow var(--hg-motion-base) ease,
+    border-color var(--hg-motion-fast) ease;
+}
+.inv-runbar--landing .inv-button--primary:hover,
+.inv-runbar--landing .inv-button--primary:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 0 18px
+    color-mix(in srgb, var(--hg-color-spectral-glow) 70%, transparent);
+}
+.et__step:hover,
+.et__step:focus-within {
+  border-color: var(--hg-color-spectral-ghost-border);
+  box-shadow: 0 0 14px
+    color-mix(in srgb, var(--hg-color-spectral-glow) 35%, transparent);
+}
+[data-halloween='off'] .ba__ghost,
+[data-halloween='off'] .ba__seal,
+[data-halloween='off'] .ba__beam::after,
+[data-halloween='off'] .rr::after {
+  display: none;
+}
+[data-halloween='off'] .ba__attempt,
+[data-halloween='off'] .ip__mark,
+[data-halloween='off'] .ip__stage,
+[data-halloween='off'] .inv-runbar--landing .inv-button--primary,
+[data-halloween='off'] .et__step {
+  animation: none;
+  transform: none;
+  box-shadow: none;
+}
+.ba__side {
+  padding-right: calc(var(--hg-space-4) + 1.25rem);
+}
+[data-halloween='off'] .ba__side {
+  padding-right: var(--hg-space-4);
+}
+.rs__more > summary {
+  min-height: 2rem;
+  padding: var(--hg-space-1) var(--hg-space-3);
+  font-size: var(--hg-type-label-size);
+}
+.rs__more .inv-disclosure__body {
+  padding: var(--hg-space-2) var(--hg-space-3);
+}
+.ba__prov > summary {
+  min-height: 2rem;
+  padding: var(--hg-space-1) var(--hg-space-3);
+}
+/* The verified resolution is the strongest moment of the page. */
+.ba[data-resolution='exposed-verified'] .ba__side[data-phase='after'] {
+  box-shadow: 0 0 28px
+    color-mix(in srgb, var(--hg-color-verdict-verified-fg) 28%, transparent);
+}
+[data-halloween='off'] .ba[data-resolution] .ba__side[data-phase='after'] {
+  box-shadow: none;
+}
+/* Phase 3 (P2): depth by surface tier. Tier 1 (run articles, repair
+   showcase, before/after) gets an inner top highlight and a deep layered
+   shadow; the central contradiction and the verified resolution keep the
+   strongest emphasis (spectral banner, .rr interference, verified side). */
+.inv-run,
+.ba,
+.rsc {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    var(--hg-elevation-raised),
+    0 16px 36px rgba(0, 0, 0, 0.3);
+}
+.rr[data-emphasis='interference'] {
+  box-shadow: inset 0 0 28px
+    color-mix(in srgb, var(--hg-color-alignment-overclaim-fg) 14%, transparent);
+}
+.et__step {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+[data-halloween='off'] .inv-run,
+[data-halloween='off'] .ba,
+[data-halloween='off'] .rsc,
+[data-halloween='off'] .rr,
+[data-halloween='off'] .et__step {
+  box-shadow: none;
+}
+/* Evidence-path illumination: the edges the API returned between the key
+   evidence nodes brighten once, in /graph order (--hg-path-i is the edge's
+   index). Static highlight when motion is reduced; removed by theme-off. */
+.react-flow__edge.hg-path-edge:not(.spx-edge-hl):not(.inv-edge-sel)
+  .react-flow__edge-path {
+  stroke: var(--hg-color-spectral-ghost-border);
+  stroke-width: 2.5;
+}
+.react-flow__edge.hg-path-edge .react-flow__edge-path {
+  animation: hg-path-glow 1200ms ease-out calc(var(--hg-path-i, 0) * 160ms) 1
+    both;
+}
+@keyframes hg-path-glow {
+  from {
+    stroke-opacity: 0.25;
+  }
+  to {
+    stroke-opacity: 1;
+  }
+}
+[data-halloween='off'] .react-flow__edge.hg-path-edge .react-flow__edge-path {
+  animation: none;
+}
+[data-halloween='off']
+  .react-flow__edge.hg-path-edge:not(.spx-edge-hl):not(.inv-edge-sel)
+  .react-flow__edge-path {
+  stroke: var(--xy-edge-stroke, #b1b1b7);
+  stroke-width: 1;
+}

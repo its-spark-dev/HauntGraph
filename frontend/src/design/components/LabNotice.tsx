@@ -41,6 +41,13 @@ export interface LabNoticeProps {
   kind: LabNoticeKind;
   /** Replaces the default explanatory sentence. */
   children?: ReactNode;
+  /**
+   * Optional full notice. When given, `children` is the short persistent
+   * line and the full text sits one action away in a native disclosure, so
+   * the fixture/live/recorded identity stays visible but the long wording
+   * does not repeat on every run.
+   */
+  detail?: ReactNode;
   className?: string;
 }
 
@@ -48,7 +55,12 @@ export interface LabNoticeProps {
  * Banner for labelling where data comes from (fixture vs live vs recorded,
  * accelerated lab time). Text label and glyph are always shown.
  */
-export function LabNotice({ kind, children, className }: LabNoticeProps) {
+export function LabNotice({
+  kind,
+  children,
+  detail,
+  className,
+}: LabNoticeProps) {
   const copy = COPY[kind];
   return (
     <aside
@@ -58,10 +70,18 @@ export function LabNotice({ kind, children, className }: LabNoticeProps) {
       data-kind={kind}
     >
       <GlyphSvg spec={copy.glyph} decorative size={20} />
-      <p className="hg-notice__text">
-        <strong className="hg-notice__label">{copy.label}.</strong>{' '}
-        {children ?? copy.detail}
-      </p>
+      <div className="hg-notice__body">
+        <p className="hg-notice__text">
+          <strong className="hg-notice__label">{copy.label}.</strong>{' '}
+          {children ?? copy.detail}
+        </p>
+        {detail ? (
+          <details className="hg-notice__more" data-testid="notice-full">
+            <summary>Full notice</summary>
+            <p className="hg-notice__text">{detail}</p>
+          </details>
+        ) : null}
+      </div>
     </aside>
   );
 }

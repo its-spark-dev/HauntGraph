@@ -131,3 +131,10 @@ The Run and Compare buttons use `aria-disabled` while a request is pending
 - The `Retry` button in an error notice is removed when the retry starts, so focus falls to the page until the result appears; the result is announced.
 - React Flow's own controls (zoom buttons) are reachable but are not part of the evidence walk.
 - Colour contrast is computed by a test script (`accessibility.spec.ts`) with worst-case gradient stops; it does not cover images or states not rendered by the real Fault_Lab scenarios.
+## Phase 2 and 3 additions
+Decorative layers (`.hg-atmosphere` and its motes, `.spx__scan`, `.ba__ghost`, `.ba__seal`, attempt chips)
+are `aria-hidden`; attempt chips repeat words that a screen-reader-only line already states. Scanlines lie
+behind content, so computed contrast is unchanged. Reduced motion removes all animation and hides motes.
+The disclosures added (Full notice, Facts behind this result, Equivalence and fix provenance) are native
+`<details>`, keyboard operable, with a summary of at least 24 px. axe (WCAG 2 A/AA) is run on the
+two-run page in `e2e/phase2_cinematic.spec.ts` and on every existing accessibility spec.

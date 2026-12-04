@@ -457,6 +457,25 @@ a {
   font-size: 0.9375rem;
 }
 
+.hg-notice__body {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--hg-space-3);
+}
+.hg-notice__more[open] {
+  flex-basis: 100%;
+}
+.hg-notice__more > summary {
+  cursor: pointer;
+  font-size: var(--hg-type-label-size);
+  color: var(--hg-color-text-secondary);
+  min-height: 1.5rem;
+}
+.hg-notice__more[open] > summary {
+  margin-bottom: var(--hg-space-1);
+}
 .hg-notice[data-kind='recorded-replay'] {
   border-left-style: dashed;
 }
@@ -1000,4 +1019,64 @@ body[data-halloween='off'] {
 
 html:has(body[data-halloween='off']) {
   background: var(--hg-color-surface-base);
+}
+/* 9. Phase 3 (P2) atmosphere: motes, light cone ----------------------------
+ * Ten deterministic motes drift by transform only (compositor, no layout, no
+ * paint). Opacity is constant (no flashing). They sit in the aria-hidden,
+ * pointer-events:none atmosphere layer behind all content. Hidden on small
+ * screens, under reduced motion and under theme-off; no canvas, no rAF.
+ */
+.hg-mote {
+  position: absolute;
+  left: var(--mx);
+  top: var(--my);
+  width: var(--ms);
+  height: var(--ms);
+  border-radius: 50%;
+  background: var(--hg-color-spectral-ghost-border);
+  opacity: 0.28;
+  animation: hg-mote-drift var(--md) ease-in-out var(--mt) infinite alternate;
+  will-change: transform;
+}
+@keyframes hg-mote-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(2.5rem, -4.5rem, 0);
+  }
+}
+@media (max-width: 719px) {
+  .hg-mote {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hg-mote {
+    display: none;
+  }
+}
+[data-motion='reduced'] .hg-mote,
+[data-halloween='off'] .hg-mote {
+  display: none;
+}
+/* Light cone: a soft high light behind the page head, under the vignette. */
+.hg-atmosphere {
+  background:
+    radial-gradient(
+      38rem 18rem at 50% -4%,
+      color-mix(in srgb, var(--hg-color-spectral-haze) 80%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      64rem 34rem at 10% -12%,
+      var(--hg-color-spectral-haze),
+      transparent 70%
+    ),
+    radial-gradient(
+      52rem 40rem at 108% 104%,
+      var(--hg-color-spectral-deep),
+      transparent 70%
+    ),
+    radial-gradient(130% 100% at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.55));
 }

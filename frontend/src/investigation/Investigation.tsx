@@ -228,10 +228,19 @@ export default function Investigation() {
           />
         ) : null}
       </section>
-      <LabNotice kind="laboratory-fixture">
-        Every run here comes from the Fault_Lab&apos;s phantom_success scenario.
-        It is fixture data, not a real-world observation.
-      </LabNotice>
+      {buggyId ? (
+        <LabNotice
+          kind="laboratory-fixture"
+          detail="Every run here comes from the Fault_Lab's phantom_success scenario. It is fixture data, not a real-world observation."
+        >
+          Every run here is fixture data.
+        </LabNotice>
+      ) : (
+        <LabNotice kind="laboratory-fixture">
+          Every run here comes from the Fault_Lab&apos;s phantom_success
+          scenario. It is fixture data, not a real-world observation.
+        </LabNotice>
+      )}
       {buggyId ? null : (
         <InvestigationProgress
           source="session"

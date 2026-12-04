@@ -284,9 +284,14 @@ export function FixRetestView({
       data-fix-kind={fix.kind}
     >
       {r.before.is_fixture || r.after.is_fixture ? (
-        <LabNotice kind="laboratory-fixture">
-          {r.fixture_notice ??
-            'Both runs come from a fixed laboratory scenario, not production traffic.'}
+        <LabNotice
+          kind="laboratory-fixture"
+          detail={
+            r.fixture_notice ??
+            'Both runs come from a fixed laboratory scenario, not production traffic.'
+          }
+        >
+          Both runs are fixture data.
         </LabNotice>
       ) : null}
       <p className="inv-badges">

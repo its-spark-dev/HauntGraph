@@ -450,3 +450,47 @@
 [data-halloween='off'] .spx__lens {
   animation: none;
 }
+/* Phase 3 (P2): scanlines and surface depth. -------------------------------
+   The scan layer is a real aria-hidden span BEHIND the content (z-index -1
+   inside the isolated .spx), so it never lies over text or controls. It is
+   static: no animation. Strongest at the top edge, fading out. */
+.spx {
+  position: relative;
+  isolation: isolate;
+}
+.spx__scan {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--hg-color-spectral-ghost-border) 9%, transparent) 0
+      1px,
+    transparent 1px 4px
+  );
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%);
+  mask-image: linear-gradient(180deg, #000, transparent 70%);
+}
+.spx {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    var(--hg-elevation-raised),
+    0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.spx[data-presentation='mismatch'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 36px
+      color-mix(in srgb, var(--hg-s-fg, transparent) 10%, transparent),
+    var(--hg-elevation-raised),
+    0 18px 40px rgba(0, 0, 0, 0.35);
+}
+[data-halloween='off'] .spx__scan {
+  display: none;
+}
+[data-halloween='off'] .spx,
+[data-halloween='off'] .spx[data-presentation='mismatch'] {
+  box-shadow: none;
+}

@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { asAlignment, asVerdict } from '../api/guards';
 import type { EvidenceView, GraphView, VerdictView } from '../api/types';
 import { AlignmentBadge } from '../design';
+import { Disclosure } from './Disclosure';
 import { explainResult, stateMessages } from './humanize';
 
 /**
@@ -65,17 +66,25 @@ export function ResultSummary({
           {x.phantomLine}
         </p>
       ) : null}
-      {x.verdictLine ? (
-        <p className="rs__line" data-testid="verdict-plain">
-          {x.verdictLine}
-        </p>
-      ) : null}
-      {x.facts.length > 0 ? (
-        <ul className="rs__facts" data-testid="result-facts">
-          {x.facts.map((f) => (
-            <li key={f}>{f}</li>
-          ))}
-        </ul>
+      {x.verdictLine || x.facts.length > 0 ? (
+        <Disclosure
+          testId="result-more"
+          className="rs__more"
+          summary="Facts behind this result"
+        >
+          {x.verdictLine ? (
+            <p className="rs__line" data-testid="verdict-plain">
+              {x.verdictLine}
+            </p>
+          ) : null}
+          {x.facts.length > 0 ? (
+            <ul className="rs__facts" data-testid="result-facts">
+              {x.facts.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          ) : null}
+        </Disclosure>
       ) : null}
     </section>
   );
