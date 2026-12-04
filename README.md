@@ -20,7 +20,7 @@
 
 - **Narrated demo video:** [youtu.be/H2okdHyFuZE](https://youtu.be/H2okdHyFuZE). It is a recording of the local build, not the live app.
 - **Release:** [v1.0.0](https://github.com/its-spark-dev/HauntGraph/releases/tag/v1.0.0). This is a source release. There is no prebuilt executable and no hosted app.
-- **Status:** there is no public hosted deployment. Public deployment is on hold (see [`SUBMISSION/deployment-target.md`](./SUBMISSION/deployment-target.md)). Run the local build, as described in [Quick Start](#quick-start).
+- **Status:** there is no public hosted deployment. Public deployment is on hold (see [`docs/deployment-readiness.md`](./docs/deployment-readiness.md#decision)). Run the local build, as described in [Quick Start](#quick-start).
 
 ## The Problem
 
@@ -133,7 +133,7 @@ CI runs on GitHub Actions ([workflow](https://github.com/its-spark-dev/HauntGrap
 | [`docs/deployment-readiness.md`](./docs/deployment-readiness.md) | Public deployment readiness, route list |
 | [`docs/accessibility.md`](./docs/accessibility.md), [`docs/visual-identity.md`](./docs/visual-identity.md), [`docs/design-review.md`](./docs/design-review.md) | Accessibility and design |
 | [`docs/submission-readiness.md`](./docs/submission-readiness.md), [`docs/release-decision.md`](./docs/release-decision.md) | Submission and release notes |
-| [`SUBMISSION/`](./SUBMISSION/) | Devpost draft, deployment target, student eligibility |
+| [`SUBMISSION/`](./SUBMISSION/) | Judge testing instructions |
 | [`LICENSE`](./LICENSE) | MIT |
 
 **Prior art.** Outcome contracts, deterministic agent verification and evidence citations exist in other products, for example StateProof. HauntGraph adds a controlled failure execution, an interactive Spectral investigation, reproducible fault injection, an equivalent before/after comparison, and a recorded Kiro-assisted repair with retest.

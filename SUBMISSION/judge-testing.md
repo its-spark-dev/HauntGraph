@@ -1,13 +1,15 @@
 # HauntGraph: judge testing instructions
 
-HauntGraph is reviewed through a **local test build**. No public deployment exists (see
-[`deployment-target.md`](./deployment-target.md)); the rules allow a website, a functioning demo or a
+HauntGraph is reviewed through a **local test build**. No public hosted deployment exists (see
+[`docs/deployment-readiness.md`](../docs/deployment-readiness.md#decision)); the rules allow a website, a functioning demo or a
 test build as access to the project (paraphrased from the
 [Official Rules, "Testing"](https://kiroween.devpost.com/rules)). Everything runs on your machine with
 no login, no paid LLM, no API key and no network access after dependencies install. Total time: about
 5 minutes of setup, 3 minutes of walkthrough.
 
-> Repo: `https://github.com/its-spark-dev/HauntGraph`. Video: `https://youtu.be/H2okdHyFuZE`. The video is a
+> Repo (public): `https://github.com/its-spark-dev/HauntGraph`. Release:
+> [v1.0.0](https://github.com/its-spark-dev/HauntGraph/releases/tag/v1.0.0) (source release, no hosted
+> deployment). Video: `https://youtu.be/H2okdHyFuZE`. The video is a
 > recording of this local build; it is not the application. All data is laboratory fixture data.
 
 ## What was verified
@@ -42,6 +44,8 @@ The final public `main` commit was [`890134627e408d689f8b4197ac172a86e05151cd`](
 | three_minute_arc_gate (RELEASE GATE) | PASS |
 
 Additional local checks reported for the final changes: `make ci-backend` passed with 1188 tests and no skips; `make ci-gates` and `make demo` passed. Targeted artifact and clock-backing tests passed in a Linux `python:3.11-slim` container (138 passed, 1 skipped because the container ran as root). This is **not** a claim of a complete Linux-container suite run. The final GitHub Actions run is the separate Linux CI verification.
+
+A later docs-only commit, `cc089d7`, also passed all four jobs ([run 47414814387](https://github.com/its-spark-dev/HauntGraph/actions/runs/47414814387)).
 
 The original clean-clone table above records the earlier verification pass, rather than retroactively claiming every step was rerun at the final commit. Browser rendering in that specific local pass, Windows compatibility, and non-local/network or FUSE filesystem behavior remain outside its verification scope. A previously observed intermittent SIGINT MCP shutdown test passed on rerun; no claim of zero future flakiness is made.
 

@@ -215,7 +215,7 @@ The accepted silent master is kept in the gitignored `video-out/2026-11-19-silen
    - Duration is 3:00 or less.
 7. **Report back** the output path, the `make video-check` output and the checklist result so Task
    19.3 can be closed. Then upload to YouTube (unlisted or public, the owner decides) and record
-   the URL in `SUBMISSION/devpost-draft.md` only after the review.
+   the URL in `README.md` only after the review (done: https://youtu.be/H2okdHyFuZE).
 
 #### If the narration runs long
 

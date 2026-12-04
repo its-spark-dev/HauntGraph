@@ -215,7 +215,7 @@ the edge blocks them. Re-run this check whenever `make openapi` changes the snap
 ## What the owner must provide
 
 1. **Hosting platform choice and account.** Any host that runs two containers (or one container plus a
-   managed edge) with a persistent volume. The deployment-target doc lists only candidates.
+   managed edge) with a persistent volume. No platform has been chosen.
 2. **Domain and HTTPS.** A DNS name and TLS termination (platform-managed certificate, or certificates
    for the nginx TLS block).
 3. **Edge rate limiting.** Either keep the supplied nginx in front, or confirm the platform edge offers
@@ -228,6 +228,26 @@ the edge blocks them. Re-run this check whenever `make openapi` changes the snap
 
 The hold lifts when items 1 to 13 are all MET with evidence, in particular a recorded private staging
 run and an inspection of the built image.
+
+## Submission path and unverified state
+
+Consolidated from the retired SUBMISSION deployment note. Status as of 2026-12-04: no account,
+domain, pushed image or paid resource exists, and no secret is stored in this repository.
+
+* **Not executed:** images not built (daemon not running), `nginx.conf` not syntax-checked (no nginx),
+  `deploy/compose.yaml` not run, `deploy/smoke.sh staging` not run. The local-mode smoke ran and passed.
+* **Application limits** (`backend/hauntgraph/api/limits.py`, implemented and tested): 2 concurrent runs,
+  10 writes and 120 reads per minute per client, 4 KiB body, 200-run cap with `503 demo_storage_full`,
+  no eviction.
+* **Submission path.** The hold is expected to stay in place through the submission. Access is the
+  local test build in [`SUBMISSION/judge-testing.md`](../SUBMISSION/judge-testing.md); the GitHub
+  repository is the project link and the YouTube video is a recording of the local build, never
+  described as a hosted demo. No placeholder or unreachable URL is published.
+* **Availability.** The rules put the end of judging at January 29, 2027 (1:00 pm PT). Any future public
+  app would have to stay free and available until then. No availability plan exists.
+* **If hosting is attempted later:** run the private staging steps below first, never bind staging to
+  `0.0.0.0` without edge TLS, never use `HAUNTGRAPH_LIMITS=unlimited` (the guard refuses it), and
+  publish a URL only after the staging smoke passes and the URL is reachable while logged out.
 
 ## Private local staging (127.0.0.1 only)
 

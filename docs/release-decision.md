@@ -1,6 +1,11 @@
 # Release decision: publishing local history to the public origin (Task 20.2 support)
 
-Status: **DECISION PENDING. The repository owner decides. Nothing in this document has been executed.**
+> **Historical record.** Written before publication. The repository is now public at
+> https://github.com/its-spark-dev/HauntGraph and release
+> [v1.0.0](https://github.com/its-spark-dev/HauntGraph/releases/tag/v1.0.0) exists. The status line
+> below is the state at the time of writing, not the current state.
+
+Status at time of writing: **DECISION PENDING. Nothing in this document had been executed.**
 Written from read-only Git inspection (`log`, `rev-list`, `merge-base`, `grep`, `cat-file`) and
 read-only SQLite access (`mode=ro`). No history, config, remote, or database was changed.
 
