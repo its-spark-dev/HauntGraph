@@ -390,7 +390,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P1
     - **Depends on:** 19.1
     - _Requirements: R11_
-  - [ ] 19.3 Local-build demonstration video production
+  - [-] 19.3 Local-build demonstration video production
     - Produce the three-minute demo VIDEO from a FUNCTIONING LOCAL build (via `make demo`/local build passing the local three-minute-arc E2E), NOT from the hosted deploy, so a hosting failure can never delete the video. This is independently producible from Task 18.2's local arc and does not depend on hosting (19.1). A video is NEVER misrepresented as a functioning application
     - **Completion check:** a recorded YouTube-ready three-minute video captured from a local `make demo`/local build passing the three-minute arc, uploadable even if the hosted deploy fails
     - **Priority:** P1
@@ -422,7 +422,7 @@ The spine is one exceptionally polished end-to-end Phantom_Success flow. The **f
     - **Priority:** P1
     - **Depends on:** 19.1
     - _Requirements: R11_
-  - [ ] 20.5 Submission checklist and finalization
+  - [-] 20.5 Submission checklist and finalization
     - Finalize the Devpost submission (from the Task 1.5 draft) using the independently-produced local-build video (Task 19.3), including: judge testing instructions, public YouTube video (from 19.3), GitHub OSS license, committed root `.kiro/` (steering, hooks, specs), clean-clone setup path, and Best Student Project eligibility info (institution, degree/year, student email, LinkedIn); confirm synthetic/laboratory results are visibly labeled everywhere
     - **Submission satisfiability note:** submission is satisfiable with EITHER a valid judge-accessible working application OR a local test build + the local-build video (19.3) when hosting slips; the hosted live demo (19.1) remains the PRIMARY target; a video/replay is NEVER misrepresented as a functioning application
     - **Differentiation acceptance check:** the final demo/README communicates HauntGraph's differentiators WITHOUT claiming outcome verification was invented here, and ACKNOWLEDGES that outcome contracts, deterministic agent verification, evidence citations, timeline inspection, and imported runs already exist in prior products (name the category, e.g. "products such as StateProof"). The five stated differentiators are: (1) actual controlled FAILURE EXECUTION; (2) interactive SPECTRAL investigation of the evidence; (3) reproducible FAULT INJECTION; (4) equivalent BEFORE/AFTER execution comparison; (5) a genuine Kiro-ASSISTED repair+retest development demonstration. The tagline is checked to NOT closely resemble existing-product taglines

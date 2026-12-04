@@ -804,21 +804,6 @@
     ],
     "20.3 Visual polish pass (Design dimension)": [
       {
-        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1795042313889
-      },
-      {
-        "executionId": "1a5b6903-7658-47b4-a5c5-b8977fb4fdfc",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1795043684559
-      },
-      {
-        "executionId": "5e357069-67c3-4fd0-986d-b397d0e603c9",
-        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
-        "timestamp": 1796107228126
-      },
-      {
         "executionId": "5e357069-67c3-4fd0-986d-b397d0e603c9",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796110418574
@@ -852,6 +837,21 @@
         "executionId": "b296ec55-9827-45dc-beb1-1934c9dda965",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796358570828
+      },
+      {
+        "executionId": "b4607064-44c9-4284-8829-b343c01662b4",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796359424477
+      },
+      {
+        "executionId": "9851c6e3-a5ac-49ac-8526-aaa8442d0352",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796359738806
+      },
+      {
+        "executionId": "9851c6e3-a5ac-49ac-8526-aaa8442d0352",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796374684687
       }
     ],
     "18.1 Accessibility: labels, keyboard nav, reduced motion": [
@@ -935,6 +935,11 @@
         "executionId": "710e51c4-f433-4ef4-a3a5-2ee4a081b140",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1796332861531
+      },
+      {
+        "executionId": "9851c6e3-a5ac-49ac-8526-aaa8442d0352",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796374685049
       }
     ],
     "19.1 Hosted bounded live scenario execution": [
@@ -947,6 +952,13 @@
         "executionId": "f18173e6-236e-44a0-84c5-29361c95e184",
         "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
         "timestamp": 1795067025699
+      }
+    ],
+    "20.5 Submission checklist and finalization": [
+      {
+        "executionId": "9851c6e3-a5ac-49ac-8526-aaa8442d0352",
+        "chatSessionId": "sess_53a3d454-9137-45ee-bc1b-4fe2599a02c1",
+        "timestamp": 1796374685576
       }
     ]
   }
