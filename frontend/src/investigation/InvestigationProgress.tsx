@@ -72,7 +72,18 @@ export function InvestigationProgress({
               />
               <span className="ip__num">{s.number}</span>
             </span>
-            <span className="ip__name">{s.title}</span>
+            <span className="ip__name">
+              {s.theme ? (
+                <>
+                  <span className="ip__theme" data-testid="stage-theme">
+                    {s.theme}
+                  </span>
+                  <span className="ip__fn">{s.title}</span>
+                </>
+              ) : (
+                s.title
+              )}
+            </span>
             <span className="ip__status" data-testid="stage-status">
               {s.status}
             </span>

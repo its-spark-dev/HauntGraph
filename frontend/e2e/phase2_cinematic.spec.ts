@@ -257,6 +257,7 @@ test('P2: decorative layers are aria-hidden, bounded, and motion-free when reduc
   expect(idle.running - idle.nonMote).toBeLessThanOrEqual(12);
   const known = [
     'hg-mote-drift',
+    'hg-ghost-float',
     'hg-shimmer',
     'hg-breathe',
     'hg-glow',

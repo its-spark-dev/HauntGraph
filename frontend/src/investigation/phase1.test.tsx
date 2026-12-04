@@ -11,6 +11,7 @@ import { InvestigationProgress } from './InvestigationProgress';
 import { RepairShowcase } from './RepairShowcase';
 import { EMPTY_PROGRESS, deriveProgress, type ProgressInput } from './progress';
 import { isDocumentedCase, showcaseEligible } from './showcase';
+import { sideTheme } from './sideTheme';
 import { buildTrail } from './trail';
 import { deriveSpectral } from './spectral/deriveSpectral';
 import { RevealReality } from './spectral/RevealReality';
@@ -432,5 +433,109 @@ describe('showcase gating', () => {
       await screen.findByTestId('showcase-documented-note'),
     ).toHaveTextContent('3f6643e');
     vi.unstubAllGlobals();
+  });
+  it('step 3 names the API commits and digest, and keeps "Git change: yes"', async () => {
+    renderShowcase(VERIFIED, '833f198e1758f4c7450656737c97f3ded68bd089');
+    const step = await screen.findByTestId('showcase-step-git');
+    await screen.findByTestId('showcase-documented-note');
+    const text = step.textContent ?? '';
+    expect(text).toMatch(/Git change:\s*yes/);
+    const commits = screen.getByTestId('showcase-commits').textContent ?? '';
+    expect(commits).toContain('Server-checked commits: before 833f198');
+    expect(commits).toContain('(original source, re-executed today)');
+    expect(commits).toContain('after fffffff');
+    expect(commits).toContain('(the commit the repaired run was executed at)');
+    expect(commits).toContain('The server confirmed the ancestry');
+    expect(screen.getByTestId('showcase-documented-note').textContent).toBe(
+      'Repository note, not API data: that file has not changed since the recorded Kiro repair commit 3f6643e (same digest bbb).',
+    );
+    vi.unstubAllGlobals();
+  });
+  it('the repository note is absent outside the documented case', async () => {
+    renderShowcase(VERIFIED, 'abcdef0123');
+    await screen.findByTestId('showcase-step-git');
+    expect(screen.queryByTestId('showcase-documented-note')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('themed stage titles are gated by the real conditions', () => {
+  const themes = (i: ProgressInput) =>
+    deriveProgress(i).map((s) => [s.title, s.theme]);
+  const full: ProgressInput = {
+    ...caseOpen,
+    exposed: true,
+    comparison: VERIFIED,
+  };
+  it('fresh visit: no themed title anywhere', () => {
+    expect(deriveProgress(EMPTY_PROGRESS).every((s) => s.theme === null)).toBe(
+      true,
+    );
+  });
+  it('every stage done and Git-verified: all five themed, functional name kept', () => {
+    expect(themes(full)).toEqual([
+      ['Case Opened', 'The Haunting Begins'],
+      ['Contradiction Detected', 'Phantom Detected'],
+      ['Evidence Exposed', 'The Ghost Leaves Traces'],
+      ['Repair Examined', 'Tracing the Exorcism'],
+      ['Outcome Verified', 'The Phantom Is Gone'],
+    ]);
+  });
+  it('unverified comparison: no "Tracing the Exorcism", unverified wording kept', () => {
+    const s = deriveProgress({ ...full, comparison: CONTROL });
+    expect(s[3]!.theme).toBeNull();
+    expect(s[3]!.title).toBe('Comparison Examined (unverified source change)');
+  });
+  it('"The Phantom Is Gone" needs the after run VERIFIED and retest VERIFIED', () => {
+    const pending = cmp({
+      ...VERIFIED,
+      retest_outcome: 'INCONCLUSIVE',
+    } as Partial<FixRetestComparison>);
+    expect(
+      deriveProgress({ ...full, comparison: pending })[4]!.theme,
+    ).toBeNull();
+    const afterPending = cmp({
+      ...VERIFIED,
+      after: {
+        ...VERIFIED.after,
+        current_verdict: {
+          ...VERIFIED.after.current_verdict!,
+          verdict: 'PENDING',
+        },
+      },
+    } as Partial<FixRetestComparison>);
+    expect(
+      deriveProgress({ ...full, comparison: afterPending })[4]!.theme,
+    ).toBeNull();
+  });
+  it('no contradiction: "Phantom Detected" is not shown', () => {
+    const s = deriveProgress({ ...full, beforeAlignment: 'MATCH' });
+    expect(s[1]!.theme).toBeNull();
+  });
+  it('the progress list prints theme and functional name together', () => {
+    render(
+      <InvestigationProgress stages={deriveProgress(full)} source="stored" />,
+    );
+    const stage = screen.getByTestId('stage-repair_examined');
+    expect(stage).toHaveTextContent('Tracing the Exorcism');
+    expect(stage).toHaveTextContent('Repair Examined');
+  });
+});
+
+describe('Before/After side captions', () => {
+  it('appear only when the data supports them', () => {
+    expect(sideTheme('before', 'VIOLATION', 'OVERCLAIM')).toBe(
+      'The phantom claim.',
+    );
+    expect(sideTheme('after', 'VERIFIED', 'MATCH')).toBe(
+      'The verified outcome.',
+    );
+    expect(sideTheme('before', 'VIOLATION', 'NOT_ASSESSABLE')).toBeNull();
+    expect(sideTheme('before', 'PENDING', 'NOT_ASSESSABLE')).toBeNull();
+    expect(sideTheme('before', 'VERIFIED', 'MATCH')).toBeNull();
+    expect(sideTheme('after', 'INCONCLUSIVE', 'NOT_ASSESSABLE')).toBeNull();
+    expect(sideTheme('after', 'VIOLATION', 'OVERCLAIM')).toBeNull();
+    expect(sideTheme('after', 'VERIFIED', 'UNDERCLAIM')).toBeNull();
+    expect(sideTheme('after', null, null)).toBeNull();
   });
 });

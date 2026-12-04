@@ -1,4 +1,5 @@
 import {
+  ICON_PATHS,
   MARK_PATHS,
   SHAPE_PATHS,
   presentationOf,
@@ -32,6 +33,7 @@ export function GlyphSvg({
   const a11y = decorative
     ? { 'aria-hidden': true as const }
     : { role: 'img' as const, 'aria-label': label };
+  const icon = spec.icon ? ICON_PATHS[spec.icon] : null;
   return (
     <svg
       className={`hg-glyph${className ? ` ${className}` : ''}`}
@@ -40,13 +42,20 @@ export function GlyphSvg({
       height={size}
       focusable="false"
       data-shape={spec.shape}
+      data-icon={spec.icon}
       data-mark={spec.mark}
       data-dashed={spec.dashed ? 'true' : 'false'}
       data-filled={spec.filled ? 'true' : 'false'}
       {...a11y}
     >
-      <path className="hg-glyph__shape" d={SHAPE_PATHS[spec.shape]} />
-      <path className="hg-glyph__mark" d={MARK_PATHS[spec.mark]} />
+      <path
+        className="hg-glyph__shape"
+        d={icon ? icon.outline : SHAPE_PATHS[spec.shape]}
+      />
+      <path
+        className="hg-glyph__mark"
+        d={icon ? icon.detail : MARK_PATHS[spec.mark]}
+      />
     </svg>
   );
 }

@@ -62,7 +62,14 @@ export interface ProgressInput {
 export interface ProgressStage {
   id: StageId;
   number: number;
+  /** Functional stage name (always shown). */
   title: string;
+  /**
+   * Themed lead title, set ONLY while the stage's real condition holds
+   * (state `done`; stage 4 additionally only when Git-verified). Otherwise
+   * null and the UI shows the functional name alone.
+   */
+  theme: string | null;
   state: StageState;
   /** Short text status, always printed (never colour only). */
   status: string;
@@ -75,6 +82,21 @@ export const EMPTY_PROGRESS: ProgressInput = {
   beforeAlignment: null,
   exposed: false,
   comparison: null,
+};
+
+/**
+ * Themed lead titles. Each applies only to a stage whose rule holds (`done`);
+ * "Tracing the Exorcism" additionally requires a Git-verified repair per the
+ * server fields (`presentFix(...).verified`), and "The Phantom Is Gone" is
+ * stage 5's own rule (after VERIFIED and retest VERIFIED).
+ */
+const THEME: Record<StageId, (gitVerified: boolean) => string | null> = {
+  case_opened: () => 'The Haunting Begins',
+  contradiction: () => 'Phantom Detected',
+  evidence_exposed: () => 'The Ghost Leaves Traces',
+  repair_examined: (gitVerified) =>
+    gitVerified ? 'Tracing the Exorcism' : null,
+  outcome_verified: () => 'The Phantom Is Gone',
 };
 
 export function deriveProgress(input: ProgressInput): ProgressStage[] {
@@ -103,7 +125,7 @@ export function deriveProgress(input: ProgressInput): ProgressStage[] {
       ? 'Waiting for the independent verdict.'
       : `No contradiction recorded: the alignment is ${input.beforeAlignment}.`;
 
-  const base: Omit<ProgressStage, 'state' | 'status' | 'number'>[] = [
+  const base: Omit<ProgressStage, 'state' | 'status' | 'number' | 'theme'>[] = [
     {
       id: 'case_opened',
       title: 'Case Opened',
@@ -158,6 +180,7 @@ export function deriveProgress(input: ProgressInput): ProgressStage[] {
         : 'pending';
     return {
       ...s,
+      theme: done[i] ? THEME[s.id](fix?.verified === true) : null,
       number: i + 1,
       state,
       status:

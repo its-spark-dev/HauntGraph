@@ -500,6 +500,7 @@ export function SpectralView({
                   Ghost layer: the agent's claim
                 </p>
               </div>
+              <p className="spx__caption">What the agent claims happened.</p>
               {model.claim ? (
                 <>
                   <p className="spx__big" data-testid="spectral-claimed">
@@ -534,6 +535,9 @@ export function SpectralView({
                   </p>
                 </div>
               </div>
+              <p className="spx__caption">
+                What the evidence actually reveals.
+              </p>
               <p className="spx__big">
                 {model.verdict ? (
                   <VerdictBadge verdict={model.verdict} />

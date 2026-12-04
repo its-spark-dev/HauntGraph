@@ -46,6 +46,9 @@ export function RepairShowcase({ r }: { r: FixRetestComparison }) {
       ? bm.data.source_digest !== am.data.source_digest
       : null;
 
+  const afterDigest = am.data?.source_digest
+    ? am.data.source_digest.slice(0, 8)
+    : null;
   const noKiro = (
     <>
       <Tag>NOT IN STORED DATA</Tag> No Kiro activity is recorded in the stored
@@ -62,6 +65,9 @@ export function RepairShowcase({ r }: { r: FixRetestComparison }) {
       <h2 id={headingId} className="rsc__title">
         The recorded repair, step by step
       </h2>
+      <p className="rsc__sub" data-testid="showcase-subtitle">
+        How the phantom was investigated and the source repaired.
+      </p>
       <p className="inv-meta">
         <Tag>RECORDED</Tag> Opened from storage. Nothing on this page edits code
         or runs a session.
@@ -98,17 +104,23 @@ export function RepairShowcase({ r }: { r: FixRetestComparison }) {
           <h3>3. Git confirms the source change</h3>
           <p>
             The server confirmed a Git change:{' '}
-            <strong>{r.git_confirmed ? 'yes' : 'no'}</strong>. Before change
-            reference <code>{short(beforeRef) ?? 'not available'}</code>, after
-            change reference <code>{short(afterRef) ?? 'not available'}</code>
+            <strong>{r.git_confirmed ? 'yes' : 'no'}</strong>.
+          </p>
+          <p data-testid="showcase-commits">
+            Server-checked commits: before{' '}
+            <code>{short(beforeRef) ?? 'not available'}</code> (original source,
+            re-executed today), after{' '}
+            <code>{short(afterRef) ?? 'not available'}</code> (the commit the
+            repaired run was executed at). The server confirmed the ancestry,
+            and that the repair file at each commit hashes to the stored source
+            digest.
             {r.claimed_change_reference ? (
               <>
                 {' '}
-                (claimed reference{' '}
-                <code>{short(r.claimed_change_reference)}</code>)
+                (Claimed reference{' '}
+                <code>{short(r.claimed_change_reference)}</code>.)
               </>
-            ) : null}
-            .{' '}
+            ) : null}{' '}
             {sourceDiffers === null
               ? 'Source digests were not both returned.'
               : sourceDiffers
@@ -117,9 +129,16 @@ export function RepairShowcase({ r }: { r: FixRetestComparison }) {
           </p>
           {documented ? (
             <p className="inv-meta" data-testid="showcase-documented-note">
-              Static note from the repository docs, not API data: the repair
-              commit is <code>{DOCUMENTED_CASE.repairCommit}</code>, a direct
-              child of <code>{DOCUMENTED_CASE.beforeCommit}</code>.
+              Repository note, not API data: that file has not changed since the
+              recorded Kiro repair commit{' '}
+              <code>{DOCUMENTED_CASE.repairCommit}</code>
+              {afterDigest ? (
+                <>
+                  {' '}
+                  (same digest <code>{afterDigest}</code>)
+                </>
+              ) : null}
+              .
             </p>
           ) : null}
           <details className="inv-details" data-testid="showcase-diff">

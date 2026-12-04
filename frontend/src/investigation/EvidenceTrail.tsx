@@ -34,6 +34,7 @@ export function EvidenceTrail({
       <h3 id={headingId} className="et__title">
         Evidence trail, {label} run
       </h3>
+      <p className="inv-sub">Follow the ghost&apos;s traces.</p>
       <p className="inv-meta">
         Stored records in chain order, not a proof of causation.
       </p>

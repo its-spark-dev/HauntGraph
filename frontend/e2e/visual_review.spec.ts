@@ -269,3 +269,12 @@ for (const [w, h] of [
     await ctx.close();
   });
 }
+test(`${tag} reduced motion at 1440`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.getByTestId('backend-status')).toContainText('reachable');
+  await page.getByTestId('run-buggy').click();
+  await expect(page.getByTestId('report-buggy')).toBeVisible();
+  await shots(page, `${tag}-1440-reduced-motion`);
+});

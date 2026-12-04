@@ -255,3 +255,28 @@ Page height (scrollHeight px, before -> after):
 The 25% target is met for 375 after-buggy only. Not met: 1440 after-buggy (23.5%), both+compare (22% / 21%) and stored repair (22% / 23%). The remaining height is the evidence graph, the timeline and, on the compare pages, two full reports plus the comparison section, each of which tests or the video capture require.
 
 Possible reader-visible costs: the 375 graph canvas is small (20rem); mobile timeline rows do not show the id chip.
+
+## Halloween identity pass (icons, microcopy, ambient ghosts)
+
+Scope: frontend only, no layout redesign. Verified through a temporary
+Playwright config (backends on 8765 to 8769, main Vite on 5183, arc Vite on
+5174, `HAUNTGRAPH_CORS_ORIGINS` set to the 5183 origin).
+
+- **Icons.** Eight statuses draw a semantic icon (`IconKey` in
+  `design/states.ts`, drawn by `GlyphSvg`): OVERCLAIM ghost, VIOLATION
+  jack-o'-lantern, rolled back rewind spiral, COMMITTED wax seal, VERIFIED
+  shield seal, MATCH paired sigils, Recorded fact archive scroll,
+  Deterministic finding rune lens. `shape` and `mark` stay on every spec (the
+  distinctness tests key on them); the icon only changes the drawing. Glyphs
+  stay `aria-hidden` beside their text, so accessible names are unchanged.
+- **Microcopy.** Themed progress titles lead only while their stage rule holds
+  (`ProgressStage.theme`); the functional name stays visible beneath. "Tracing
+  the Exorcism" additionally requires the Git-verified fix fields.
+  Before/After side captions come from `sideTheme()` and need VIOLATION plus
+  OVERCLAIM (before) or VERIFIED plus MATCH (after).
+- **Ghosts.** Four fixed ghosts, only at >= 1280px, in the viewport margins
+  outside the 72rem column (none below). Not tied to a verdict.
+- **Test changed:** `e2e/phase2_cinematic.spec.ts` keeps its whitelist of idle
+  animation names; `hg-ghost-float` was added because the ghosts are a new,
+  intended idle animation. Rules unchanged: no rAF, transform-only, the mote
+  budget (<= 12) and the reduced-motion zero-animation check still hold.

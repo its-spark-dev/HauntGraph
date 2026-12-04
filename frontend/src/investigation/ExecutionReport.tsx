@@ -725,6 +725,7 @@ export function ExecutionReport({
 
       <section className="inv-section">
         <h3>Evidence graph</h3>
+        <p className="inv-sub">Every trace leads back to the evidence.</p>
         {graph.isError ? (
           <ErrorNotice
             error={graph.error}
@@ -747,6 +748,7 @@ export function ExecutionReport({
 
       <section className="inv-section" aria-label={`Timeline, ${label} run`}>
         <h3>Timeline</h3>
+        <p className="inv-sub">Reconstruct the haunting, event by event.</p>
         <AsOfControl
           maxSeq={maxIngestionSeq(evidence.data)}
           asOfSeq={asOfSeq}

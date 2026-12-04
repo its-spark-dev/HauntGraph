@@ -2,9 +2,15 @@ import { useId } from 'react';
 import { useEvidence, useFixRetest, useVerdict } from '../api/hooks';
 import { asAlignment, asVerdict } from '../api/guards';
 import type { EvidenceView, VerdictView } from '../api/types';
-import { AlignmentBadge, GlyphSvg, VerdictBadge } from '../design';
+import {
+  AlignmentBadge,
+  GlyphSvg,
+  VerdictBadge,
+  toolOutcomePresentation,
+} from '../design';
 import type { GlyphSpec } from '../design';
 import { Disclosure } from './Disclosure';
+import { sideTheme } from './sideTheme';
 import { presentFix } from './fixLabeling';
 import { attemptsPhrase, lastObservation, observationPhrase } from './humanize';
 
@@ -28,8 +34,8 @@ const OUTCOME_TEXT: Record<string, string> = {
   failed: 'failed',
 };
 const OUTCOME_GLYPH: Record<string, GlyphSpec> = {
-  committed: { shape: 'circle', mark: 'check', filled: true },
-  rolled_back: { shape: 'square', mark: 'undo', dashed: true },
+  committed: toolOutcomePresentation.committed.glyph,
+  rolled_back: toolOutcomePresentation.rolled_back.glyph,
   failed: { shape: 'square', mark: 'crack', dashed: true },
 };
 /**
@@ -83,6 +89,7 @@ function Side({
 }) {
   const verdict = asVerdict(facts.verdict);
   const alignment = asAlignment(facts.alignment);
+  const theme = sideTheme(phase, verdict, alignment);
   return (
     <div
       className="ba__side"
@@ -90,7 +97,15 @@ function Side({
       data-verdict={verdict ?? 'none'}
       data-testid={`summary-${name.toLowerCase()}`}
     >
-      <p className="inv-subhead">{name}</p>
+      <p className="inv-subhead">
+        {name}
+        {theme ? (
+          <span className="ba__theme" data-testid="ba-theme">
+            {' '}
+            · {theme}
+          </span>
+        ) : null}
+      </p>
       <p>
         {verdict ? (
           <VerdictBadge verdict={verdict} size="sm" />

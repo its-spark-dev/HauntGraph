@@ -1080,3 +1080,56 @@ html:has(body[data-halloween='off']) {
     ),
     radial-gradient(130% 100% at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.55));
 }
+
+/* 10. Ambient ghosts --------------------------------------------------------
+ * Four pale ghost silhouettes in the viewport margins beyond the 72rem
+ * content column (desktop >= 1280px only; none below). The layer is fixed,
+ * aria-hidden, pointer-events:none and behind content, so a ghost can never
+ * cover or intercept anything. Motion is transform only (translate + slight
+ * rotate), 24 to 33 s, fixed negative delays, no JS. Reduced motion freezes
+ * them (the global animation:none rule); theme-off removes them.
+ */
+.hg-ghost {
+  display: none;
+  position: absolute;
+  top: var(--gt);
+  width: min(var(--gs), calc(50vw - 36rem - 1.5rem));
+  height: auto;
+  aspect-ratio: 4 / 5;
+  opacity: 0.1;
+  pointer-events: none;
+  animation: hg-ghost-float var(--gd) ease-in-out var(--gdelay) infinite
+    alternate;
+  will-change: transform;
+}
+.hg-ghost--white {
+  color: #f1edff;
+}
+.hg-ghost--lavender {
+  color: #cdbdff;
+}
+.hg-ghost--mint {
+  color: #bff2dc;
+}
+.hg-ghost--l {
+  right: calc(50% + 36rem + 0.75rem);
+}
+.hg-ghost--r {
+  left: calc(50% + 36rem + 0.75rem);
+}
+@media (min-width: 1280px) {
+  .hg-ghost {
+    display: block;
+  }
+}
+@keyframes hg-ghost-float {
+  from {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate3d(0.4rem, -2.4rem, 0) rotate(3deg);
+  }
+}
+[data-halloween='off'] .hg-ghost {
+  display: none;
+}

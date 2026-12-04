@@ -955,3 +955,28 @@
     height: 24rem;
   }
 }
+
+/* Themed stage title leads; the functional name stays visible beneath it. */
+.ip__theme {
+  display: block;
+}
+.ip__fn {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--hg-color-text-secondary);
+}
+/* Short thematic subtitles and captions (the functional heading stays). */
+.inv-sub,
+.spx__caption,
+.rsc__sub {
+  margin: 0 0 var(--hg-space-1);
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--hg-color-text-secondary);
+}
+.ba__theme {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--hg-color-text-secondary);
+}

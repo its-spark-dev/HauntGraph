@@ -31,6 +31,7 @@ import type {
 import {
   GlyphSvg,
   ReactFlowNodeFrame,
+  classificationPresentation,
   type GlyphSpec,
   type StateRef,
 } from '../design';
@@ -67,8 +68,8 @@ const ROLE_GLYPH: Record<GraphEvidenceRole, GlyphSpec> = {
   source: { shape: 'square', mark: 'dot' },
   reported_claim: { shape: 'pentagon', mark: 'tilde', dashed: true },
   agent_tool_event: { shape: 'diamond', mark: 'lines' },
-  independent_observation: { shape: 'circle', mark: 'crosshair' },
-  derived_finding: { shape: 'triangleUp', mark: 'bang' },
+  independent_observation: classificationPresentation.Recorded_Fact.glyph,
+  derived_finding: classificationPresentation.Deterministic_Finding.glyph,
   derived_verdict: { shape: 'octagon', mark: 'equals', filled: true },
   derived_alignment: { shape: 'hexagon', mark: 'arrowUp' },
 };

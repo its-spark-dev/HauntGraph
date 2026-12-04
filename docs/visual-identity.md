@@ -186,3 +186,12 @@ animation, so each element shows its final state at once. `?halloween=off` remov
 Rules kept: scanlines sit behind content (`z-index: -1` in an isolated `.spx`), never over text. Motes
 are in the aria-hidden, pointer-events-none atmosphere layer, hidden below 720 px. No canvas, no
 requestAnimationFrame loop, no filter or blur, no flashing. Positions are a fixed table (no random).
+
+## Ambient ghosts and the semantic icon family
+
+Icons: see `ICON_PATHS` in `frontend/src/design/states.ts`. One 24x24 grid, one
+stroke weight, legible at 14 to 18px, distinguishable by silhouette.
+Ghosts: three original silhouettes (rounded head, hem, two eyes), pale
+white / lavender / mint at 10% opacity, 42 to 66px, 24 to 33s transform-only
+float with fixed negative delays, inside the aria-hidden `.hg-atmosphere`
+layer. Hidden below 1280px, under `?halloween=off`; frozen under reduced motion.
